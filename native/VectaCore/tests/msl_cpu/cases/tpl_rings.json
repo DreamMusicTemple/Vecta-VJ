@@ -1,0 +1,28 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "iTime": [
+   1.3
+  ],
+  "iBeat": [
+   5.25
+  ],
+  "iLevel": [
+   0.5
+  ],
+  "uRings": [
+   18
+  ],
+  "uSpin": [
+   0.3
+  ]
+ },
+ "samplers": {
+  "iChannel1": "audio"
+ },
+ "repeat": []
+}

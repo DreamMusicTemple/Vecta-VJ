@@ -1,0 +1,36 @@
+{
+ "vals": {
+  "invert": [
+   1
+  ],
+  "RENDERSIZE": [
+   64,
+   36
+  ],
+  "_inputImage_imgSize": [
+   64,
+   36
+  ],
+  "mode": [
+   1
+  ],
+  "amount": [
+   0.6
+  ],
+  "tint": [
+   1,
+   0.5,
+   0.2,
+   1
+  ],
+  "center": [
+   0.5,
+   0.5
+  ]
+ },
+ "samplers": {
+  "inputImage": "grad",
+  "fft": "spec"
+ },
+ "repeat": []
+}

@@ -1,0 +1,92 @@
+# Builds and tests Vektur VJ on every push: Rust core + C++ DSP tests on Linux, then the full iPad app,
+# framework and AUv3 extension with Xcode 27 / the iOS 27 SDK (unsigned build, so no certificates are needed).
+# Uploads to TestFlight are a separate workflow: testflight.yml.
+name: build
+on: [push, pull_request, workflow_dispatch]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust core tests (analysis, pitch, tempo, GLSL → Metal translator)
+        working-directory: native/VectaCore
+        run: cargo test
+      - name: C++ DSP tests (plug-in kernel, Vektur Spectra, Vektur Pulse)
+        working-directory: native/Shared/DSP/tests
+        run: |
+          c++ -std=c++17 -O2 -pthread -I.. ../VectaDSP.cpp ../Spectra.cpp dsp_tests.cpp -o dsp_tests && ./dsp_tests
+          c++ -std=c++17 -O2 -pthread -I.. spectra_tests.cpp -o spectra_tests && ./spectra_tests
+          c++ -std=c++17 -O2 -pthread -I.. drums_tests.cpp -o drums_tests && ./drums_tests
+      - name: Real-time safety (ThreadSanitizer on the threaded MIDI tests, AddressSanitizer + UBSan on the kernel)
+        working-directory: native/Shared/DSP/tests
+        run: |
+          c++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I.. spectra_tests.cpp -o st_tsan && ./st_tsan
+          c++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I.. drums_tests.cpp -o dt_tsan && ./dt_tsan
+          c++ -std=c++17 -O1 -g -fsanitize=address,undefined -pthread -I.. drums_tests.cpp -o dt_asan && ./dt_asan
+          c++ -std=c++17 -O1 -g -fsanitize=address,undefined -pthread -I.. ../VectaDSP.cpp ../Spectra.cpp dsp_tests.cpp -o dsp_asan && ./dsp_asan
+      - name: Synth and drums, C++ against the web engine
+        run: sh tools/spectra_parity/run.sh
+      - name: Audio benchmark (callback cost at 64 / 128 / 256 frames; fails on any audio-thread allocation)
+        working-directory: tools/perf
+        run: c++ -std=c++17 -O2 -pthread -I../../native/Shared/DSP bench.cpp -o bench && ./bench 2 3
+      - name: Translated shaders run on the CPU and match WebGL references
+        working-directory: native/VectaCore/tests/msl_cpu
+        run: |
+          sudo apt-get install -y clang >/dev/null
+          python3 run.py
+
+  ipad:
+    runs-on: xcode-27
+    needs: core
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the iOS 27 SDK
+        run: tools/ci/check_sdk.sh
+      - name: Metal toolchain
+        run: |
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then xcodebuild -downloadComponent MetalToolchain; fi
+          xcrun -sdk iphoneos metal --version
+      - name: Rust targets
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: VectaCore.xcframework
+        working-directory: native/VectaCore
+        run: ./build-ios.sh
+      - name: Metal shaders compile
+        working-directory: native/Shared/Engine
+        run: |
+          xcrun -sdk iphoneos metal -c Shaders.metal -o /tmp/a.air
+          xcrun -sdk iphoneos metal -c Shaders.generated.metal -o /tmp/b.air
+      - name: Translated Code Lab shaders compile with Apple's Metal compiler
+        working-directory: native/VectaCore
+        run: |
+          cargo build --example glsl2msl
+          for f in tests/msl_cpu/cases/*.glsl; do
+            target/debug/examples/glsl2msl "$f" > /tmp/vj.metal
+            xcrun -sdk iphoneos metal -c /tmp/vj.metal -o /tmp/vj.air || { echo "FAILED: $f"; exit 1; }
+          done
+      - name: Build app + AUv3 (unsigned)
+        working-directory: native
+        run: |
+          xcodebuild -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+      - name: Errors 1–10
+        if: failure()
+        run: python3 tools/ci/annotate.py "$RUNNER_TEMP/build.log" 0 10
+      - name: Errors 11–20
+        if: failure()
+        run: python3 tools/ci/annotate.py "$RUNNER_TEMP/build.log" 10 20
+      - name: Build for the simulator
+        working-directory: native
+        run: |
+          xcodebuild -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -30

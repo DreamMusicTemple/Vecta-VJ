@@ -1,0 +1,28 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "iTime": [
+   1.3
+  ],
+  "iKick": [
+   0.7
+  ],
+  "uFacets": [
+   6
+  ],
+  "uShift": [
+   0.03
+  ],
+  "uSpin": [
+   0.4
+  ]
+ },
+ "samplers": {
+  "iChannel0": "grad"
+ },
+ "repeat": []
+}
