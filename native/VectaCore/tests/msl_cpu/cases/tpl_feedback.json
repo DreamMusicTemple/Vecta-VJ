@@ -1,0 +1,26 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "iLow": [
+   0.6
+  ],
+  "uZoom": [
+   1.02
+  ],
+  "uSwirl": [
+   0.15
+  ],
+  "uDecay": [
+   0.9
+  ]
+ },
+ "samplers": {
+  "iChannel0": "grad",
+  "iChannel2": "black"
+ },
+ "repeat": []
+}

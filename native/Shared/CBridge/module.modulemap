@@ -1,0 +1,4 @@
+module VectaCBridge [system] {
+    header "VectaCBridge.h"
+    export *
+}

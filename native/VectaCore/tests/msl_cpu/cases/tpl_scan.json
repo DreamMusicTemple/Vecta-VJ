@@ -1,0 +1,28 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "iTime": [
+   1.3
+  ],
+  "iHigh": [
+   0.3
+  ],
+  "uLines": [
+   360
+  ],
+  "uAmount": [
+   0.5
+  ],
+  "uAberr": [
+   0.004
+  ]
+ },
+ "samplers": {
+  "iChannel0": "grad"
+ },
+ "repeat": []
+}

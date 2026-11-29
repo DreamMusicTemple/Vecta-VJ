@@ -1,0 +1,18 @@
+# build products
+native/VectaCore/target/
+native/Frameworks/
+build/
+DerivedData/
+*.xcarchive
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+# tools
+__pycache__/
+node_modules/
+.DS_Store
+# signing material never goes in the repository (use GitHub secrets)
+*.p8
+*.p12
+*.mobileprovision
+.env

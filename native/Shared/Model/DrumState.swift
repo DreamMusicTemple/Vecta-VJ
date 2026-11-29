@@ -1,0 +1,99 @@
+import Foundation
+
+/// Vektur Pulse in the set (same JSON as the web build's `drums`): power, sound parameters by key, 8 patterns of
+/// 6 tracks × 16 steps, the chain and the selected pattern. A step is `[velocity, pan, pitch, ratchet]` or null.
+public struct DrumStep: Codable, Hashable, Sendable {
+    public var vel: Float = 0.8, pan: Float = 0, pitch: Int = 0, rat: Int = 1
+    /// The step's own effects: crush 0…1 (0 off, 1 = 2 bits), delay and reverb sends 0…1 (added to the track's), and
+    /// the probability 0…1 that it plays each time round. Saved as array items 5–8 (left out while at their defaults).
+    public var crush: Float = 0, dly: Float = 0, rev: Float = 0, prob: Float = 1
+    public init(vel: Float = 0.8, pan: Float = 0, pitch: Int = 0, rat: Int = 1, crush: Float = 0, dly: Float = 0, rev: Float = 0, prob: Float = 1) {
+        self.vel = vel; self.pan = pan; self.pitch = pitch; self.rat = rat; self.crush = crush; self.dly = dly; self.rev = rev; self.prob = prob
+    }
+    public var hasFx: Bool { crush != 0 || dly != 0 || rev != 0 || prob != 1 }
+    public init(from d: Decoder) throws {
+        var c = try d.unkeyedContainer()
+        func next(_ def: Float) -> Float { if c.isAtEnd { return def }; if let v = try? c.decode(Float.self) { return v }; _ = try? c.decodeNil(); return def }
+        vel = min(1, max(0, next(0.8))); pan = min(1, max(-1, next(0)))
+        pitch = min(12, max(-12, Int(next(0).rounded()))); rat = min(4, max(1, Int(next(1).rounded())))
+        crush = min(1, max(0, next(0))); dly = min(1, max(0, next(0))); rev = min(1, max(0, next(0))); prob = min(1, max(0, next(1)))
+    }
+    public func encode(to e: Encoder) throws {
+        var c = e.unkeyedContainer(); try c.encode(vel); try c.encode(pan); try c.encode(pitch); try c.encode(rat)
+        if hasFx { try c.encode(crush); try c.encode(dly); try c.encode(rev); try c.encode(prob) }
+    }
+}
+
+public struct DrumTrackSeq: Codable, Hashable, Sendable {
+    public var len = 16, div = DrumParams.defaultDiv
+    public var s: [DrumStep?] = Array(repeating: nil, count: 16)
+    public init() {}
+    public init(len: Int, div: Int, s: [DrumStep?]) {
+        self.len = min(16, max(1, len)); self.div = min(DrumParams.divNames.count - 1, max(0, div))
+        self.s = (0..<16).map { $0 < s.count ? s[$0] : nil }
+    }
+    enum CodingKeys: String, CodingKey { case len, div, s }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        len = min(16, max(1, (try? c.decodeIfPresent(Int.self, forKey: .len)) ?? 16))
+        div = min(DrumParams.divNames.count - 1, max(0, (try? c.decodeIfPresent(Int.self, forKey: .div)) ?? DrumParams.defaultDiv))
+        let st = (try? c.decodeIfPresent([DrumStep?].self, forKey: .s)) ?? []
+        s = (0..<16).map { $0 < st.count ? st[$0] : nil }
+    }
+}
+
+public struct DrumPattern: Codable, Hashable, Sendable {
+    public var bars = 1
+    public var tr: [DrumTrackSeq] = Array(repeating: DrumTrackSeq(), count: 6)
+    public init() {}
+    public init(bars: Int, tr: [DrumTrackSeq]) { self.bars = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1); self.tr = (0..<6).map { $0 < tr.count ? tr[$0] : DrumTrackSeq() } }
+    enum CodingKeys: String, CodingKey { case bars, tr }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let b = (try? c.decodeIfPresent(Int.self, forKey: .bars)) ?? 1
+        bars = b >= 4 ? 4 : (b >= 2 ? 2 : 1)
+        let t = (try? c.decodeIfPresent([DrumTrackSeq].self, forKey: .tr)) ?? []
+        tr = (0..<6).map { $0 < t.count ? t[$0] : DrumTrackSeq() }
+    }
+    /// Pattern 1 of a new set: a simple groove, so PLAY makes sound straight away (same as the web build).
+    public static var starter: DrumPattern {
+        var p = DrumPattern()
+        for k in [0, 4, 8, 12] { p.tr[0].s[k] = DrumStep(vel: 0.95) }
+        for k in [4, 12] { p.tr[1].s[k] = DrumStep(vel: 0.85) }
+        for k in stride(from: 0, to: 16, by: 2) { p.tr[2].s[k] = DrumStep(vel: k % 4 != 0 ? 0.45 : 0.7) }
+        p.tr[3].s[14] = DrumStep(vel: 0.6); p.tr[2].s[15] = DrumStep(vel: 0.5, rat: 3)
+        return p
+    }
+    public var hasNotes: Bool { tr.contains { $0.s.contains { $0 != nil } } }
+}
+
+public struct DrumState: Codable, Hashable, Sendable {
+    public var on = false
+    public var p: [String: Float] = [:]
+    public var pats: [DrumPattern] = [DrumPattern.starter] + Array(repeating: DrumPattern(), count: 7)
+    public var chain: [Int] = []
+    public var chainOn = false
+    public var sel = 0
+    /// Your 16 preset slots (kit + patterns + chain), saved with the set; nil = empty. `preset`: the last one loaded.
+    public var user: [DrumPreset?] = Array(repeating: nil, count: SoundPresetSlots.count)
+    public var preset = ""
+    /// Each track's imported sample: a key into the set's `drumSamples` (nil = the track's drum model plays).
+    public var smp: [String?] = Array(repeating: nil, count: 6)
+    public init() {}
+    public func value(_ key: String) -> Float { p[key] ?? DrumParams.byKey[key]?.def ?? 0 }
+    enum CodingKeys: String, CodingKey { case on, p, pats, chain, chainOn, sel, user, preset, smp }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        on = (try? c.decodeIfPresent(Bool.self, forKey: .on)) ?? false
+        p = (try? c.decodeIfPresent([String: Float].self, forKey: .p)) ?? [:]
+        let ps = (try? c.decodeIfPresent([DrumPattern].self, forKey: .pats)) ?? []
+        pats = (0..<8).map { $0 < ps.count ? ps[$0] : ($0 == 0 && ps.isEmpty ? DrumPattern.starter : DrumPattern()) }
+        chain = Array(((try? c.decodeIfPresent([Int].self, forKey: .chain)) ?? []).prefix(16).map { min(7, max(0, $0)) })
+        chainOn = (try? c.decodeIfPresent(Bool.self, forKey: .chainOn)) ?? false
+        sel = min(7, max(0, (try? c.decodeIfPresent(Int.self, forKey: .sel)) ?? 0))
+        user = SoundPresetSlots.fit((try? c.decodeIfPresent([DrumPreset?].self, forKey: .user)) ?? [])
+        preset = String(((try? c.decodeIfPresent(String.self, forKey: .preset)) ?? "").prefix(60))
+        let sm = (try? c.decodeIfPresent([String?].self, forKey: .smp)) ?? []
+        smp = (0..<6).map { $0 < sm.count ? sm[$0] : nil }
+    }
+}

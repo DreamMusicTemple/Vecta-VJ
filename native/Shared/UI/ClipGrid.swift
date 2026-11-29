@@ -1,0 +1,443 @@
+import SwiftUI
+
+/// Scenes across the top, layers down the side (highest layer on top), layer
+/// controls on the right of each row.
+struct ClipGrid: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if store.mode == .standalone { TrackStrip().frame(height: m.s(96)) }
+            GeometryReader { g in
+                let gap: CGFloat = 2
+                let n = store.sceneCount
+                let plusW = m.s(56)
+                // fit up to 8 scenes in view; more scroll horizontally
+                let visible = CGFloat(min(n, 8))
+                let cellW = max(m.cellW, (g.size.width - m.stripW - plusW - gap * (visible + 3)) / visible)
+                ScrollView([.horizontal, .vertical]) {
+                    VStack(alignment: .leading, spacing: gap) {
+                        HStack(spacing: gap) {
+                            ForEach(0..<n, id: \.self) { c in SceneHeader(column: c).frame(width: cellW) }
+                            Button { store.addScene() } label: {
+                                Text("+ Scene").font(.system(size: m.s(11), weight: .bold)).lineLimit(2).multilineTextAlignment(.center)
+                                    .frame(width: plusW, height: m.s(40))
+                                    .foregroundStyle(n >= Composition.maxScenes ? theme.muted : theme.text)
+                                    .background(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(n >= Composition.maxScenes)
+                            .accessibilityLabel("Add scene (\(n) of \(Composition.maxScenes))")
+                            Text("Layers").font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.stripW)
+                        }
+                        ForEach(Array(store.comp.layers.indices.reversed()), id: \.self) { l in
+                            HStack(spacing: gap) {
+                                ForEach(0..<n, id: \.self) { c in
+                                    ClipCell(l: l, c: c).frame(width: cellW, height: m.cellH)
+                                }
+                                Color.clear.frame(width: plusW, height: 1)
+                                LayerStrip(l: l).frame(width: m.stripW, height: m.cellH)
+                            }
+                        }
+                    }
+                    .padding(gap)
+                }
+            }
+            HStack(spacing: m.s(8)) {
+                SmallButton(title: "+ Layer") { store.addLayer() }
+                SmallButton(title: "− Layer") { store.deleteSelectedLayer() }
+                Spacer()
+                if !m.narrow {
+                    Text("Tap: play · Hold: menu · Hold + drag: move / swap · Hold scene: length & loop").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
+                }
+            }
+            .padding(.horizontal, m.s(8)).padding(.vertical, m.s(6))
+            .overlay(Rectangle().fill(theme.line).frame(height: 1), alignment: .top)
+        }
+        .background(theme.panel2)
+        .confirmationDialog(dropTitle, isPresented: Binding(get: { store.pendingDrop != nil }, set: { if !$0 { store.pendingDrop = nil } }), titleVisibility: .visible) {
+            if let d = store.pendingDrop {
+                if store.clip(d.to.l, d.to.c) != nil {
+                    Button("Replace “\(store.clip(d.to.l, d.to.c)?.name ?? "")”", role: .destructive) { store.clipDrop(d.from, d.to, .replace) }
+                    Button("Swap the two clips") { store.clipDrop(d.from, d.to, .swap) }
+                    Button("Copy here (keep the original)") { store.clipDrop(d.from, d.to, .copy) }
+                } else {
+                    Button("Move here") { store.clipDrop(d.from, d.to, .move) }
+                    Button("Copy here") { store.clipDrop(d.from, d.to, .copy) }
+                }
+                Button("Cancel", role: .cancel) { store.pendingDrop = nil }
+            }
+        } message: { Text(store.pendingDrop.flatMap { store.clip($0.to.l, $0.to.c) } != nil ? "Replace overwrites the clip there; Swap exchanges the two." : "") }
+        .sheet(item: Binding(get: { store.sceneSheet.map { SceneSheetID(index: $0) } }, set: { store.sceneSheet = $0?.index })) { s in
+            SceneSheet(index: s.index).environmentObject(store).environment(\.vjTheme, store.theme)
+        }
+    }
+}
+
+struct SceneSheetID: Identifiable { let index: Int; var id: Int { index } }
+
+extension ClipGrid {
+    var dropTitle: String {
+        guard let d = store.pendingDrop, let a = store.clip(d.from.l, d.from.c) else { return "Drop" }
+        if let b = store.clip(d.to.l, d.to.c) { return "Drop “\(a.name)” on “\(b.name)”" }
+        return "Drop “\(a.name)” on an empty slot"
+    }
+}
+
+/// Makes a clip slot draggable (empty slots aren't).
+struct SlotDrag: ViewModifier {
+    let enabled: Bool
+    let payload: String
+    func body(content: Content) -> some View {
+        if enabled { content.draggable(payload) } else { content }
+    }
+}
+
+struct SceneHeader: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let column: Int
+    var body: some View {
+        let live = store.comp.layers.contains { $0.active == column } &&
+            store.comp.layers.allSatisfy { !$0.clips.indices.contains(column) || $0.clips[column] == nil || $0.active == column }
+        let playing = store.seqPlaying && store.seqScene == column
+        let inLoop = store.isInLoop(column)
+        VStack(spacing: 1) {
+            Text(store.sceneName(column)).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
+            Text("\(store.sceneBars(column)) bar\(store.sceneBars(column) == 1 ? "" : "s")").font(.system(size: m.s(10))).opacity(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: m.s(40))
+        .foregroundStyle(playing || live ? theme.accentText : theme.text)
+        .background(RoundedRectangle(cornerRadius: 4).fill(playing ? theme.accent2 : (live ? theme.accent : theme.panel)))
+        .overlay(alignment: .bottom) { if inLoop { Rectangle().fill(theme.accent2).frame(height: 3) } }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if store.midiLearn { store.beginLearn("scene:\(column)") } else { store.sceneTapped(column) }
+        }
+        .onLongPressGesture(minimumDuration: 0.5) { store.sceneSheet = column }
+        .accessibilityElement()
+        .accessibilityLabel("\(store.sceneName(column)), \(store.sceneBars(column)) bars")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(playing ? "Playing" : (inLoop ? "In loop" : ""))
+        .accessibilityAction(named: "Edit scene") { store.sceneSheet = column }
+    }
+}
+
+struct ClipCell: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let l: Int, c: Int
+    @State private var targeted = false
+
+    @ViewBuilder private func menu(_ clip: Clip?) -> some View {
+        if let clip {
+            Section(clip.name) {
+                Button { store.select(l, c, tab: .clip); store.flash("Cued") } label: { Label("Cue (preview without playing)", systemImage: "eye") }
+                let isActive = store.comp.layers.indices.contains(l) && store.comp.layers[l].active == c
+                Button { store.trigger(l, c); store.select(l, c, tab: .clip) } label: { Label(isActive ? "Play from the start" : "Play", systemImage: "play.fill") }
+                Button { store.stopClip(l, c) } label: { Label("Stop", systemImage: "stop.fill") }
+                    .disabled(!isActive)
+            }
+            Button { store.clipCopy(l, c) } label: { Label("Copy", systemImage: "doc.on.doc") }
+            Button { store.clipCut(l, c) } label: { Label("Cut", systemImage: "scissors") }
+            if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)” over this clip", systemImage: "doc.on.clipboard") } }
+            Button { store.clipDuplicate(l, c) } label: { Label("Duplicate to next empty slot", systemImage: "plus.square.on.square") }
+            Button { store.clipRename(l, c) } label: { Label("Rename…", systemImage: "pencil") }
+            Button { store.saveClipToBank(clip) } label: { Label("Save to a bank…", systemImage: "tray.and.arrow.down") }
+            Button(role: .destructive) { store.clipDelete(l, c) } label: { Label("Delete", systemImage: "trash") }
+        } else {
+            if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)”", systemImage: "doc.on.clipboard") } }
+            Button { store.select(l, c, tab: .clip); store.library = .sources } label: { Label("Load a source…", systemImage: "sparkles") }
+            Button { store.select(l, c, tab: .clip); store.library = .banks } label: { Label("From a bank…", systemImage: "tray.full") }
+            Button { store.select(l, c, tab: .clip); store.pickBankFiles = true } label: { Label("Import a file (video, image, GIF)…", systemImage: "square.and.arrow.down") }
+        }
+    }
+
+    var body: some View {
+        let clip = store.clip(l, c)
+        let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
+        let active = layer?.active == c && clip != nil
+        let selected = store.sel == SlotRef(l: l, c: c)
+        let queued = store.queued[l] == c && clip != nil
+        Group {
+            if let clip {
+                VStack(spacing: 0) {
+                    ZStack {
+                        Rectangle().fill(Color.black)
+                        if let img = store.thumbs[clip.id] {
+                            Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                        } else if clip.kind == .camera {
+                            Image(systemName: "camera").foregroundStyle(theme.muted)
+                        }
+                    }
+                    .clipped()
+                    Text((clip.missing == true ? "⚠ " : "") + clip.name)
+                        .font(.system(size: m.s(11)))
+                        .lineLimit(1)
+                        .padding(.horizontal, 5)
+                        .frame(maxWidth: .infinity, minHeight: m.s(20), alignment: .leading)
+                        .foregroundStyle(active || (selected && !active) ? theme.accentText : theme.text)
+                        .background(active ? theme.accent : (selected ? theme.accent2 : theme.panel))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 4).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+                .overlay {
+                    // waiting for a quantised launch (next beat / bar)
+                    if queued {
+                        TimelineView(.periodic(from: .now, by: 0.25)) { t in
+                            RoundedRectangle(cornerRadius: 4).inset(by: 2)
+                                .stroke(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                                .opacity(Int(t.date.timeIntervalSinceReferenceDate * 4) % 2 == 0 ? 1 : 0.2)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityLabel("Starts on the next beat or bar")
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if active {
+                        // Stop just this clip (its layer goes dark; other layers keep playing)
+                        Button { store.stopClip(l, c) } label: {
+                            Image(systemName: "stop.fill").font(.system(size: m.s(11), weight: .bold))
+                                .foregroundStyle(Color.white)
+                                .frame(width: m.s(30), height: m.s(30))
+                                .background(Circle().fill(Color.black.opacity(0.7)))
+                                .overlay(Circle().stroke(theme.accent, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(m.s(3))
+                        .accessibilityLabel("Stop \(clip.name)")
+                    }
+                }
+                .onAppear { store.requestThumbnail(clip.id) }
+            } else {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .overlay(Image(systemName: "plus").foregroundStyle(theme.line))
+                    .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 3).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if store.midiLearn { store.beginLearn("trig:\(l):\(c)"); return }
+            if clip == nil { store.select(l, c, tab: .clip); store.library = .sources; return }
+            store.trigger(l, c)
+            store.select(l, c, tab: (store.tab == .audio || store.tab == .master) ? .clip : store.tab)
+        }
+        // Hold → menu (Copy, Cut, Paste, Delete…). Hold and move → drag onto another slot (Replace / Swap / Copy).
+        .contextMenu { menu(clip) }
+        .modifier(SlotDrag(enabled: clip != nil, payload: "vjslot:\(l):\(c)"))
+        .dropDestination(for: String.self) { items, _ in
+            guard let s = items.first, let from = VJStore.slot(fromDragPayload: s), from != SlotRef(l: l, c: c) else { return false }
+            store.pendingDrop = SlotDrop(from: from, to: SlotRef(l: l, c: c))
+            return true
+        } isTargeted: { targeted = $0 }
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(theme.accent2, style: StrokeStyle(lineWidth: 3, dash: [6, 3])).opacity(targeted ? 1 : 0))
+        .accessibilityElement()
+        .accessibilityLabel(clip.map { "Clip \($0.name)" } ?? "Empty slot, scene \(c + 1)")
+        .accessibilityHint("Double-tap to play. Use the actions rotor for copy, paste, delete and more.")
+        .accessibilityAction(named: "Stop") { store.stopClip(l, c) }
+        .accessibilityAction(named: "Copy") { store.clipCopy(l, c) }
+        .accessibilityAction(named: "Paste") { store.clipPaste(l, c) }
+        .accessibilityAction(named: "Delete") { store.clipDelete(l, c) }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(active ? "Playing" : "")
+    }
+}
+
+struct LayerStrip: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let l: Int
+
+    var body: some View {
+        if store.comp.layers.indices.contains(l) {
+            let L = store.comp.layers[l]
+            VStack(spacing: 2) {
+                Button { store.sel.l = l; store.tab = .layer } label: {
+                    Text(L.name).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.text)
+                }.buttonStyle(.plain)
+                HStack(spacing: 2) {
+                    VJSlider(value: store.layerOpacity(l), range: 0...1, def: 1, path: "L\(l).opacity", height: nil, label: "\(L.name) opacity")
+                    StripButton(title: "M", on: L.mute, a11y: "Mute") { store.comp.layers[l].mute.toggle() }
+                    StripButton(title: "S", on: L.solo, alt: true, a11y: "Solo") { store.comp.layers[l].solo.toggle() }
+                }
+                HStack(spacing: 2) {
+                    StripButton(title: BlendMode.names[min(L.blend, BlendMode.names.count - 1)], a11y: "Blend mode") {
+                        store.comp.layers[l].blend = (L.blend + 1) % BlendMode.names.count
+                    }
+                    StripButton(title: "XF \(L.xf.rawValue)", on: L.xf != .both, a11y: "Crossfader side") { store.comp.layers[l].xf = L.xf.next }
+                    StripButton(title: "SEQ", on: L.seq, alt: true, a11y: "Follow scene sequencer") { store.toggleLayerSeq(l) }
+                    StripButton(title: "■", a11y: "Stop layer") { store.stopLayer(l) }
+                }
+            }
+            .padding(4)
+            .background(RoundedRectangle(cornerRadius: 4).fill(theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(store.sel.l == l ? theme.accent2 : Color.clear, lineWidth: 2))
+        }
+    }
+}
+
+struct StripButton: View {
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let title: String
+    var on = false
+    var alt = false
+    var a11y: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.system(size: m.s(11), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(on ? theme.accentText : theme.text)
+                .background(RoundedRectangle(cornerRadius: 3).fill(on ? (alt ? theme.accent2 : theme.accent) : theme.line))
+        }
+        .buttonStyle(.plain)
+        .frame(minWidth: m.s(30))
+        .accessibilityLabel(a11y)
+    }
+}
+
+// MARK: - monitors column
+
+struct MonitorColumn: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let portrait: Bool
+
+    var body: some View {
+        Group {
+            if portrait {
+                HStack(alignment: .top, spacing: m.s(8)) {
+                    output.layoutPriority(1)
+                    VStack(spacing: m.s(6)) {
+                        if m.showCue { cue }
+                        controls
+                    }
+                }
+            } else {
+                ScrollView(.vertical) {
+                    VStack(spacing: m.s(8)) {
+                        label("Output"); output
+                        if m.showCue { label("Cue"); cue }
+                        controls
+                    }
+                }
+            }
+        }
+        .padding(m.s(8))
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(theme.panel2)
+    }
+
+    private func label(_ s: String) -> some View { SectionLabel(text: s) }
+
+    private var output: some View {
+        MetalMonitor(kind: .output, main: true)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay { SliceOverlay() }
+            .overlay(alignment: .topLeading) {
+                Text("LIVE").font(.system(size: m.s(11), weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2)
+                    .foregroundStyle(theme.accentText).background(RoundedRectangle(cornerRadius: 3).fill(theme.accent)).padding(6)
+            }
+            .overlay(alignment: .bottomTrailing) { FPSLabel(meters: store.meters).padding(6) }
+            .overlay(alignment: .topTrailing) {
+                Button { store.floatingOutput.toggle() } label: {
+                    Image(systemName: "rectangle.on.rectangle").font(.system(size: m.s(12), weight: .bold))
+                        .frame(width: m.s(32), height: m.s(28)).foregroundStyle(theme.text)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(theme.panel.opacity(0.85)))
+                }
+                .buttonStyle(.plain).padding(4)
+                .accessibilityLabel("Floating output window")
+            }
+            .onTapGesture(count: 2) { store.floatingOutput = true; store.outputFullscreen = true }
+            .accessibilityLabel("Live output")
+    }
+
+    private var cue: some View {
+        MetalMonitor(kind: .cue)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay(alignment: .topLeading) {
+                Text("Cue · \(store.selectedClip?.name ?? "empty")").font(.system(size: m.s(11))).lineLimit(1)
+                    .padding(.horizontal, 6).padding(.vertical, 2).foregroundStyle(theme.text)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(theme.panel2)).padding(6)
+            }
+            .overlay(alignment: .topTrailing) {
+                Button { store.trigger(store.sel.l, store.sel.c) } label: {
+                    Text("GO").font(.system(size: m.s(13), weight: .bold)).frame(width: m.s(48), height: m.s(36))
+                        .foregroundStyle(theme.accentText).background(RoundedRectangle(cornerRadius: 4).fill(theme.accent2))
+                }.buttonStyle(.plain).padding(6)
+            }
+    }
+
+    private var controls: some View {
+        VStack(spacing: m.s(6)) {
+            if !portrait { label("Crossfader") }
+            HStack(spacing: 6) {
+                Text("A").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
+                VJSlider(value: $store.comp.xf, range: 0...1, def: 0.5, path: "xf", height: m.s(50), label: "Crossfader")
+                Text("B").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
+            }
+            if !portrait { label("Master") }
+            VJSlider(value: $store.comp.master.opacity, range: 0...1, def: 1, path: "master.opacity", height: m.s(36), label: "Master opacity")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                HoldPad(title: "STROBE", on: store.pads.strobe) { store.pads.strobe = $0 }
+                Button { store.pads.freeze.toggle() } label: { padLabel("FREEZE", store.pads.freeze) }.buttonStyle(.plain)
+                HoldPad(title: "REVERSE", on: store.pads.reverse) { store.pads.reverse = $0 }
+                HoldPad(title: "BLACKOUT", on: store.pads.blackout) { store.pads.blackout = $0 }
+                HoldPad(title: "PULSATE", on: store.pads.pulsate) { store.pads.pulsate = $0 }
+                HoldPad(title: "WARP", on: store.pads.warp) { store.pads.warp = $0 }
+            }
+        }
+    }
+
+    private func padLabel(_ t: String, _ on: Bool) -> some View {
+        Text(t).font(.system(size: m.s(13), weight: .bold))
+            .frame(maxWidth: .infinity, minHeight: m.s(portrait ? 44 : 52))
+            .foregroundStyle(on ? theme.accentText : theme.text)
+            .background(RoundedRectangle(cornerRadius: 5).fill(on ? theme.accent : theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(on ? theme.accent : theme.line))
+    }
+}
+
+/// Momentary pad: active only while a finger is down (works alongside other touches).
+struct HoldPad: View {
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let title: String
+    let on: Bool
+    let set: (Bool) -> Void
+    var body: some View {
+        Text(title).font(.system(size: m.s(13), weight: .bold))
+            .frame(maxWidth: .infinity, minHeight: m.s(48))
+            .foregroundStyle(on ? theme.accentText : theme.text)
+            .background(RoundedRectangle(cornerRadius: 5).fill(on ? theme.accent : theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(on ? theme.accent : theme.line))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in if !on { set(true) } }.onEnded { _ in set(false) })
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("\(title), hold")
+            .accessibilityAction { set(!on) }
+    }
+}
+
+struct FPSLabel: View {
+    @ObservedObject var meters: LiveMeters
+    @Environment(\.vjTheme) var theme
+    var body: some View {
+        Text("\(Int(meters.fps.rounded())) fps").font(.system(size: 10, design: .monospaced))
+            .padding(.horizontal, 4).padding(.vertical, 1).foregroundStyle(theme.text)
+            .background(RoundedRectangle(cornerRadius: 2).fill(theme.panel2))
+    }
+}

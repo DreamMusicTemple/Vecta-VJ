@@ -1,0 +1,121 @@
+import Foundation
+
+/// Live state of the drum machine for the panel: published only when something visible changes (a playhead moves,
+/// a pad lights, the pattern changes) — never every frame, so an idle panel costs nothing.
+public final class DrumLive: ObservableObject {
+    @Published public private(set) var playing: Float = 0          // 0 stopped, 0.5 waiting for the beat, 1 playing
+    @Published public private(set) var pattern = 0, chainPos = 0
+    @Published public private(set) var steps: [Int] = Array(repeating: -1, count: 6)
+    @Published public private(set) var lit: [Bool] = Array(repeating: false, count: 6)
+    func update(_ t: [Float]) {
+        guard t.count >= 22 else { return }
+        if playing != t[0] { playing = t[0] }
+        let p = Int(t[1]), c = Int(t[2]); if pattern != p { pattern = p }; if chainPos != c { chainPos = c }
+        let st = (0..<6).map { t[0] == 1 ? Int(t[4 + $0]) : -1 }; if st != steps { steps = st }
+        let l = (0..<6).map { t[16 + $0] > 0.08 }; if l != lit { lit = l }
+    }
+}
+
+/// Vektur Pulse in the store: the drum data lives in `comp.drums` (saved with the set); panel edits go straight to the
+/// engine, anything else that changes `comp.drums` (loading a set, undo, the plug-in restoring a project) is picked up
+/// by `syncDrums()` once per frame, which only sends what changed.
+extension VJStore {
+    public func setDrum(_ key: String, _ value: Float) {
+        guard let p = DrumParams.byKey[key] else { return }
+        var v = min(max(value, p.min), p.max)
+        if p.kind != .cont { v = v.rounded() }
+        comp.drums.p[key] = v
+        spectra.setDrum(key, v)
+        appliedDrums?.p[key] = v
+    }
+    public func setDrumNorm(_ key: String, _ t: Float) {
+        guard let p = DrumParams.byKey[key] else { return }
+        setDrum(key, DrumParams.denorm(p, t))
+    }
+    public func setDrumsOn(_ on: Bool) {
+        comp.drums.on = on
+        syncDrums()
+        if !on { spectra.drumPlay(false) }
+    }
+    func syncDrums() {
+        let d = comp.drums
+        if let a = appliedDrums, a == d { spectra.collectDrumSamples(); return }
+        let a = appliedDrums
+        if a == nil || a!.p != d.p { spectra.applyDrums(d) }
+        for i in 0..<8 where a == nil || a!.pats[i] != d.pats[i] { spectra.setDrumPattern(i, d.pats[i]) }
+        if a == nil || a!.chain != d.chain || a!.chainOn != d.chainOn { spectra.setDrumChain(d.chain, on: d.chainOn) }
+        if a == nil || a!.sel != d.sel { spectra.selectDrumPattern(d.sel) }
+        if a?.on != d.on { spectra.drumsEnabled = d.on; onSynthPower?(comp.synth.on) }   // the shared audio node follows synth || drums
+        appliedDrums = d
+        syncDrumSamples()
+    }
+    /// Once per frame while the drums are on: LEDs for the panel, and steps written by recording.
+    func drumFrame(_ tel: [Float]) {
+        drumLive.update(tel)
+        var any = false
+        while let r = spectra.popDrumRecord() {
+            let (p, t, s, v) = r
+            guard (0..<8).contains(p), (0..<6).contains(t), (0..<16).contains(s) else { continue }
+            comp.drums.pats[p].tr[t].s[s] = DrumStep(vel: v)
+            any = true
+        }
+        if any { appliedDrums?.pats = comp.drums.pats }   // already playing in the engine: nothing to resend
+    }
+
+    // ---- performance
+    var drumStatusChannel: UInt8 { let ch = Int(comp.drums.value("dr.ch").rounded()); return UInt8(ch > 0 ? ch - 1 : 9) }
+    /// A pad: goes through the synth's MIDI queue like any note on the drum channel (records while REC is lit).
+    public func drumHit(_ track: Int, velocity: Int) {
+        guard comp.drums.on, (0..<6).contains(track) else { return }
+        spectra.midi(0x90 | drumStatusChannel, UInt8(DrumParams.notes[track]), UInt8(clamping: min(127, max(1, velocity))))
+    }
+    public func drumPlay(_ on: Bool) { if on && !comp.drums.on { setDrumsOn(true) }; spectra.drumPlay(on) }
+    public func setDrumRecord(_ on: Bool) { drumRec = on; spectra.drumRecord(on) }
+
+    // ---- pattern editing (each edit goes to the engine at once; syncDrums then finds nothing to do)
+    private func editPattern(_ p: Int, _ f: (inout DrumPattern) -> Void) {
+        f(&comp.drums.pats[p]); spectra.setDrumPattern(p, comp.drums.pats[p]); appliedDrums?.pats[p] = comp.drums.pats[p]
+    }
+    public func toggleDrumStep(_ t: Int, _ s: Int) {
+        let p = comp.drums.sel
+        editPattern(p) { $0.tr[t].s[s] = $0.tr[t].s[s] == nil ? DrumStep() : nil }
+    }
+    public func setDrumStep(_ t: Int, _ s: Int, _ f: (inout DrumStep) -> Void) {
+        let p = comp.drums.sel
+        editPattern(p) { var st = $0.tr[t].s[s] ?? DrumStep(); f(&st); $0.tr[t].s[s] = st }
+    }
+    public func clearDrumStep(_ t: Int, _ s: Int) { editPattern(comp.drums.sel) { $0.tr[t].s[s] = nil } }
+    public func setDrumLength(_ t: Int, _ len: Int) { editPattern(comp.drums.sel) { $0.tr[t].len = min(16, max(1, len)) } }
+    public func setDrumDivision(_ t: Int, _ div: Int) { editPattern(comp.drums.sel) { $0.tr[t].div = min(DrumParams.divNames.count - 1, max(0, div)) } }
+    public func setDrumBars(_ bars: Int) { editPattern(comp.drums.sel) { $0.bars = bars } }
+    public func clearDrumPattern() { editPattern(comp.drums.sel) { $0 = DrumPattern() } }
+    public func pasteDrumPattern(_ pt: DrumPattern) { editPattern(comp.drums.sel) { $0 = pt } }
+    public func selectDrumPattern(_ p: Int) { comp.drums.sel = p; syncDrums() }
+    public func setDrumChainOn(_ on: Bool) { comp.drums.chainOn = on; syncDrums() }
+    public func addToDrumChain() { if comp.drums.chain.count < 16 { comp.drums.chain.append(comp.drums.sel); syncDrums() } }
+    public func dropFromDrumChain() { if !comp.drums.chain.isEmpty { comp.drums.chain.removeLast(); syncDrums() } }
+}
+
+extension DrumParams {
+    /// 0…1 ↔ value, with the panel's exponential taper for log parameters (decay, rate) — MIDI Learn and macros use it.
+    public static func norm(_ p: DrumParam, _ v: Float) -> Float {
+        if p.log { return p.min > 0 ? log(v / p.min) / log(p.max / p.min) : cbrt(min(max(v / p.max, 0), 1)) }
+        return (v - p.min) / (p.max - p.min)
+    }
+    public static func denorm(_ p: DrumParam, _ t: Float) -> Float {
+        let t = min(max(t, 0), 1)
+        if p.log { return p.min > 0 ? p.min * pow(p.max / p.min, t) : p.max * t * t * t }
+        return p.min + t * (p.max - p.min)
+    }
+    public static func format(_ p: DrumParam, _ v: Float) -> String {
+        switch p.unit {
+        case "st": return (v > 0 ? "+" : "") + String(format: abs(v) < 10 ? "%.1f" : "%.0f", v)
+        case "s": return v < 1 ? "\(Int((v * 1000).rounded())) ms" : String(format: "%.2f s", v)
+        case "Hz": return v >= 1000 ? String(format: "%.1f kHz", v / 1000) : (v < 100 ? String(format: "%.1f Hz", v) : "\(Int(v)) Hz")
+        default:
+            if p.kind == .int { return "\(Int(v.rounded()))" }
+            if p.name == "Pan" { return abs(v) < 0.01 ? "C" : (v < 0 ? "L" : "R") + "\(Int((abs(v) * 100).rounded()))" }
+            return String(format: "%.2f", v)
+        }
+    }
+}

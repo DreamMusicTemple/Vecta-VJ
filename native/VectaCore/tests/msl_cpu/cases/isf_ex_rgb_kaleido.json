@@ -1,0 +1,18 @@
+{
+ "vals": {
+  "segments": [
+   6
+  ],
+  "split": [
+   0.01
+  ],
+  "center": [
+   0.5,
+   0.5
+  ]
+ },
+ "samplers": {
+  "inputImage": "grad"
+ },
+ "repeat": []
+}

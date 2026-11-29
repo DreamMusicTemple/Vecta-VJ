@@ -1,0 +1,27 @@
+{
+ "vals": {
+  "TIME": [
+   1.3
+  ],
+  "RENDERSIZE": [
+   64,
+   36
+  ],
+  "speed": [
+   1
+  ],
+  "rings": [
+   12
+  ],
+  "tint": [
+   1,
+   0.48,
+   0.1,
+   1
+  ]
+ },
+ "samplers": {
+  "fft": "spec"
+ },
+ "repeat": []
+}

@@ -1,0 +1,19 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "iTime": [
+   1.3
+  ],
+  "uAmt": [
+   0.7
+  ]
+ },
+ "samplers": {
+  "iChannel0": "grad"
+ },
+ "repeat": []
+}

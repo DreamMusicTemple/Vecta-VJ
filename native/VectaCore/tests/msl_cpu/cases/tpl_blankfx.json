@@ -1,0 +1,16 @@
+{
+ "vals": {
+  "iResolution": [
+   64,
+   36,
+   1
+  ],
+  "uMix": [
+   1
+  ]
+ },
+ "samplers": {
+  "iChannel0": "grad"
+ },
+ "repeat": []
+}
