@@ -267,6 +267,65 @@ fn parse_decl(v: &[Tok]) -> Option<(Vec<Tok>, bool, Vec<Declarator>)> {
     Some((ty, is_const, decls))
 }
 
+/// Metal's `vec *= matrix` (and the other compound operators that are free functions) take the vector by
+/// non-const reference, which cannot bind to a swizzle: `rd.xy *= rot2(a)` is legal GLSL but a Metal error.
+/// Rewrites `lvalue.swz OP= rhs` as `lvalue.swz = lvalue.swz OP (rhs)` when the lvalue has no side effects.
+fn expand_swizzle_compound(v: Vec<Tok>) -> Vec<Tok> {
+    let is_swz = |s: &str| s.len() >= 2 && s.len() <= 4
+        && (s.chars().all(|c| "xyzw".contains(c)) || s.chars().all(|c| "rgba".contains(c)) || s.chars().all(|c| "stpq".contains(c)));
+    let mut out: Vec<Tok> = Vec::with_capacity(v.len());
+    let mut i = 0;
+    while i < v.len() {
+        let t = &v[i];
+        let op = match t.s.as_str() { "*=" => "*", "/=" => "/", "+=" => "+", "-=" => "-", _ => "" };
+        if op.is_empty() || t.k == K::Directive || out.len() < 3 || !out[out.len() - 1].ident()
+            || !is_swz(&out[out.len() - 1].s) || !out[out.len() - 2].is(".") {
+            out.push(t.clone()); i += 1; continue;
+        }
+        // walk back over the lvalue: idents, '.', and [index] groups without side effects
+        let mut j = out.len() - 2;
+        let mut ok = true;
+        loop {
+            if j == 0 { ok = false; break; }
+            let p = &out[j - 1];
+            if p.ident() { j -= 1; if j > 0 && out[j - 1].is(".") { j -= 1; continue; } break; }
+            if p.is("]") {
+                let mut d = 0i32; let mut k = j - 1;
+                loop {
+                    let q = &out[k];
+                    if q.is("]") { d += 1; } else if q.is("[") { d -= 1; if d == 0 { break; } }
+                    else if matches!(q.s.as_str(), "++" | "--" | "=" | "+=" | "-=" | "*=" | "/=" | "(") { ok = false; break; }
+                    if k == 0 { ok = false; break; }
+                    k -= 1;
+                }
+                if !ok { break; }
+                j = k; continue;
+            }
+            ok = false; break;
+        }
+        if !ok || !out[j].ident() { out.push(t.clone()); i += 1; continue; }
+        // the right-hand side runs to the ';' / ',' / ')' that closes this expression
+        let mut e = i + 1; let mut d = 0i32;
+        while e < v.len() {
+            let q = &v[e];
+            if q.is("(") || q.is("[") || q.is("{") { d += 1; }
+            else if q.is(")") || q.is("]") || q.is("}") { if d == 0 { break; } d -= 1; }
+            else if d == 0 && (q.is(";") || q.is(",")) { break; }
+            e += 1;
+        }
+        let lv: Vec<Tok> = out[j..].to_vec();
+        let mk = |s: &str, ws: &str| Tok { k: K::Punct, s: s.into(), line: t.line, ws: ws.into() };
+        out.push(mk("=", " "));
+        for (n, q) in lv.iter().enumerate() { let mut q = q.clone(); if n == 0 { q.ws = " ".into(); } out.push(q); }
+        out.push(mk(op, " "));
+        out.push(mk("(", " "));
+        out.extend(v[i + 1..e].iter().cloned());
+        out.push(mk(")", ""));
+        i = e;
+    }
+    out
+}
+
 fn join(v: &[Tok]) -> String {
     let mut s = String::new();
     for (k, t) in v.iter().enumerate() {
@@ -362,7 +421,7 @@ impl Ctx {
             out.push(t.clone());
             i += 1;
         }
-        out
+        expand_swizzle_compound(out)
     }
 }
 
@@ -739,6 +798,9 @@ mod tests {
         assert!(t.msl.contains("glsl_texture_rep(_t0, vec2(0.))"));
         assert!(t.msl.contains("#undef texture\n#line 100000\nfragment"), "texture bindings must survive the prelude macro");
         assert!(t.msl.contains("[[texture(0)]]"));
+        let t = translate("out vec4 o;\nmat2 r(float a){ return mat2(cos(a), sin(a), -sin(a), cos(a)); }\nvoid main(){ vec3 rd = vec3(1.); float q[2]; rd.xy *= r(0.5); rd.xz /= 2.; q[0] = 1.; o = vec4(rd, q[0]); }\n", &[]).unwrap();
+        assert!(t.msl.contains("rd.xy = rd.xy * ( r(0.5))") || t.msl.contains("rd.xy = rd.xy * (r(0.5))"), "{}", t.msl);
+        assert!(t.msl.contains("rd.xz = rd.xz / ("), "{}", t.msl);
         assert!(translate("void main() { float x = 1.;", &[]).is_err());
         assert!(translate("float x = 1.;", &[]).is_err());
     }
