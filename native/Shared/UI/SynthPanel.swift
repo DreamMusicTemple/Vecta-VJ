@@ -319,7 +319,11 @@ private struct LfoScope: View {
                         return wave == 7 || wave == 9 ? a + (b - a) * f * f * (3 - 2 * f) : a
                     }
                 }
-                func y(_ v: Double) -> CGFloat { CGFloat(uni ? 1 - (v * 0.5 + 0.5) : 0.5 - v * 0.5) * (size.height - 8) + 4 }
+                func y(_ v: Double) -> CGFloat {
+                    let n: Double = uni ? 1 - (v * 0.5 + 0.5) : 0.5 - v * 0.5  // same mapping as web/synth.js
+                    let h: CGFloat = size.height - 8
+                    return CGFloat(n) * h + 4
+                }
                 var path = Path()
                 for i in 0...90 { let p = Double(i) / 90; let pt = CGPoint(x: CGFloat(p) * size.width, y: y(shape(p + ph))); if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) } }
                 g.stroke(path, with: .color(theme.accent), lineWidth: 2)

@@ -158,6 +158,20 @@ struct ClipCell: View {
         }
     }
 
+    /// The clip's name strip under the thumbnail (split out of `body` so the type checker stays fast).
+    private func titleBar(_ clip: Clip, active: Bool, selected: Bool) -> some View {
+        let label: String = (clip.missing == true ? "⚠ " : "") + clip.name
+        let fg: Color = active || selected ? theme.accentText : theme.text
+        let bg: Color = active ? theme.accent : (selected ? theme.accent2 : theme.panel)
+        return Text(label)
+            .font(.system(size: m.s(11)))
+            .lineLimit(1)
+            .padding(.horizontal, 5)
+            .frame(maxWidth: .infinity, minHeight: m.s(20), alignment: .leading)
+            .foregroundStyle(fg)
+            .background(bg)
+    }
+
     var body: some View {
         let clip = store.clip(l, c)
         let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
@@ -176,13 +190,7 @@ struct ClipCell: View {
                         }
                     }
                     .clipped()
-                    Text((clip.missing == true ? "⚠ " : "") + clip.name)
-                        .font(.system(size: m.s(11)))
-                        .lineLimit(1)
-                        .padding(.horizontal, 5)
-                        .frame(maxWidth: .infinity, minHeight: m.s(20), alignment: .leading)
-                        .foregroundStyle(active || (selected && !active) ? theme.accentText : theme.text)
-                        .background(active ? theme.accent : (selected ? theme.accent2 : theme.panel))
+                    titleBar(clip, active: active, selected: selected)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))

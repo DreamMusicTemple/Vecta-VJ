@@ -4,7 +4,8 @@ import Foundation
 /// a pad lights, the pattern changes) — never every frame, so an idle panel costs nothing.
 public final class DrumLive: ObservableObject {
     @Published public private(set) var playing: Float = 0          // 0 stopped, 0.5 waiting for the beat, 1 playing
-    @Published public private(set) var pattern = 0, chainPos = 0
+    @Published public private(set) var pattern = 0
+    @Published public private(set) var chainPos = 0
     @Published public private(set) var steps: [Int] = Array(repeating: -1, count: 6)
     @Published public private(set) var lit: [Bool] = Array(repeating: false, count: 6)
     func update(_ t: [Float]) {

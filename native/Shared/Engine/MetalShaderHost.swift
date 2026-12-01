@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+@_implementationOnly import VectaCBridge
 
 /// Runs code shaders (Shadertoy-style GLSL and ISF) on Metal.
 ///

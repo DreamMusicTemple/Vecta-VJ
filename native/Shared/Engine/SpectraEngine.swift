@@ -13,7 +13,7 @@ public final class SpectraEngine: @unchecked Sendable {
     public init() { ptr = vs_create(); owned = true; keepAlive = nil }
     /// The synth inside an AUv3 kernel (lives as long as the kernel, which this keeps alive).
     init(kernel: PluginKernel) {
-        ptr = OpaquePointer(vd_kernel_synth(kernel.ptr)!)
+        ptr = vd_kernel_synth(kernel.ptr)!
         owned = false; keepAlive = kernel
     }
     deinit { if owned { vs_destroy(ptr) } }
