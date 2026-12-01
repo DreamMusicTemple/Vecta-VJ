@@ -110,14 +110,21 @@ jobs:
         working-directory: native
         run: |
           set -o pipefail
-          xcodebuild archive \
+          if xcodebuild archive \
             -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/VekturVJ.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
-          test -d "$RUNNER_TEMP/VekturVJ.xcarchive" || { echo "::error::Archive failed — the errors are listed below and in archive.log (run artifacts)"; exit 1; }
+            > "$RUNNER_TEMP/archive.log" 2>&1; then
+            grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" "$RUNNER_TEMP/archive.log" || true
+          else
+            archive_status=$?
+            grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" "$RUNNER_TEMP/archive.log" || true
+            echo "::error::xcodebuild archive failed with exit code $archive_status. Full archive.log will be saved as an artifact."
+            exit "$archive_status"
+          fi
+          test -f "$RUNNER_TEMP/VekturVJ.xcarchive/Info.plist" || { echo "::error::Archive command reported success, but the archive Info.plist is missing."; exit 1; }
 
       - name: Errors 1–10
         if: failure()
