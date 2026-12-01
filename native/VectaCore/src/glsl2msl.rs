@@ -535,7 +535,9 @@ pub fn translate(src: &str, repeat: &[&str]) -> Result<Translation, String> {
     let _ = writeln!(msl, "\nvoid _vj_init({}) {{{}\n}}\n}};\n", tex_params, init);
     // fragment entry point
     let tex_decl: String = (0..ctx.samplers.len()).map(|k| format!(", texture2d<float> _t{} [[texture({})]]", k, k)).collect();
-    let _ = writeln!(msl, "#line 100000\nfragment float4 vj_code(VJVOut in [[stage_in]], constant float* U [[buffer(0)]]{}) {{\n    VJShader vjS;", tex_decl);
+    // The prelude's `#define texture glsl_texture` would turn the [[texture(k)]] binding attributes below into
+    // [[glsl_texture(k)]], which Metal ignores (dropping the explicit bindings). The entry point never calls texture().
+    let _ = writeln!(msl, "#undef texture\n#line 100000\nfragment float4 vj_code(VJVOut in [[stage_in]], constant float* U [[buffer(0)]]{}) {{\n    VJShader vjS;", tex_decl);
     let _ = writeln!(msl, "    vjS.gl_FragCoord = float4(in.pos.x, U[1] - in.pos.y, in.pos.z, 1.0);");
     for u in uniforms.iter().skip(1) {
         let nm = ctx.name(&u.name);
@@ -735,6 +737,8 @@ mod tests {
         let src = "out vec4 isf_out;\nuniform sampler2D iChannel3;\nvoid main(){ isf_out = texture(iChannel3, vec2(0.)); }\n";
         let t = translate(src, &["iChannel3"]).unwrap();
         assert!(t.msl.contains("glsl_texture_rep(_t0, vec2(0.))"));
+        assert!(t.msl.contains("#undef texture\n#line 100000\nfragment"), "texture bindings must survive the prelude macro");
+        assert!(t.msl.contains("[[texture(0)]]"));
         assert!(translate("void main() { float x = 1.;", &[]).is_err());
         assert!(translate("float x = 1.;", &[]).is_err());
     }
