@@ -172,6 +172,64 @@ struct ClipCell: View {
             .background(bg)
     }
 
+    // `body` is split into these pieces so the Swift type checker stays within its time limit.
+    private func filledCell(_ clip: Clip, active: Bool, selected: Bool, queued: Bool) -> some View {
+        return VStack(spacing: 0) {
+            ZStack {
+                Rectangle().fill(Color.black)
+                if let img = store.thumbs[clip.id] {
+                    Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                } else if clip.kind == .camera {
+                    Image(systemName: "camera").foregroundStyle(theme.muted)
+                }
+            }
+            .clipped()
+            titleBar(clip, active: active, selected: selected)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 4).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+        .overlay {
+            // waiting for a quantised launch (next beat / bar)
+            if queued {
+                TimelineView(.periodic(from: .now, by: 0.25)) { t in
+                    RoundedRectangle(cornerRadius: 4).inset(by: 2)
+                        .stroke(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .opacity(Int(t.date.timeIntervalSinceReferenceDate * 4) % 2 == 0 ? 1 : 0.2)
+                }
+                .allowsHitTesting(false)
+                .accessibilityLabel("Starts on the next beat or bar")
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if active {
+                stopButton(clip)
+            }
+        }
+        .onAppear { store.requestThumbnail(clip.id) }
+    }
+
+    private func emptyCell(selected: Bool) -> some View {
+        return RoundedRectangle(cornerRadius: 4)
+            .strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .overlay(Image(systemName: "plus").foregroundStyle(theme.line))
+            .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 3).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+    }
+
+    /// Stop just this clip (its layer goes dark; other layers keep playing).
+    private func stopButton(_ clip: Clip) -> some View {
+        return Button { store.stopClip(l, c) } label: {
+            Image(systemName: "stop.fill").font(.system(size: m.s(11), weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: m.s(30), height: m.s(30))
+                .background(Circle().fill(Color.black.opacity(0.7)))
+                .overlay(Circle().stroke(theme.accent, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .padding(m.s(3))
+        .accessibilityLabel("Stop \(clip.name)")
+    }
+
     var body: some View {
         let clip = store.clip(l, c)
         let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
@@ -180,54 +238,9 @@ struct ClipCell: View {
         let queued = store.queued[l] == c && clip != nil
         Group {
             if let clip {
-                VStack(spacing: 0) {
-                    ZStack {
-                        Rectangle().fill(Color.black)
-                        if let img = store.thumbs[clip.id] {
-                            Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                        } else if clip.kind == .camera {
-                            Image(systemName: "camera").foregroundStyle(theme.muted)
-                        }
-                    }
-                    .clipped()
-                    titleBar(clip, active: active, selected: selected)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))
-                .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 4).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
-                .overlay {
-                    // waiting for a quantised launch (next beat / bar)
-                    if queued {
-                        TimelineView(.periodic(from: .now, by: 0.25)) { t in
-                            RoundedRectangle(cornerRadius: 4).inset(by: 2)
-                                .stroke(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                                .opacity(Int(t.date.timeIntervalSinceReferenceDate * 4) % 2 == 0 ? 1 : 0.2)
-                        }
-                        .allowsHitTesting(false)
-                        .accessibilityLabel("Starts on the next beat or bar")
-                    }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if active {
-                        // Stop just this clip (its layer goes dark; other layers keep playing)
-                        Button { store.stopClip(l, c) } label: {
-                            Image(systemName: "stop.fill").font(.system(size: m.s(11), weight: .bold))
-                                .foregroundStyle(Color.white)
-                                .frame(width: m.s(30), height: m.s(30))
-                                .background(Circle().fill(Color.black.opacity(0.7)))
-                                .overlay(Circle().stroke(theme.accent, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .padding(m.s(3))
-                        .accessibilityLabel("Stop \(clip.name)")
-                    }
-                }
-                .onAppear { store.requestThumbnail(clip.id) }
+                filledCell(clip, active: active, selected: selected, queued: queued)
             } else {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .overlay(Image(systemName: "plus").foregroundStyle(theme.line))
-                    .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 3).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+                emptyCell(selected: selected)
             }
         }
         .contentShape(Rectangle())
