@@ -37,7 +37,7 @@ extension Library {
         GenDef(key: "vinyl", name: "Vinyl Spin", color: 0x2B2B2B, params: [.init("Speed", 0.0, 3.0, 1.0), .init("Grooves", 20.0, 200.0, 90.0), .init("Shine", 0.0, 1.0, 0.6), .init("Label", 0.0, 1.0, 0.05)]),
         GenDef(key: "radialeq", name: "Radial Equalizer", color: 0x4BE0FF, params: [.init("Bars", 16.0, 128.0, 64.0), .init("Radius", 0.05, 0.4, 0.18), .init("Length", 0.1, 1.0, 0.6), .init("Hue", 0.0, 1.0, 0.52), .init("Spin", -1.0, 1.0, 0.1)]),
         GenDef(key: "ribbons", name: "Waveform Ribbons", color: 0x7DFFD4, params: [.init("Lines", 2.0, 24.0, 10.0), .init("Spread", 0.1, 1.0, 0.6), .init("Gain", 0.0, 2.0, 1.0), .init("Hue", 0.0, 1.0, 0.45), .init("Glow", 0.0, 1.0, 0.5)]),
-        GenDef(key: "moire", name: "Moir\u00e9 Circles", color: 0xE6E6E6, params: [.init("Freq", 20.0, 200.0, 80.0), .init("Drift", 0.0, 1.0, 0.5), .init("Contrast", 0.0, 1.0, 0.7), .init("Hue", 0.0, 1.0, 0.6), .init("Colour", 0.0, 1.0, 0.4)]),
+        GenDef(key: "moire", name: "Moir\u{00e9} Circles", color: 0xE6E6E6, params: [.init("Freq", 20.0, 200.0, 80.0), .init("Drift", 0.0, 1.0, 0.5), .init("Contrast", 0.0, 1.0, 0.7), .init("Hue", 0.0, 1.0, 0.6), .init("Colour", 0.0, 1.0, 0.4)]),
         GenDef(key: "wavemesh", name: "Wave Mesh", color: 0x6CA9FF, params: [.init("Grid", 8.0, 60.0, 26.0), .init("Waves", 0.0, 2.0, 1.0), .init("Height", 0.0, 1.0, 0.5), .init("Hue", 0.0, 1.0, 0.6), .init("Audio", 0.0, 1.0, 0.5)]),
         GenDef(key: "flowfield", name: "Flow Field", color: 0x9DFF6B, params: [.init("Scale", 1.0, 8.0, 3.0), .init("Speed", 0.0, 2.0, 0.4), .init("Lines", 10.0, 80.0, 40.0), .init("Hue", 0.0, 1.0, 0.3), .init("Warp", 0.0, 3.0, 1.2)]),
         GenDef(key: "kaleidonoise", name: "Kaleido Noise", color: 0xFF9AE8, params: [.init("Segments", 3.0, 16.0, 8.0), .init("Zoom", 0.5, 4.0, 1.5), .init("Speed", 0.0, 2.0, 0.4), .init("Hue", 0.0, 1.0, 0.85), .init("Contrast", 0.0, 1.0, 0.6)]),
@@ -124,7 +124,7 @@ extension Library {
         GenDef(key: "templefrieze", name: "Temple Frieze", color: 0xD9B26B, params: [.init("Style", 0.0, 4.0, 0.0), .init("Scroll", -2.0, 2.0, 0.5), .init("Scale", 0.4, 3.0, 1.0), .init("Light", 0.0, 2.0, 0.35), .init("Depth", 0.0, 2.0, 1.0), .init("Chase", 0.0, 1.0, 0.6), .init("Hue", 0.0, 1.0, 0.05), .init("Glow", 0.0, 1.0, 0.6), .init("Audio", 0.0, 1.0, 0.5), .init("Tilt", -1.0, 1.0, 0.0)], category: "Maya & Aztec"),
     ]
     static let generatedGenFamilies = ["Cybernetic Faces", "Alien Intelligence", "UFOs & Spacecraft", "Alien Worlds", "Vector Geometry", "Maya & Aztec"]
-    static let generatedCategories = ["Processors · Image", "Processors · Colour & Key", "Processors · Warp", "Processors · Tunnel", "Transform & Fulldome"] + ["Sci-Fi \u00b7 Wireframe", "Sci-Fi \u00b7 Futuristic", "Sci-Fi \u00b7 Alien"]
+    static let generatedCategories = ["Processors · Image", "Processors · Colour & Key", "Processors · Warp", "Processors · Tunnel", "Transform & Fulldome"] + ["Sci-Fi \u{00b7} Wireframe", "Sci-Fi \u{00b7} Futuristic", "Sci-Fi \u{00b7} Alien"]
     static let generatedEffects: [FXDef] = [
         FXDef(key: "edge", name: "Edge Detect", category: "Processors · Image", state: .none, params: [.init("Strength", 0.0, 4.0, 1.5), .init("Threshold", 0.0, 1.0, 0.0), .init("Mix", 0.0, 1.0, 1.0), .init("Colour", 0.0, 1.0, 1.0)]),
         FXDef(key: "blur", name: "Blur", category: "Processors · Image", state: .none, params: [.init("Radius", 0.0, 20.0, 4.0)]),

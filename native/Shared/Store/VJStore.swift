@@ -10,7 +10,8 @@ public struct SlotRef: Hashable, Sendable { public var l: Int; public var c: Int
 public struct Pads: Equatable, Sendable {
     public var strobe = false, freeze = false, reverse = false, blackout = false
     /// Pulsate: zoom in 20% and back every quarter beat. Warp: random psychedelic warp + chromatic aberration (new seed per press).
-    public var pulsate = false, warp = false { didSet { if warp && !oldValue { warpSeed = Float.random(in: 0..<1); warpStart = Date().timeIntervalSinceReferenceDate } } }
+    public var pulsate = false
+    public var warp = false { didSet { if warp && !oldValue { warpSeed = Float.random(in: 0..<1); warpStart = Date().timeIntervalSinceReferenceDate } } }
     public var warpSeed: Float = 0, warpStart: Double = 0
 }
 

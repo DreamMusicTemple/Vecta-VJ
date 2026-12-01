@@ -14,6 +14,7 @@ Kinds: cont (smoothed continuous), int (stepped number), enum (choice list), boo
 Scale: lin, log (exponential taper for the slider — times and frequencies).
 """
 import json, os, re
+swift_unicode = lambda s: re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})", r"\\u{\1}", s)  # JSON \u00e9 -> Swift \u{00e9}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "Vektur Spectra"   # change here to rename the synth everywhere it is generated
@@ -246,7 +247,7 @@ def write_swift():
             f"    public static let modSources = {json.dumps(MOD_SOURCES)}",
             f"    public static let modDests = {json.dumps(MOD_DESTS)}",
             "}", ""]
-    open(os.path.join(ROOT, "native/Shared/Model/SpectraParams.generated.swift"), "w").write("\n".join(out))
+    open(os.path.join(ROOT, "native/Shared/Model/SpectraParams.generated.swift"), "w").write(swift_unicode("\n".join(out)))
 
 
 def write_web():

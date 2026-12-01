@@ -30,6 +30,7 @@ from gens_ufo import UFO_GENS, CAT_UFO
 from gens_geo import GEO_GENS, WORLD_GENS, CAT_GEO, CAT_WORLDS
 from gens_meso import MESO_GENS, CAT_MESO
 from fx_scifi import FX_SCIFI, CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN
+swift_unicode = lambda s: re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})", r"\\u{\1}", s)  # JSON \u00e9 -> Swift \u{00e9}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -707,7 +708,7 @@ def main():
         s = s.replace(anchor, anchor + "\n" + block)
     open(web, "w").write(s)
     open(os.path.join(ROOT, "native/Shared/Engine/Shaders.generated.metal"), "w").write(msl())
-    open(os.path.join(ROOT, "native/Shared/Model/Library.generated.swift"), "w").write(swift())
+    open(os.path.join(ROOT, "native/Shared/Model/Library.generated.swift"), "w").write(swift_unicode(swift()))
     print(f"generated {len(GENS)} generators, {len(FX)} processors")
 
 if __name__ == "__main__":

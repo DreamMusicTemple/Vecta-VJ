@@ -80,9 +80,9 @@ final class MetalShaderHost {
     /// GLSL → Metal source with VectaCore's translator.
     static func translate(_ shader: ISFShader) throws -> Translated {
         let glsl = try shader.fragmentSource()
-        var repeat: [String] = []
-        if shader.lang == .shadertoy { for (i, c) in shader.channels.enumerated() where c == "noise" { repeat.append("iChannel\(i)") } }
-        guard let raw = vc_glsl_to_msl(glsl, repeat.joined(separator: ",")) else { throw ShaderError.message("translator unavailable") }
+        var repeatChannels: [String] = []
+        if shader.lang == .shadertoy { for (i, c) in shader.channels.enumerated() where c == "noise" { repeatChannels.append("iChannel\(i)") } }
+        guard let raw = vc_glsl_to_msl(glsl, repeatChannels.joined(separator: ",")) else { throw ShaderError.message("translator unavailable") }
         let text = String(cString: raw)
         vc_string_free(raw)
         if text.hasPrefix("ERROR:") { throw ShaderError.message(String(text.dropFirst(6))) }
