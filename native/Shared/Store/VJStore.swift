@@ -495,7 +495,9 @@ public final class VJStore: ObservableObject {
             setFXList(owner, list)
         case .node(let l, let c, let id):
             guard var cl = clip(l, c), var g = cl.patch, let k = g.nodes.firstIndex(where: { $0.id == id }) else { return }
-            body(&g.nodes[k].params, &g.nodes[k].mods)
+            var n = g.nodes[k]
+            body(&n.params, &n.mods)
+            g.nodes[k] = n
             cl.patch = g
             comp.layers[l].clips[c] = cl
         }
