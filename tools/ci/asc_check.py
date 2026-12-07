@@ -42,9 +42,15 @@ if chk.returncode:
     fail("The private key secret is not a valid .p8 key. Paste the whole AuthKey_<KeyID>.p8 file text, "
          "including the -----BEGIN PRIVATE KEY----- and -----END PRIVATE KEY----- lines.")
 
+import re
+if key_id != key_id.strip() or issuer != issuer.strip():
+    fail("The Key ID or Issuer ID secret has a space or line break before or after it. Re-paste just the value.")
 if len(key_id) != 10 or not key_id.isalnum():
-    print(f"::warning::The Key ID secret is {len(key_id)} characters; App Store Connect key IDs are 10 letters/digits.")
-
+    fail(f"The Key ID secret is {len(key_id)} characters; App Store Connect key IDs are exactly 10 letters/digits "
+         "(the KEY ID column of the Team Keys list).")
+if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", issuer):
+    fail(f"The Issuer ID secret is {len(issuer)} characters and is not a UUID (8-4-4-4-12). Copy the Issuer ID shown "
+         "above the Team Keys list. Individual keys have no Issuer ID and cannot be used here.")
 # 2. Sign a token.
 now = int(time.time())
 header = b64(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}).encode())
