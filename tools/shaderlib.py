@@ -32,6 +32,9 @@ from gens_meso import MESO_GENS, CAT_MESO
 from fx_scifi import FX_SCIFI, CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN
 from gens_generate import GENERATE_GENS, CAT_GENERATE
 swift_unicode = lambda s: re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})", r"\\u{\1}", s)  # JSON \u00e9 -> Swift \u{00e9}
+from gens_nature import NATURE_GENS, CAT_NATURE
+from gens_robots import ROBOT_GENS, STUDIO_GENS, CAT_ROBOTS, CAT_STUDIO
+from gens_ancient import EGYPT_GENS, AZTEC_GENS, CAT_EGYPT
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -576,9 +579,14 @@ add_family(CAT_ALIEN, ALIEN_HEAD_GENS + ALIEN_2D)
 add_family(CAT_UFO, UFO_GENS)
 add_family(CAT_WORLDS, WORLD_GENS)
 add_family(CAT_GEO, GEO_GENS)
-add_family(CAT_MESO, MESO_GENS)
+add_family(CAT_MESO, MESO_GENS + AZTEC_GENS)
 add_family(CAT_GENERATE, GENERATE_GENS)
-GEN_FAMILIES = [CAT_GENERATE, CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO]
+# Illustrated icon families (tools/gens_illus.py): each drawing in six switchable styles
+add_family(CAT_NATURE, NATURE_GENS)
+add_family(CAT_ROBOTS, ROBOT_GENS)
+add_family(CAT_STUDIO, STUDIO_GENS)
+add_family(CAT_EGYPT, EGYPT_GENS)
+GEN_FAMILIES = [CAT_GENERATE, CAT_NATURE, CAT_ROBOTS, CAT_STUDIO, CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO, CAT_EGYPT]
 FX += FX_SCIFI
 SF_CATS = [CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN]
 

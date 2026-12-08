@@ -13,11 +13,12 @@ Vektur VJ is a live visual instrument for iPad by **Dream Music Temple**, with f
 - Mix up to 16 layers × 32 scenes of clips with blend modes, opacity and an A/B crossfader.
 - Play scenes in order with the master **▶ Scenes** button, each scene lasting a set number of bars, and loop sections.
 - Load a song: Vektur VJ detects its tempo and downbeat, shows it on a timeline and keeps the scenes in sync with it.
-- Use 131 generators (cymatics, sacred geometry, 3D, tunnels, landscapes, space, nature, op-art, audio scopes and Maya & Aztec art) and 99 effects and processors, including 360° and fulldome (planetarium) tools.
+- Use 152 generators (cymatics, sacred geometry, 3D, tunnels, landscapes, space, nature, op-art, audio scopes, illustrated icons and Maya & Aztec art) and 99 effects and processors, including 360° and fulldome (planetarium) tools.
 - Play the **Cybernetic & Alien** families: wireframe and chrome faces, the Alien Intelligence family, UFOs and spacecraft, alien worlds and 1980s vector geometry, with sci-fi effects to match.
 - Play **Vektur Spectra**, the built-in synth: everything you play drives the visuals.
 - Program **Vektur Pulse**, the six-track drum machine with colour-coded pads, a paintable step grid and eight chainable patterns.
 - Play the **Maya & Aztec** family: a carved sun-stone calendar, rain-god and codex masks, a stepped pyramid and temple friezes, in 2D and 3D.
+- Play the **illustrated icon** families — Nature & Animals, Robots & Mechs, Retro Future & Studio, Ancient Egypt and Aztec Icons — each drawing in six styles (cartoon, illustrated, wireframe, neon, gold, woodcut), alone or as a sticker sheet.
 - Load SVG vector files and animate their strokes along their paths, or use them as masks.
 - Map the output onto a stage with **Advanced Output**: polygon slices made straight from an SVG drawing of the stage.
 - Write text and lyrics in 25 futuristic fonts — or import your own — with glow, outlines and animations.
@@ -678,7 +679,60 @@ The **Maya & Aztec** family sits under its own heading in Sources. Each design c
 
 **DMT Cymatics · Pack 4 · Maya & Aztec**: Sun Stone, Golden Calendar, Neon Calendar, Calendar Explosion, Jade Calendar, Rain God, Gold Idol, Neon Idol, Codex Rain God, Sun Emblem, Triple Skull Sketch, Feather Mask, El Castillo, Serpent Equinox, Neon Temple, Pyramid Sunrise, Codex Pyramid, Temple Frieze and Painted Codex Bands.
 
-## 12. Effects and processors
+## 12. Illustrated icons: nature, robots, studio, Egypt and Aztec
+
+*Hand-drawn style families with six switchable looks.*
+
+Five families of illustrated drawings sit under their own headings in Sources: **Nature & Animals**, **Robots & Mechs**, **Retro Future & Studio**, **Ancient Egypt** and the **Aztec Icons** generator in Maya & Aztec. Every generator holds several drawings (its **Variant** control), and every drawing can be shown in six styles. All of them move: flowers sway, tails swish, eyes blink, speaker cones pump with the bass, keys and pads light from the spectrum.
+
+| Style | Look |
+|---|---|
+| 0 Cartoon | Flat colour, thick ink outline and a soft shadow on navy. |
+| 1 Illustrated | Shaded colour with engraved hatching on aged paper, in a double frame. |
+| 2 Wireframe | A blueprint hologram: glowing outlines and contour lines on a navy grid. |
+| 3 Neon | Coloured neon tubes on black. |
+| 4 Gold | Gold relief with jewel inlays (turquoise and lapis stay coloured) on black. |
+| 5 Woodcut | Two-tone block print, indigo on cream. |
+
+| Control | What it does |
+|---|---|
+| Variant | Which drawing. |
+| Style | One of the six looks above. |
+| Tiles | 1 shows one drawing; 2–4 lay the drawings out as a sticker sheet, each cell showing the next Variant. |
+| Mix Styles | With Tiles above 1, gives every cell a different style. |
+| Size | How large the drawing is in its frame. |
+| Motion | How much it moves (0 still). |
+| Audio | How strongly the bass, treble and beat drive it. |
+| Hue | Turns every colour of the drawing round the colour wheel. |
+| Line | Outline weight. |
+| Detail | Hatching and contour-line density. |
+| Backdrop | 0 the style's own, 1 black (for Add blending), 2 light, 3 sun rays, 4 medallion disc. |
+| Glow | Halo and light strength (Wireframe, Neon, eyes and lights). |
+
+| Generator | Variants |
+|---|---|
+| Blossoms | Rose, sakura branch (petals fall), hibiscus, lotus, sunflower. |
+| Leaves & Plants | Monstera leaf, fern, palm, mushrooms, cactus. |
+| Waves & Water | Curling wave (woodcut by default), rolling swells at sunset, water drop and ripples. |
+| Cats & Big Cats | Tabby cat, tiger, lion — the big cats roar on the beat. |
+| Wild Animals | Panda with bamboo, giraffe, gorilla (beats its chest on the beat). |
+| Tropical Birds | Macaw, toucan, peacock (the eyes of the tail shine with the treble), flamingo. |
+| Mantis & Insects | Praying mantis (strikes on the beat), butterfly. |
+| Cute Robots | Screen-face bot (smiles on the beat), tin robot with dials, ball robot, astronaut bot, TV-head bot with a live spectrum. |
+| Battle Robots | Heavy mech (cannons fire on the beat), chrome skull android, spider bot, combat drone. |
+| Aloha Portrait | Island portrait with flower crown, lei and hibiscus, and an android version. |
+| Robot Arms | Pick-and-place arm, welding arm with sparks, an assembly line of three arms. |
+| Ray Guns | Finned classic, coil blaster, long rifle — the beam fires on the beat. |
+| Sound System | Dub stack, single bass bin, speaker pyramid: cones pump with the bass, horns with the treble. |
+| Synths & Modular | Keyboard synth (keys light from the spectrum, scope shows the waveform), modular rack with swaying patch cables, a pad groovebox running a 16-step chase. |
+| Satellites | Solar-wing satellite over the Earth, dish satellite sending pulses, a satellite orbiting a planet. |
+| Hieroglyph Wall | Scrolling painted registers, vertical columns, a cartouche. |
+| Egyptian Icons | Pharaoh mask, winged scarab with sun disk, ankh, eye, pyramids at sunset. |
+| Aztec Icons | Feathered serpent, jaguar in a mosaic ring, eagle warrior, sun medallion (a day sign lights per beat), feather headdress. |
+
+Tip: put Tiles on 3 and Mix Styles on, then modulate **Variant** with a slow LFO for an ever-changing icon wall.
+
+## 13. Effects and processors
 
 *Every effect, what it does, and where to put it.*
 
@@ -838,7 +892,7 @@ Effects process the picture that flows into them. Add them from the Effects libr
 | Droste Zoom | Infinite recursive zoom with spiral. |
 | Vortex Tunnel | Swirls the picture into a vortex. |
 
-## 13. Audio reactivity
+## 14. Audio reactivity
 
 *Sources of movement, the ~ button, and building your own modifiers.*
 
@@ -884,7 +938,7 @@ Code → **+ New audio modifier**, or Audio React → Modifiers. Every modifier 
 
 SYNC cycles INT → AUDIO → MIDI (→ HOST in a plug-in). MIDI follows MIDI clock (Start / Stop / Continue / Song Position) from a DAW, drum machine or another app. A song playing on the timeline always takes over (TRACK).
 
-## 14. Code Lab: live-coding sources and effects
+## 15. Code Lab: live-coding sources and effects
 
 *Write GLSL or ISF, see it live, and how it runs on iPad.*
 
@@ -1006,7 +1060,7 @@ Four presets in **DMT Cymatics · Pack 2** are built on Code Lab GLSL. Loading o
 | Prism Tunnel | Polygon Tunnel through the **Prism Shift** effect (a spinning glass prism whose facets split on the kick). |
 | Dome Nebula | **Nebula 360**, a seamless 360° nebula, through Fulldome Master — ready for a planetarium dome. |
 
-## 15. Expression language
+## 16. Expression language
 
 *The formula language for Expression modifiers.*
 
@@ -1043,7 +1097,7 @@ smoothstep(0.3, 0.8, level) * kick
 noise(time * 2) * (1 - bar)      // wandering, fading out across the bar
 ```
 
-## 16. Node patches
+## 17. Node patches
 
 *Routing sources and effects through a graph.*
 
@@ -1069,7 +1123,7 @@ Sources → **Patch (node routing)** creates a clip that contains a node graph. 
 
 The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix output fed into a Feedback node whose output goes back into the Mix's B input. Raise the Feedback **Fade** for longer trails; modulate it with a Beat envelope for trails that bloom on the beat.
 
-## 17. Recording your performance
+## 18. Recording your performance
 
 *Saving the output and its sound as a video.*
 
@@ -1080,7 +1134,7 @@ The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix o
 
 Recording works in the standalone app. In an AUv3 host, record the host's screen or use the host's own recording.
 
-## 18. Vektur Spectra: the built-in synth
+## 19. Vektur Spectra: the built-in synth
 
 *A playable subtractive synthesiser that drives the visuals.*
 
@@ -1180,7 +1234,7 @@ The synth plays the visuals as well as the sound. Its live signals — amp, filt
 
 In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or keyboard routed to it. With the synth on, notes on its channel play it inside the plug-in and its sound is added to the channel's audio — so one Vektur VJ instance is both your synth and your visuals.
 
-## 19. Vektur Pulse: the drum machine
+## 20. Vektur Pulse: the drum machine
 
 *A six-track drum synth and step sequencer, played from pads, MIDI or patterns.*
 
@@ -1246,7 +1300,7 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 - Every drum slider can be mapped with MIDI Learn or the app's macros. Patterns, chains and sounds are saved with the set.
 - The drums run in the synth's audio engine: no extra audio processing while they are off, almost none while they are stopped. While a pattern plays, only the playhead, pad lights and readout redraw, so the visuals keep their frame rate.
 
-## 20. MIDI, OSC, macros and keyboard
+## 21. MIDI, OSC, macros and keyboard
 
 *Hands-on control and automation.*
 
@@ -1318,7 +1372,7 @@ Settings → MIDI → **Load trigger template** maps a complete layout in one ta
 | hold B / hold S | Blackout / strobe |
 | Delete | Clear slot |
 
-## 21. Using Vektur VJ as an AUv3 plug-in
+## 22. Using Vektur VJ as an AUv3 plug-in
 
 *Visuals driven by other apps' audio.*
 
@@ -1346,7 +1400,7 @@ Vektur VJ comes with a small companion plug-in, **Vektur VJ Send**, installed wi
 
 **Example in GarageBand or AUM**: Vektur VJ on the drum track (layer 1 = This channel, with a strobe tied to Transient); a Send set to 2 on the bass track and layer 2 = Send 2 (a landscape whose Height follows Bass); a Send set to 3 on the vocal track and layer 3 = Send 3 (text whose Glow follows Level).
 
-## 22. Banks and your media library
+## 23. Banks and your media library
 
 *Importing, sorting, naming, exporting and sharing your material.*
 
@@ -1382,7 +1436,7 @@ Use **Import files…** (in Banks or Files): pick any mix of files and each is s
 
 **Export bank** writes a single .vjbank file (a ZIP of bank.json plus the media files) to share by AirDrop, Files or email. Importing it on another iPad recreates the bank with all its media.
 
-## 23. Output, performance and files
+## 24. Output, performance and files
 
 *Screens, resolution, saving and sharing.*
 
@@ -1394,7 +1448,7 @@ Use **Import files…** (in Banks or Files): pick any mix of files and each is s
 - **Files**: your set saves automatically. Export a composition to share it or back it up; import opens one. Code shaders, modifiers and macros travel inside the set. Media files stay on this device (in the app's Media library) and come back when you reopen the set.
 - Performance tips: raymarched 3D generators and long effect chains cost the most; tap the fps readout on the Output monitor for the performance panel. If **memory** climbs past about 1 GB (or the plug-in closes inside a DAW), lower the output resolution: each active layer holds three full-resolution buffers, so 4K costs four times as much as 1080p.
 
-## 24. Advanced Output: projection mapping
+## 25. Advanced Output: projection mapping
 
 *Polygon slices for stages, screens and objects — straight from an SVG.*
 
@@ -1427,7 +1481,7 @@ node tools/svg2slices.js stage.svg stage.xml --width 1920 --height 1080   # --fi
 
 The exported file explains its own layout in a header comment: a Transform element for the whole map, then one Slice element per slice with its Input and Output points.
 
-## 25. Settings
+## 26. Settings
 
 *Everything on the settings page.*
 
@@ -1448,7 +1502,7 @@ The exported file explains its own layout in a header comment: a Transform eleme
 | User guide | This guide. |
 | About | Version, who made Vektur VJ, support email, website and copyright. |
 
-## 26. Troubleshooting
+## 27. Troubleshooting
 
 *Common questions.*
 
@@ -1468,7 +1522,7 @@ The exported file explains its own layout in a header comment: a Transform eleme
 | Sound stopped after a call or a change of headphones | Vektur VJ restarts its audio by itself when the interruption ends or the new device is ready. If it stays silent, tap **PANIC!** or choose the audio input again. |
 | The plug-in shows no picture | Open its window in the host; the plug-in keeps analysing audio while hidden. |
 
-## 27. About
+## 28. About
 
 *Who made Vektur VJ, and how to get in touch.*
 
