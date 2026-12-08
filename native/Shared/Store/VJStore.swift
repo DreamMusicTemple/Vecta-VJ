@@ -122,6 +122,8 @@ public final class VJStore: ObservableObject {
     @Published public var showSettings = false
     /// Dice window (rail): what to randomise, and the set as it was before the last roll (one level of undo).
     @Published public var showDice = false
+    /// Which Vektur VJ Send numbers (index 0…7 = Send 1…8) are playing right now; published only when it changes.
+    @Published public internal(set) var sendsLive = [Bool](repeating: false, count: 8)
     /// Generate window (top of Sources).
     @Published public var showGenerate = false
     /// About sheet (DMT CYMATICS logo in the top bar).

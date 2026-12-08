@@ -63,6 +63,7 @@ ch("What's new", "The latest additions to the synth, the drum machine and Settin
      "**About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.",
      "**Generate** (top of Sources): build a shape, landscape or face source from a few choices — see the Generate chapter.",
      "**Full-screen output**: tap the picture to show a large **X** in the middle; tap it to close the output.",
+     "**Vektur VJ Send**: a companion plug-in for the other channels of your host, so each layer can react to its own channel (Layer tab → **Audio from**). See the AUv3 plug-in chapter.",
      "The **scratch wheel** folds away behind its arrow; **+ Scene** sits above the Layers column; the drum machine has a new layout of its own."),
    H("Vektur Spectra (synth)"),
    L("**Presets**: 32 factory sounds and 16 slots of your own, saved with the set, with export and import of preset files (see the Vektur Spectra chapter).",
@@ -959,7 +960,21 @@ ch("Using Vektur VJ as an AUv3 plug-in", "Visuals driven by other apps' audio.",
      "Automatable parameters: Crossfader, Master, Scene (0–32), Blackout, Strobe, Audio Level, Master Speed, Hue Shift, Saturation, Layer 1–8 opacity, Layer 1–8 speed, Layer 1–8 effects on/off, Macro 1–16, and the built-in synth's XY X / Y and its Morph, Space, Energy and Movement macros. Draw envelopes for them in the host to change speed, layer intensity and colour in time with the song.",
      "MIDI from the host reaches the plug-in too, so the trigger template (Settings → MIDI) works from a MIDI track in the host.",
      "Your set is saved inside the host project.",
-     "**Bridge**: running plug-ins also share their analysis with the standalone app — choose Audio input → Vektur VJ plug-in to perform full-screen on a projector while the music runs in your host."))
+     "**Bridge**: running plug-ins also share their analysis with the standalone app — choose Audio input → Vektur VJ plug-in to perform full-screen on a projector while the music runs in your host."),
+   H("One channel per layer: Vektur VJ Send"),
+   P("Vektur VJ comes with a small companion plug-in, **Vektur VJ Send**, installed with the app. It lets each layer react to a different channel of your host — "
+     "drums on layer 1, bass on layer 2, vocals on layer 3 and so on, up to eight channels — while Vektur VJ itself sits on only one of them."),
+   L("Insert **Dream Music Temple: Vektur VJ** as an effect on one channel (for example the drums). Its layers react to that channel, as before.",
+     "On each other channel you want to use, insert **Dream Music Temple: Vektur VJ Send** as an effect. A new Send picks the lowest free number (1–8); tap another number on its screen to change it. Its meter shows the channel's level.",
+     "In Vektur VJ, select a layer and open its **Layer** tab. Under **Audio from**, choose **This channel** (Vektur VJ's own input) or **Send 1–8**. A dot (●) marks the Sends that are playing, and a small **S1–S8** tag on the layer strip shows the layer's Send, lit while it plays.",
+     "Everything on that layer — its source, its transition, its effects and every ~ modulation from Level, Bass, Mid, High, Transient, Pitch or the spectrum — then follows that channel. Tempo, beat and phase stay the set's own, so all layers keep one clock.",
+     "The Send passes its channel's audio through unchanged and adds no latency. If a Send is removed, bypassed or stopped, the layers that follow it go still within a moment.",
+     "Give each Send its own number: if two Sends use the same number, the Send's screen warns you.",
+     "Each Send's number is saved with the host project, and each layer's **Audio from** choice is saved with the set.",
+     "Works in any host that loads AUv3 audio effects on its channels: AUM, GarageBand, Cubasis, Loopy Pro, Logic Pro for iPad and others. The standalone Vektur VJ app can listen to Sends as well while the host runs on the same iPad.",
+     "Only the Send numbers that a layer listens to are analysed, so unused Sends cost Vektur VJ nothing."),
+   P("**Example in GarageBand or AUM**: Vektur VJ on the drum track (layer 1 = This channel, with a strobe tied to Transient); a Send set to 2 on the bass track and layer 2 = Send 2 "
+     "(a landscape whose Height follows Bass); a Send set to 3 on the vocal track and layer 3 = Send 3 (text whose Glow follows Level)."))
 
 # ------------------------------------------------------------------------------------------------ 14b
 ch("Banks and your media library", "Importing, sorting, naming, exporting and sharing your material.",

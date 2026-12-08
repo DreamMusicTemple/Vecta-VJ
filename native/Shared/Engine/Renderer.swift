@@ -499,6 +499,8 @@ final class Renderer {
         /// During a clip transition: the outgoing clip (nil = fade in from nothing), progress 0…1 and style.
         var from: SourceInput? = nil
         var transition: (progress: Float, style: Int)? = nil
+        /// The layer's own audio (a Vektur VJ Send): its source, transition and effects react to this instead.
+        var features: AudioFeatures? = nil
     }
 
     struct FrameInput {
@@ -531,6 +533,8 @@ final class Renderer {
             clear(cur)
             for (i, li) in input.layers.enumerated() {
                 guard let src = li.source else { continue }
+                var frame = frame
+                if let lf = li.features { frame.features = lf }
                 let t = layerTex(li.layer.id)
                 var clipOut = renderClip(src, targets: t, frame: frame)
                 activeClipOut[i] = clipOut

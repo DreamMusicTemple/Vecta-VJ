@@ -201,6 +201,20 @@ struct LayerCard: View {
                 Chip(title: "A", on: L.xf == .a) { store.comp.layers[l].xf = .a }
                 Chip(title: "B", on: L.xf == .b) { store.comp.layers[l].xf = .b }
             }
+            SectionLabel(text: "Audio from")
+            FlowChips {
+                Chip(title: store.mode == .plugin ? "This channel" : "Audio input", on: L.audioFrom == 0) { store.comp.layers[l].audioFrom = 0 }
+                ForEach(1...8, id: \.self) { n in
+                    Chip(title: "Send \(n)\(store.sendsLive[n - 1] ? " ●" : "")", on: L.audioFrom == n) { store.comp.layers[l].audioFrom = n }
+                        .accessibilityLabel("Vektur VJ Send \(n)\(store.sendsLive[n - 1] ? ", playing" : ", not playing")")
+                }
+            }
+            Text(L.audioFrom == 0
+                 ? "The layer reacts to Vektur VJ's own audio. Put a Vektur VJ Send on another channel of your host and choose its number here to make the layer follow that channel."
+                 : (store.sendsLive[L.audioFrom - 1]
+                    ? "Following Vektur VJ Send \(L.audioFrom) (● = playing). Tempo and beat stay the set's own."
+                    : "Vektur VJ Send \(L.audioFrom) is not playing: add the Vektur VJ Send effect to another channel and set it to \(L.audioFrom). Until then the layer stays still."))
+                .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             SectionLabel(text: "Autopilot · next clip every")
             FlowChips {
                 ForEach([0, 1, 2, 4, 8], id: \.self) { n in

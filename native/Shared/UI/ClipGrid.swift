@@ -285,8 +285,18 @@ struct LayerStrip: View {
             let L = store.comp.layers[l]
             VStack(spacing: 2) {
                 Button { store.sel.l = l; store.tab = .layer } label: {
-                    Text(L.name).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.text)
+                    HStack(spacing: 4) {
+                        Text(L.name).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.text)
+                        if L.audioFrom > 0 {
+                            // the layer follows a Vektur VJ Send: its number, lit while that Send is playing
+                            Text("S\(L.audioFrom)").font(.system(size: m.s(9), weight: .heavy, design: .monospaced))
+                                .padding(.horizontal, 3)
+                                .foregroundStyle(store.sendsLive[L.audioFrom - 1] ? theme.accentText : theme.muted)
+                                .background(RoundedRectangle(cornerRadius: 3).fill(store.sendsLive[L.audioFrom - 1] ? theme.accent2 : theme.line))
+                                .accessibilityLabel("Audio from Send \(L.audioFrom)")
+                        }
+                    }
                 }.buttonStyle(.plain)
                 HStack(spacing: 2) {
                     VJSlider(value: store.layerOpacity(l), range: 0...1, def: 1, path: "L\(l).opacity", height: nil, label: "\(L.name) opacity")

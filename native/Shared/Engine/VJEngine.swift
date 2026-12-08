@@ -11,6 +11,8 @@ public final class VJEngine {
     let audio = AudioCore()
     let midiClock = MIDIClock()
     let modifierEngine = ModifierEngine()
+    /// Vektur VJ Send plug-ins on other channels of the host (per-layer audio).
+    let sends = SendReceiver()
     let visualLink = VisualLinkRuntime()
     let media: MediaManager?
     private var link: CADisplayLink?
@@ -148,6 +150,10 @@ public final class VJEngine {
         lastFeatures = f
         if let r = renderer { media?.outputAspect = Double(r.outW) / Double(max(1, r.outH)) }
         store.seqTick(phase: currentPhase, songBeat: songBeat)
+        // Vektur VJ Send plug-ins on other channels: analyse the ones a layer listens to
+        let wantedSends = Set(store.comp.layers.map(\.audioFrom).filter { $0 > 0 })
+        sends.tick(wanted: wantedSends, dt: Float(min(0.1, realDt)), main: f, gain: store.prefs.gain, sensitivity: store.prefs.sensitivity)
+        if sends.live != store.sendsLive { store.sendsLive = sends.live }
         if abs(f.bpm - store.comp.bpm) > 0.05 {
             let b = (f.bpm * 10).rounded() / 10
             store.comp.bpm = b; lastPushedBPM = b
@@ -208,6 +214,7 @@ public final class VJEngine {
                 if store.sel.l == i && store.sel.c == L.active { cueLayerIndex = inputs.count }
             }
             var li = Renderer.LayerInput(layer: L, source: src, weight: weight(L, min(1, max(0, comp.xf + f.linkMaster("m.xf")))))
+            if L.audioFrom > 0 { li.features = sends.features(send: L.audioFrom, main: f) }
             if src != nil, let tr = transFrom[L.id] {
                 li.from = tr.clip.map { source($0, layerSpeed: L.speed) }
                 li.transition = (tr.progress, tr.style)

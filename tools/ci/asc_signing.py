@@ -2,8 +2,8 @@
 """Vektur VJ — distribution signing for the TestFlight workflow, through the App Store Connect API only (no Apple ID,
 no registered devices). Adapted from Vektur Drum's tools/asc_signing.py, which uploads successfully.
 
-`setup`: makes sure the app's and the AUv3's App IDs exist with App Groups on, creates an Apple Distribution
-certificate (its private key never leaves the runner), App Store profiles for both targets, and a build keychain.
+`setup`: makes sure the App IDs of the app, the AUv3 and Vektur VJ Send exist with App Groups on, creates an Apple Distribution
+certificate (its private key never leaves the runner), App Store profiles for the three targets, and a build keychain.
 `cleanup`: removes the keychain only.
 The certificate is made ONCE: its .p12 is kept between runs in the Actions cache, encrypted with a key derived from the
 .p8 secret (the repo is public; without the .p8 the cache is useless). Later runs reuse it while Apple still lists it.
@@ -20,6 +20,7 @@ E = os.environ
 STATE = os.path.join(E.get("RUNNER_TEMP", "/tmp"), "asc-signing.json")
 NAME = "Vektur VJ"
 AU_SUFFIX = ".auv3"
+SEND_SUFFIX = ".send"
 
 
 def headers():
@@ -117,7 +118,8 @@ def setup():
     state = {"keychain": None}
     try:
         app = bundle_id(bid, NAME); au = bundle_id(bid + AU_SUFFIX, NAME + " AUv3")
-        for b in (app, au): ensure_app_groups(b)
+        send = bundle_id(bid + SEND_SUFFIX, NAME + " Send")
+        for b in (app, au, send): ensure_app_groups(b)
 
         p12, pw, cert = reuse_certificate(tmp)
         if not cert:
@@ -136,8 +138,8 @@ def setup():
         os.remove(p12)
 
         pdir = os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"); os.makedirs(pdir, exist_ok=True)
-        names, group_ok = {}, True
-        for b, tag in ((app, "app"), (au, "au")):
+        names, missing = {}, []
+        for b, tag in ((app, "app"), (au, "au"), (send, "send")):
             name = f"{NAME} CI {run} {tag}"
             p = call("POST", "/profiles", {"data": {"type": "profiles", "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
                                                     "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": b["id"]}},
@@ -146,14 +148,17 @@ def setup():
             path = os.path.join(pdir, p["attributes"]["uuid"] + ".mobileprovision"); open(path, "wb").write(raw)
             plist = plistlib.loads(sh("security", "cms", "-D", "-i", path, text=False).stdout)
             groups = plist.get("Entitlements", {}).get("com.apple.security.application-groups", [])
-            if group not in groups: group_ok = False
+            if group not in groups: missing.append(tag)
             names[tag] = name
             print(f"profile {name}: App Store, {b['attributes']['identifier']}, app groups {groups or 'none'}")
-        if not group_ok:
-            print(f"::warning::The App Group {group} is not assigned to both App IDs, so this build is signed without it "
-                  "(the app and the AUv3 then keep separate storage). To fix: Certificates, Identifiers & Profiles → Identifiers → "
-                  f"each Vektur VJ App ID → App Groups → Configure → tick {group} → Save.")
-        env_out(VJ_APP_PROFILE=names["app"], VJ_AU_PROFILE=names["au"], VJ_KEYCHAIN=kc, VJ_APP_GROUP_OK="1" if group_ok else "0")
+        if missing:
+            ids = {"app": bid, "au": bid + AU_SUFFIX, "send": bid + SEND_SUFFIX}
+            print(f"::warning::The App Group {group} is not assigned to {', '.join(ids[t] for t in missing)}, so "
+                  f"{'that target is' if len(missing) == 1 else 'those targets are'} signed without it"
+                  f"{' (Vektur VJ Send cannot reach Vektur VJ without it)' if 'send' in missing else ''}. To fix: Certificates, "
+                  f"Identifiers & Profiles → Identifiers → the App ID → App Groups → Configure → tick {group} → Save, then run again.")
+        env_out(VJ_APP_PROFILE=names["app"], VJ_AU_PROFILE=names["au"], VJ_SEND_PROFILE=names["send"], VJ_KEYCHAIN=kc,
+                VJ_GROUP_MISSING=" ".join(missing))
     except (RuntimeError, subprocess.CalledProcessError) as e:
         msg = e.stderr if isinstance(e, subprocess.CalledProcessError) else str(e)
         print(f"::error::Signing setup failed: {msg}"); sys.exit(1)

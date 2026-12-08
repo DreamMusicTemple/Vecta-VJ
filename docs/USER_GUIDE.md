@@ -47,6 +47,7 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.
 - **Generate** (top of Sources): build a shape, landscape or face source from a few choices — see the Generate chapter.
 - **Full-screen output**: tap the picture to show a large **X** in the middle; tap it to close the output.
+- **Vektur VJ Send**: a companion plug-in for the other channels of your host, so each layer can react to its own channel (Layer tab → **Audio from**). See the AUv3 plug-in chapter.
 - The **scratch wheel** folds away behind its arrow; **+ Scene** sits above the Layers column; the drum machine has a new layout of its own.
 
 ### Vektur Spectra (synth)
@@ -1325,6 +1326,22 @@ Settings → MIDI → **Load trigger template** maps a complete layout in one ta
 - MIDI from the host reaches the plug-in too, so the trigger template (Settings → MIDI) works from a MIDI track in the host.
 - Your set is saved inside the host project.
 - **Bridge**: running plug-ins also share their analysis with the standalone app — choose Audio input → Vektur VJ plug-in to perform full-screen on a projector while the music runs in your host.
+
+### One channel per layer: Vektur VJ Send
+
+Vektur VJ comes with a small companion plug-in, **Vektur VJ Send**, installed with the app. It lets each layer react to a different channel of your host — drums on layer 1, bass on layer 2, vocals on layer 3 and so on, up to eight channels — while Vektur VJ itself sits on only one of them.
+
+- Insert **Dream Music Temple: Vektur VJ** as an effect on one channel (for example the drums). Its layers react to that channel, as before.
+- On each other channel you want to use, insert **Dream Music Temple: Vektur VJ Send** as an effect. A new Send picks the lowest free number (1–8); tap another number on its screen to change it. Its meter shows the channel's level.
+- In Vektur VJ, select a layer and open its **Layer** tab. Under **Audio from**, choose **This channel** (Vektur VJ's own input) or **Send 1–8**. A dot (●) marks the Sends that are playing, and a small **S1–S8** tag on the layer strip shows the layer's Send, lit while it plays.
+- Everything on that layer — its source, its transition, its effects and every ~ modulation from Level, Bass, Mid, High, Transient, Pitch or the spectrum — then follows that channel. Tempo, beat and phase stay the set's own, so all layers keep one clock.
+- The Send passes its channel's audio through unchanged and adds no latency. If a Send is removed, bypassed or stopped, the layers that follow it go still within a moment.
+- Give each Send its own number: if two Sends use the same number, the Send's screen warns you.
+- Each Send's number is saved with the host project, and each layer's **Audio from** choice is saved with the set.
+- Works in any host that loads AUv3 audio effects on its channels: AUM, GarageBand, Cubasis, Loopy Pro, Logic Pro for iPad and others. The standalone Vektur VJ app can listen to Sends as well while the host runs on the same iPad.
+- Only the Send numbers that a layer listens to are analysed, so unused Sends cost Vektur VJ nothing.
+
+**Example in GarageBand or AUM**: Vektur VJ on the drum track (layer 1 = This channel, with a strobe tied to Transient); a Send set to 2 on the bass track and layer 2 = Send 2 (a landscape whose Height follows Bass); a Send set to 3 on the vocal track and layer 3 = Send 3 (text whose Glow follows Level).
 
 ## 22. Banks and your media library
 

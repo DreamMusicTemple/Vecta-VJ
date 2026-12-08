@@ -286,7 +286,7 @@ final class AudioCore {
         }
     }
 
-    private static func convert(_ r: VCFeatures) -> AudioFeatures {
+    static func convert(_ r: VCFeatures) -> AudioFeatures {
         var f = AudioFeatures()
         f.low = r.low; f.mid = r.mid; f.high = r.high; f.level = r.level
         f.beat = r.beat; f.lfo = r.lfo; f.onset = r.onset; f.bpm = r.bpm; f.phase = r.phase; f.beatCount = r.beat_count

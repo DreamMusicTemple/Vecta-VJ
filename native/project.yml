@@ -53,6 +53,7 @@ targets:
     dependencies:
       - target: VectaVJKit
       - target: VectaVJAU
+      - target: VectaVJSend
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dreammusictemple.vekturvj
@@ -85,12 +86,34 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
 
+  VectaVJSend:   # 'Vektur VJ Send': sends a host channel to a Vektur VJ layer (no VectaVJKit)
+    type: app-extension
+    platform: iOS
+    sources:
+      - Send
+    dependencies:
+      - sdk: CoreAudioKit.framework
+      - sdk: AudioToolbox.framework
+      - sdk: AVFoundation.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dreammusictemple.vekturvj.send
+        PROVISIONING_PROFILE_SPECIFIER: "$(VJ_SEND_PROFILE)"
+        PRODUCT_NAME: VectaVJSend
+        INFOPLIST_FILE: Send/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Send/VJSend.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Send/VJSend-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Shared/DSP
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+
 schemes:
   VectaVJ:
     build:
       targets:
         VectaVJ: all
         VectaVJAU: all
+        VectaVJSend: all
     run:
       config: Debug
     archive:
