@@ -48,6 +48,10 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.
 - **Generate** (top of Sources): build a shape, landscape or face source from a few choices — see the Generate chapter.
 - **Full-screen output**: tap the picture to show a large **X** in the middle; tap it to close the output.
+- **Four LFOs** (Audio React → LFOs): each with 14 shapes — including one you **draw** with your finger — a cycle from 1/16 to 8 bars, and **Plays**: once, twice, 4 times or loop. Pick LFO 1–4 from any **~** button.
+- **Motion paths**: touch and hold a clip → **Motion path…** and draw the lines and curves its picture travels along, one trip every 1 beat to 32 bars, in time with the tempo.
+- **● REC in the plug-in**: record the Output picture with the sound of the DAW channel Vektur VJ sits on, straight from inside your host.
+- **Photos**: Sources → **Photo or video from Photos…** opens Apple's photo picker. Vektur VJ only receives the items you choose and needs no Photos permission.
 - **Performance panel**: tap the fps readout on the Output monitor for frame rate, slowest frame, GPU time, CPU use, memory and heat. Orange means that value is under strain. Tap again to close; it costs nothing while closed.
 - **Faster start-up**: shaders are prepared in the background, so the app opens straight away. Unused layer buffers are released after two seconds, and more is freed when the system is short of memory.
 - **Mac**: Vektur VJ also runs on Mac computers with Apple silicon, as an iPad app from the Mac App Store.
@@ -196,9 +200,23 @@ Order matters: an effect on the **clip** only changes that clip; on the **layer*
 - **Restart** jumps back to the start (text animations restart too).
 - Duplicate to next slot / Clear slot: in Sources → Slot.
 - **Autopilot** (Layer tab): moves the layer to its next clip every 1–8 bars.
+- **Motion path**: touch and hold a clip → **Motion path…** to make its picture travel (see below).
 - **Layer speed** (Layer tab) and **Master speed** (Master tab) multiply every clip's own speed: slow a whole layer down for a breakdown, or speed everything up for the drop.
 
 Videos, images and camera clips have Size, Hue (−1 = original colours) and Pulse (grows on the beat).
+
+### Motion paths: keyframed movement
+
+Touch and hold a clip and choose **Motion path…**. Tap **Add motion** to start from a circle, then shape the path on the stage, which has the shape of the output:
+
+- **Drag** a point to move it. **Tap** empty space to add a point (it joins the nearest part of the path). **Double-tap** a point to switch it between a smooth **curve** (round) and a sharp **corner** (square), so a path mixes straight lines and curves. **Touch and hold** a point to remove it. Point 1 (the other colour) is where the trip starts.
+- **One trip takes** 1 beat to 32 bars and follows the tempo, so the movement lands on the beat. It starts when the clip is launched.
+- **Plays**: **Loop** (round and round), **Back & forth**, or **Once** (stops at the end).
+- **Closed loop** joins the last point back to the first. **All curves** / **All lines** set every point at once. **Ease in & out** slows the start and end of each trip; **Turn with the path** rotates the picture to face where it is going.
+- **Picture size** shrinks the picture so it has room to travel (the dashed box shows it at point 1). **Start shape** offers a circle, a figure 8, a zig-zag and a straight left-to-right line.
+- The picture moves before the clip's effects run, so trails, echoes and feedback follow it. **Remove** takes the motion off; switching **Motion on** off keeps the path for later.
+
+Motion paths work on every kind of clip — generators, text, videos, images, SVGs and patches — and are saved with the set (and in the plug-in's state inside your DAW project).
 
 ### Clip launch: on the beat, with transitions
 
@@ -520,7 +538,7 @@ A clip made of connected nodes — see *Node patches*.
 
 *A quick new way to create a source from a few choices.*
 
-There are several ways to choose or create a source in Vektur VJ: pick one of the generators or generator families in **Sources**, load a **preset** or a **bank**, add **text**, a **video, image, GIF or SVG file** or a **camera**, route sources and effects through a **node patch**, write your own in **Code Lab**, or let the **Dice** pick for you. **Generate** offers another, quicker way: choose what you want, set a few controls and create it in the selected slot.
+There are several ways to choose or create a source in Vektur VJ: pick one of the generators or generator families in **Sources**, load a **preset** or a **bank**, add **text**, a **video, image, GIF or SVG file**, a **photo or video from Photos** or a **camera**, route sources and effects through a **node patch**, write your own in **Code Lab**, or let the **Dice** pick for you. **Generate** offers another, quicker way: choose what you want, set a few controls and create it in the selected slot.
 
 ### Using Generate
 
@@ -907,12 +925,27 @@ Audio React → Input: Demo beat, Microphone / audio interface, Audio file, Trac
 | LOW / MID / HI | Energy in the bass (20–150 Hz), mids (150–2000 Hz) and highs (2–12 kHz), 0–1. |
 | LVL | Overall loudness. |
 | BEAT | A pulse on every beat of the tempo clock that decays quickly. |
-| LFO | A slow sine wave, one cycle per bar. |
+| LFO1 – LFO4 | The set's four tempo-synced LFOs (see below). LFO 1 starts as a sine wave, one cycle per bar. |
 | PITCH | The pitch of the strongest single note (55 Hz – 1.76 kHz), 0–1. |
 
 ### Linking a parameter
 
-Tap the **~** beside any slider: it steps through LOW, MID, HI, LVL, BEAT, LFO, PITCH and then your own modifiers. An **amount** slider appears: positive pushes the value up, negative down. The small marker on the slider shows where the sound is pushing it right now. Long-press ~ to create a new modifier.
+Tap the **~** beside any slider: it steps through LOW, MID, HI, LVL, BEAT, LFO1–LFO4, BRITE, FLUX, PITCH and then your own modifiers. An **amount** slider appears: positive pushes the value up, negative down. The small marker on the slider shows where the sound is pushing it right now. Long-press ~ to create a new modifier.
+
+### The four LFOs
+
+Audio React → **LFOs** holds four LFOs that any parameter can follow (choose **LFO 1–4** from the **~** menu). Pick one with the LFO 1–4 buttons; each shows its level as it moves.
+
+| Setting | Choices |
+|---|---|
+| Shape | Sine, Triangle, Saw up, Saw down, Square, Pulse 25%, Half sine, Exp rise, Exp decay, Bounce, Stairs 4, Random S&H, Smooth random, or **Draw**. |
+| Draw | Choose **Draw**, then drag across the picture of the wave to draw your own shape. It plays left to right over one cycle and is saved with the set. |
+| Cycle | 1/16, 1/8, 1 beat, 2 beats, 1 bar, 2 bars, 4 bars or 8 bars, locked to the tempo. |
+| Plays | **Once**, **Twice**, **4 times** or **Loop**. A counted LFO runs that many cycles from its restart, then holds its last value — good for one-shot sweeps, rises and drops. |
+| Restart | A counted LFO restarts when a clip or scene launches (switch off **Restart when a clip or scene launches** to keep it running). **↻** at the top of the card restarts all four now. |
+| Phase | Shifts where the cycle starts, so two LFOs can move against each other. |
+
+Old sets open with their LFO as LFO 1, unchanged. In expressions, use **lfo** (or **lfo1**), **lfo2**, **lfo3** and **lfo4**.
 
 ### Modifiers you build yourself
 
@@ -1132,7 +1165,12 @@ The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix o
 - When it finishes, the share sheet opens: **Save Video** puts it in Photos, **Save to Files** or AirDrop sends it anywhere. Recordings are also kept in the app's Recordings folder.
 - Everything you do while recording is captured: scene changes, transitions, effects, MIDI and macros. Arrange a song with sections and ▶ the track, and the finished music video records itself.
 
-Recording works in the standalone app. In an AUv3 host, record the host's screen or use the host's own recording.
+### Recording inside a DAW (AUv3)
+
+- In the plug-in, **● REC** records the Output picture with the sound of the channel Vektur VJ sits on: the track's audio as it leaves the plug-in, plus Vektur Spectra and Vektur Pulse if they are playing.
+- To get the **whole song** as the soundtrack, put Vektur VJ on the master bus (or on a bus that every track is sent to). Layers can still follow single channels through **Vektur VJ Send** — the soundtrack is simply the channel Vektur VJ itself is on.
+- Press ▶ in the host, then ● REC (or the other way round). Stop with ■; the share sheet opens as in the app. Plug-in recordings are kept in the shared Recordings folder.
+- Keep the plug-in window open while recording: the picture is drawn only while it is on screen.
 
 ## 19. Vektur Spectra: the built-in synth
 

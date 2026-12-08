@@ -5,6 +5,8 @@ import Foundation
 public struct AudioFeatures: Sendable {
     public var low: Float = 0, mid: Float = 0, high: Float = 0, level: Float = 0
     public var beat: Float = 0, lfo: Float = 0.5, onset: Float = 0
+    /// LFOs 2–4 (LFO 1 is `lfo`), filled by LFOEngine each frame.
+    public var lfo2: Float = 0.5, lfo3: Float = 0.5, lfo4: Float = 0.5
     public var bpm: Float = 120, phase: Float = 0
     public var beatCount: UInt32 = 0
     public var spectrum = [Float](repeating: 0, count: 64)
@@ -29,6 +31,9 @@ public struct AudioFeatures: Sendable {
         case .level: return level
         case .beat: return beat
         case .lfo: return lfo
+        case .lfo2: return lfo2
+        case .lfo3: return lfo3
+        case .lfo4: return lfo4
         case .pitch: return pitchN
         case .centroid: return centroid
         case .flux: return flux

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 public enum InspectorTab: String, CaseIterable, Sendable { case clip, layer, master, audio, output }
 public enum LibrarySection: String, CaseIterable, Sendable { case sources, effects, banks, presets, shaders, files }
 
-public struct SlotRef: Hashable, Sendable { public var l: Int; public var c: Int }
+public struct SlotRef: Hashable, Sendable, Identifiable { public var l: Int; public var c: Int; public var id: String { "\(l)-\(c)" } }
 
 public struct Pads: Equatable, Sendable {
     public var strobe = false, freeze = false, reverse = false, blackout = false
@@ -185,6 +185,8 @@ public final class VJStore: ObservableObject {
     @Published public internal(set) var seqBar = 0
     /// Scene editor sheet (scene index).
     @Published public var sceneSheet: Int?
+    /// Clip whose motion path editor is open (long-press a clip → Motion path…).
+    @Published public var motionEditor: SlotRef?
 
     // MARK: imported track (standalone)
     @Published public var track = TrackInfo()
@@ -218,6 +220,9 @@ public final class VJStore: ObservableObject {
     /// The last finished recording (the UI offers to share or save it).
     @Published public var recordedURL: URL?
     public var onRecordToggle: (() -> Void)?
+    /// Plug-in: its own recorder (VJStore+PluginRecord.swift).
+    var pluginRecorder: PluginRecorder?
+    var recordClock: Timer?
     @Published public var outputFullscreen = false
     /// Track sheet (transport, replace / remove, loop modes).
     @Published public var trackSheet = false
@@ -427,6 +432,29 @@ public final class VJStore: ObservableObject {
         comp.layers[sel.l].clips[j] = d
         engine.requestThumbnail(d.id)
     }
+
+    // MARK: - motion paths
+
+    public func updateMotion(_ r: SlotRef, _ change: (inout MotionPath) -> Void) {
+        guard comp.layers.indices.contains(r.l), comp.layers[r.l].clips.indices.contains(r.c), var clip = comp.layers[r.l].clips[r.c] else { return }
+        var mp = clip.motion ?? .starter
+        change(&mp)
+        clip.motion = mp
+        comp.layers[r.l].clips[r.c] = clip
+    }
+    public func removeMotion(_ r: SlotRef) {
+        guard comp.layers.indices.contains(r.l), comp.layers[r.l].clips.indices.contains(r.c), comp.layers[r.l].clips[r.c] != nil else { return }
+        comp.layers[r.l].clips[r.c]?.motion = nil
+    }
+
+    // MARK: - LFOs
+
+    public func updateLFO(_ i: Int, _ change: (inout LFODef) -> Void) {
+        guard comp.lfos.indices.contains(i) else { return }
+        change(&comp.lfos[i])
+    }
+    /// ↻: every LFO starts its cycle (and its count) again now.
+    public func restartLFOs() { engine.lfoEngine.restart(onLaunch: false, defs: comp.lfos) }
 
     public func importMedia(_ url: URL) {
         do {
@@ -830,6 +858,7 @@ public final class VJStore: ObservableObject {
             engine.pluginKernel = k; engine.audio.publishToBridge = true
             spectra = SpectraEngine(kernel: k); appliedSynth = nil; appliedDrums = nil   // the plug-in's synth lives in its realtime kernel
             syncSynth(); syncDrums()
+            if pluginRecorder == nil { installPluginRecorder(kernel: k) }
         }
         engine.audio.setGain(prefs.gain)
         engine.audio.setSensitivity(prefs.sensitivity)

@@ -79,11 +79,12 @@ struct Inspector: View {
         case .audio:
             AudioInputCard()
             AnalysisCard(meters: store.meters)
+            LFOCard(meters: store.meters)
             ModifiersCard(meters: store.meters)
             Card(title: "Active modulations", width: m.s(360)) {
                 let rows = store.allModulations
                 if rows.isEmpty {
-                    Text("Tap the ~ button beside any parameter to drive it from Low, Mid, High, Level, Beat, LFO, Pitch or one of your modifiers. Touch and hold ~ to build a new modifier.")
+                    Text("Tap the ~ button beside any parameter to drive it from Low, Mid, High, Level, Beat, LFO 1–4, Pitch or one of your modifiers. Touch and hold ~ to build a new modifier.")
                         .font(.system(size: m.s(12))).foregroundStyle(theme.muted)
                 } else {
                     ForEach(rows, id: \.self) { Text($0).font(.system(size: m.s(12))).foregroundStyle(theme.text) }

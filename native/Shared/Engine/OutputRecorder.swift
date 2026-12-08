@@ -1,12 +1,11 @@
 import AVFoundation
 import Metal
 import QuartzCore
-import VectaVJKit
 
 /// Records the live output (H.264) and what you hear (AAC) to an MP4 in Documents/Recordings; when it finishes the
 /// app offers the share sheet (Save Video, Save to Files, AirDrop…). Video frames arrive from the renderer's frame tap, audio from StandaloneAudio's record tap; both are stamped
 /// with host time, so picture and sound stay in sync. Everything is written on one serial queue.
-final class OutputRecorder: @unchecked Sendable {
+public final class OutputRecorder: @unchecked Sendable {
     private let q = DispatchQueue(label: "vektur.recorder")
     private var writer: AVAssetWriter?
     private var video: AVAssetWriterInput?
@@ -17,9 +16,20 @@ final class OutputRecorder: @unchecked Sendable {
     /// Sound format the file was opened with; buffers in another format (input switched mid-take) are skipped.
     private var audioRate: Double = 0
     private var audioChannels: AVAudioChannelCount = 0
-    private(set) var url: URL?
+    public private(set) var url: URL?
+    /// Plug-in recording: frames of sound queued so far (their time stamps count from the first video frame).
+    private var audioFrames: Int64 = 0
 
-    static var folder: URL? {
+    public init() {}
+
+    /// The plug-in keeps its recordings in the shared App Group, so the Vektur VJ app can see them too.
+    public static var sharedFolder: URL? {
+        guard let dir = AppGroup.container?.appendingPathComponent("Recordings", isDirectory: true) else { return folder }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    public static var folder: URL? {
         guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
         let dir = docs.appendingPathComponent("Recordings", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -27,9 +37,9 @@ final class OutputRecorder: @unchecked Sendable {
     }
 
     /// Prepares a new file. `audioFormat` nil = picture only.
-    func begin(width: Int, height: Int, audioFormat: AVAudioFormat?) throws {
+    public func begin(width: Int, height: Int, audioFormat: AVAudioFormat?, in folderURL: URL? = nil) throws {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
-        guard let dir = OutputRecorder.folder else { throw CocoaError(.fileNoSuchFile) }
+        guard let dir = folderURL ?? OutputRecorder.folder else { throw CocoaError(.fileNoSuchFile) }
         let u = dir.appendingPathComponent("Vektur VJ \(f.string(from: Date())).mp4")
         let w = try AVAssetWriter(outputURL: u, fileType: .mp4)
         let bitrate = max(4_000_000, Int(Double(width * height) * 30 * 0.15))
@@ -55,13 +65,13 @@ final class OutputRecorder: @unchecked Sendable {
         }
         guard w.startWriting() else { throw w.error ?? CocoaError(.fileWriteUnknown) }
         q.sync {
-            writer = w; video = vi; audio = ai; adaptor = ad; start = nil; lastVideo = .invalid; url = u
+            writer = w; video = vi; audio = ai; adaptor = ad; start = nil; lastVideo = .invalid; url = u; audioFrames = 0
             audioRate = audioFormat?.sampleRate ?? 0; audioChannels = audioFormat?.channelCount ?? 0
         }
     }
 
     /// One output frame (BGRA, CPU-readable). Called on the renderer's completion thread.
-    func appendVideo(_ tex: MTLTexture, at host: CFTimeInterval) {
+    public func appendVideo(_ tex: MTLTexture, at host: CFTimeInterval) {
         q.async { [self] in
             guard let w = writer, w.status == .writing, let vi = video, let ad = adaptor else { return }
             if start == nil { start = host; w.startSession(atSourceTime: .zero) }
@@ -80,7 +90,7 @@ final class OutputRecorder: @unchecked Sendable {
     }
 
     /// A block of sound. Called on an audio thread; the buffer is copied before it is queued.
-    func appendAudio(_ buf: AVAudioPCMBuffer, at when: AVAudioTime) {
+    public func appendAudio(_ buf: AVAudioPCMBuffer, at when: AVAudioTime) {
         guard let copy = OutputRecorder.copy(buf) else { return }
         let host = when.isHostTimeValid ? AVAudioTime.seconds(forHostTime: when.hostTime) : CACurrentMediaTime()
         q.async { [self] in
@@ -93,7 +103,7 @@ final class OutputRecorder: @unchecked Sendable {
     }
 
     /// Closes the file. `done` gets the file (nil if nothing was recorded) on the main thread.
-    func finish(_ done: @escaping @Sendable (URL?) -> Void) {
+    public func finish(_ done: @escaping @Sendable (URL?) -> Void) {
         q.async { [self] in
             guard let w = writer else { DispatchQueue.main.async { done(nil) }; return }
             let u = url, hadFrames = start != nil
@@ -101,6 +111,23 @@ final class OutputRecorder: @unchecked Sendable {
             writer = nil; video = nil; audio = nil; adaptor = nil
             if !hadFrames { w.cancelWriting(); if let u { try? FileManager.default.removeItem(at: u) }; DispatchQueue.main.async { done(nil) }; return }
             w.finishWriting { DispatchQueue.main.async { done(w.status == .completed ? u : nil) } }
+        }
+    }
+
+    /// Interleaved stereo sound from the plug-in's own output (drained from the render kernel, not on the audio thread).
+    /// Stamped by sample count from the first video frame, so the soundtrack stays locked to the host's clock.
+    public func appendInterleaved(_ samples: [Float], sampleRate: Double) {
+        let frames = samples.count / 2
+        guard frames > 0, let fmt = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
+              let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(frames)), let ch = buf.floatChannelData else { return }
+        buf.frameLength = AVAudioFrameCount(frames)
+        for f in 0..<frames { ch[0][f] = samples[2 * f]; ch[1][f] = samples[2 * f + 1] }
+        q.async { [self] in
+            guard let w = writer, w.status == .writing, let ai = audio, start != nil, sampleRate == audioRate else { return }
+            let pts = CMTime(value: audioFrames, timescale: CMTimeScale(sampleRate))
+            audioFrames += Int64(frames)
+            guard ai.isReadyForMoreMediaData, let sb = OutputRecorder.sampleBuffer(buf, pts: pts) else { return }
+            ai.append(sb)
         }
     }
 

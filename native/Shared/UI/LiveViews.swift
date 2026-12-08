@@ -208,7 +208,7 @@ struct ModifierEditorView: View {
                     if exprError == nil { store.updateModifier(id) { $0.expr = v } }
                 }
             Text(exprError ?? "OK").font(.system(size: m.s(11), design: .monospaced)).foregroundStyle(exprError == nil ? theme.muted : .red)
-            Text("Variables: low mid high level kick onset lfo pitch phase (0–1 in the beat) bar (0–1 in the bar) beats bars bpm time pi. Functions: sin cos abs floor fract min max clamp mix step smoothstep pow sqrt exp log mod noise rand tri saw sq. Operators: + - * / % ^ < > == && || ! ?:")
+            Text("Variables: low mid high level kick onset lfo (lfo1) lfo2 lfo3 lfo4 pitch phase (0–1 in the beat) bar (0–1 in the bar) beats bars bpm time pi. Functions: sin cos abs floor fract min max clamp mix step smoothstep pow sqrt exp log mod noise rand tri saw sq. Operators: + - * / % ^ < > == && || ! ?:")
                 .font(.system(size: m.s(11))).foregroundStyle(theme.muted)
         }
     }

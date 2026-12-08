@@ -76,6 +76,9 @@ struct ClipGrid: View {
         .sheet(item: Binding(get: { store.sceneSheet.map { SceneSheetID(index: $0) } }, set: { store.sceneSheet = $0?.index })) { s in
             SceneSheet(index: s.index).environmentObject(store).environment(\.vjTheme, store.theme)
         }
+        .sheet(item: $store.motionEditor) { r in
+            MotionPathEditor(ref: r).environmentObject(store).environment(\.vjTheme, store.theme)
+        }
     }
 }
 
@@ -150,6 +153,9 @@ struct ClipCell: View {
             Button { store.clipCut(l, c) } label: { Label("Cut", systemImage: "scissors") }
             if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)” over this clip", systemImage: "doc.on.clipboard") } }
             Button { store.clipDuplicate(l, c) } label: { Label("Duplicate to next empty slot", systemImage: "plus.square.on.square") }
+            Button { store.motionEditor = SlotRef(l: l, c: c) } label: {
+                Label(clip.motion?.on == true ? "Motion path… (on)" : "Motion path…", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
             Button { store.clipRename(l, c) } label: { Label("Rename…", systemImage: "pencil") }
             Button { store.saveClipToBank(clip) } label: { Label("Save to a bank…", systemImage: "tray.and.arrow.down") }
             Button(role: .destructive) { store.clipDelete(l, c) } label: { Label("Delete", systemImage: "trash") }

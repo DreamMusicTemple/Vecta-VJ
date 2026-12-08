@@ -70,6 +70,10 @@ void vd_kernel_midi_at(VDKernel *k, const uint8_t *bytes, uint32_t len, int64_t 
 void vd_kernel_set_host_context(VDKernel *k, double beat, double tempo, int playing); // [RT]
 
 uint32_t vd_kernel_read_audio(VDKernel *k, float *dst, uint32_t max);
+/// Recording inside the plug-in: while enabled, each block's output is queued as interleaved stereo floats.
+void vd_kernel_rec_enable(VDKernel *k, int on);
+/// Drains up to max_floats queued floats (an even number: L, R pairs). Returns the number copied.
+uint32_t vd_kernel_rec_read(VDKernel *k, float *dst, uint32_t max_floats);
 /// Copies up to max_messages 3-byte MIDI messages into dst (3 bytes each). Returns message count.
 /// Channel messages plus MIDI clock: real-time F8/FA/FB/FC arrive as (status, 0, 0), song position F2 with its two data bytes.
 uint32_t vd_kernel_read_midi(VDKernel *k, uint8_t *dst, uint32_t max_messages);

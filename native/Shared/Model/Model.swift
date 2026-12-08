@@ -5,6 +5,8 @@ import Foundation
 
 public enum ModSource: String, Codable, CaseIterable, Sendable {
     case none, low, mid, high, level, beat, lfo, pitch
+    /// LFOs 2–4 of the set (`.lfo` is LFO 1; see LFO.swift).
+    case lfo2, lfo3, lfo4
     /// Spectral centroid (brightness) and spectral flux (change) of the analysed audio.
     case centroid, flux
     /// A custom modifier from the set (`Modulation.mod` holds its id).
@@ -20,7 +22,10 @@ public enum ModSource: String, Codable, CaseIterable, Sendable {
         case .high: return "HI"
         case .level: return "LVL"
         case .beat: return "BEAT"
-        case .lfo: return "LFO"
+        case .lfo: return "LFO1"
+        case .lfo2: return "LFO2"
+        case .lfo3: return "LFO3"
+        case .lfo4: return "LFO4"
         case .pitch: return "PITCH"
         case .centroid: return "BRITE"
         case .flux: return "FLUX"
@@ -29,7 +34,7 @@ public enum ModSource: String, Codable, CaseIterable, Sendable {
         }
     }
     /// Built-in sources in ~ button order (custom modifiers follow them, see VJStore.nextModulation).
-    public static let builtIns: [ModSource] = [.none, .low, .mid, .high, .level, .beat, .lfo, .centroid, .flux, .pitch]
+    public static let builtIns: [ModSource] = [.none, .low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .centroid, .flux, .pitch]
     public var next: ModSource {
         let all = ModSource.builtIns
         return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]
@@ -99,6 +104,8 @@ public struct Clip: Codable, Identifiable, Hashable, Sendable {
     public var patch: PatchGraph?
     /// SVG clips: the file's text (kept in the set, so it travels with exports and banks). `anim` holds the animation.
     public var svg: String?
+    /// Keyframe motion: the picture travels along this path in time with the tempo (MotionPath.swift).
+    public var motion: MotionPath?
 
     public static func generator(_ key: String, name: String? = nil) -> Clip {
         let def = Library.gen(key)
@@ -161,7 +168,7 @@ public struct Clip: Codable, Identifiable, Hashable, Sendable {
         self.mods = mods; self.fx = fx; self.text = text; self.file = file; self.device = device; self.missing = missing
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, gen, name, speed, params, mods, fx, text, file, device, missing, font, anim, patch, svg }
+    enum CodingKeys: String, CodingKey { case id, kind, gen, name, speed, params, mods, fx, text, file, device, missing, font, anim, patch, svg, motion }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? UID.make()
@@ -181,6 +188,7 @@ public struct Clip: Codable, Identifiable, Hashable, Sendable {
         anim = try c.decodeIfPresent(String.self, forKey: .anim)
         patch = try c.decodeIfPresent(PatchGraph.self, forKey: .patch)
         svg = try c.decodeIfPresent(String.self, forKey: .svg)
+        motion = try? c.decodeIfPresent(MotionPath.self, forKey: .motion)
         if kind == .text && font == nil { font = "chakra" }
     }
 }
@@ -407,6 +415,8 @@ public struct Composition: Codable, Hashable, Sendable {
     public var fonts: [ImportedFont] = []
     /// Samples imported into Vektur Pulse tracks (WAV / FLAC files, stored in the set; see DrumSamples.swift).
     public var drumSamples: [DrumSampleFile] = []
+    /// The four tempo-synced LFOs (ModSource .lfo … .lfo4).
+    public var lfos: [LFODef] = LFODef.defaults
 
     public init(name: String, layers: [Layer]) {
         self.name = name; bpm = 120; xf = 0.5; master = Master(); self.layers = layers; sync = .int
@@ -433,7 +443,7 @@ public struct Composition: Codable, Hashable, Sendable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case v, name, bpm, xf, master, layers, sync, scenes, seq, shaders, modifiers, macros, trackLoop, launch, output, synth, drums, fonts, drumSamples }
+    enum CodingKeys: String, CodingKey { case v, name, bpm, xf, master, layers, sync, scenes, seq, shaders, modifiers, macros, trackLoop, launch, output, synth, drums, fonts, drumSamples, lfos }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
@@ -457,6 +467,9 @@ public struct Composition: Codable, Hashable, Sendable {
         drums = (try? c.decodeIfPresent(DrumState.self, forKey: .drums)) ?? DrumState()
         fonts = Array(((try? c.decodeIfPresent([ImportedFont?].self, forKey: .fonts)) ?? []).compactMap { $0 }.filter { !$0.data.isEmpty }.prefix(ImportedFont.maxCount))
         drumSamples = ((try? c.decodeIfPresent([DrumSampleFile?].self, forKey: .drumSamples)) ?? []).compactMap { $0 }.filter { !$0.data.isEmpty }
+        var l = (try? c.decodeIfPresent([LFODef].self, forKey: .lfos)) ?? LFODef.defaults
+        while l.count < 4 { l.append(LFODef.defaults[l.count]) }
+        lfos = Array(l.prefix(4))
         if layers.isEmpty { layers = [Layer(index: 0)] }
         normalizeScenes()
     }

@@ -431,7 +431,7 @@ struct ModSourceMenu: View {
     let current: Modulation?
 
     static let audioNames: [ModSource: String] = [.low: "Bass", .mid: "Mid", .high: "High", .level: "Level", .beat: "Beat",
-        .lfo: "LFO (tempo)", .centroid: "Brightness", .flux: "Change", .pitch: "Pitch"]
+        .lfo: "LFO 1", .lfo2: "LFO 2", .lfo3: "LFO 3", .lfo4: "LFO 4", .centroid: "Brightness", .flux: "Change", .pitch: "Pitch"]
     static let synthGroups: [(String, [String])] = [("Envelopes", ["aenv", "fenv", "menv"]), ("LFOs", ["lfo1", "lfo2", "lfo3"]),
         ("Notes", ["note", "vel", "gate", "on", "off"]), ("Filter & sound", ["cutoff", "res", "morph", "level", "voices"]),
         ("Pads & macros", ["x", "y", "ax", "ay", "m1", "m2", "m3", "m4"])]
@@ -447,7 +447,7 @@ struct ModSourceMenu: View {
     var body: some View {
         item("None", .none)
         Section("Audio") {
-            ForEach([ModSource.low, .mid, .high, .level, .beat, .lfo, .centroid, .flux, .pitch], id: \.self) { s in item(Self.audioNames[s] ?? s.label, s) }
+            ForEach([ModSource.low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .centroid, .flux, .pitch], id: \.self) { s in item(Self.audioNames[s] ?? s.label, s) }
         }
         Menu(store.comp.synth.on ? "Synth" : "Synth (off)") {
             ForEach(Self.synthGroups, id: \.0) { g in

@@ -82,6 +82,10 @@ struct VDKernel {
     AudioBufferList *inList = nullptr;
     std::vector<float> mono;
     VDRing ring{1 << 16};
+    // Recording inside the plug-in (● REC): what leaves the plug-in, interleaved stereo, for the video's soundtrack.
+    VDRing rec{1 << 19};   // ~5 s of stereo at 48 kHz: the recorder drains it every 20 ms
+    std::vector<float> recScratch;
+    std::atomic<int> recording{0};
 
     // MIDI: SPSC queue of 3-byte messages
     std::array<uint8_t, kMidiSlots * 3> midi{};
@@ -126,6 +130,7 @@ struct VDKernel {
         inStore.assign(size_t(channels) * maxFrames, 0.f);
         mono.assign(maxFrames, 0.f);
         synL.assign(maxFrames, 0.f); synR.assign(maxFrames, 0.f);
+        recScratch.assign(size_t(maxFrames) * 2, 0.f);
         vs_prepare(synth, sampleRate, maxFrames);
         std::free(inList);
         inList = static_cast<AudioBufferList *>(std::calloc(1, sizeof(AudioBufferList) + sizeof(AudioBuffer) * (kMaxChannels - 1)));
@@ -196,6 +201,14 @@ struct VDKernel {
                 }
             }
             ob.mDataByteSize = frames * sizeof(float);
+        }
+        if (recording.load(std::memory_order_relaxed) && out->mNumberBuffers > 0 && recScratch.size() >= size_t(frames) * 2) {
+            const float *l = static_cast<const float *>(out->mBuffers[0].mData);
+            const float *r = out->mNumberBuffers > 1 ? static_cast<const float *>(out->mBuffers[1].mData) : l;
+            if (l && r) {
+                for (uint32_t f = 0; f < frames; ++f) { recScratch[2 * f] = l[f]; recScratch[2 * f + 1] = r[f]; }
+                rec.write(recScratch.data(), frames * 2);
+            }
         }
     }
 
@@ -276,6 +289,12 @@ extern "C" void vd_kernel_set_host_context(VDKernel *k, double beat, double temp
 }
 
 extern "C" uint32_t vd_kernel_read_audio(VDKernel *k, float *dst, uint32_t max) { return k ? k->ring.read(dst, max) : 0; }
+extern "C" void vd_kernel_rec_enable(VDKernel *k, int on) {
+    if (!k) return;
+    if (on) { k->rec.tail.store(k->rec.head.load(std::memory_order_acquire), std::memory_order_release); }   // consumer side: start empty
+    k->recording.store(on ? 1 : 0, std::memory_order_release);
+}
+extern "C" uint32_t vd_kernel_rec_read(VDKernel *k, float *dst, uint32_t max_floats) { return k ? k->rec.read(dst, max_floats & ~1u) : 0; }
 extern "C" uint32_t vd_kernel_read_midi(VDKernel *k, uint8_t *dst, uint32_t max) { return (k && dst) ? k->readMidi(dst, max) : 0; }
 
 extern "C" int vd_kernel_host_context(VDKernel *k, double *beat, double *tempo, int *playing) {

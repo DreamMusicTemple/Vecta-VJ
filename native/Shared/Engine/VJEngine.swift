@@ -12,6 +12,9 @@ public final class VJEngine {
     let audio = AudioCore()
     let midiClock = MIDIClock()
     let modifierEngine = ModifierEngine()
+    let lfoEngine = LFOEngine()
+    /// Beat each clip was last launched on (its motion path counts from there).
+    private var launchBeat: [String: Double] = [:]
     /// Vektur VJ Send plug-ins on other channels of the host (per-layer audio).
     let sends = SendReceiver()
     let visualLink = VisualLinkRuntime()
@@ -109,7 +112,11 @@ public final class VJEngine {
         clipTime[clipID, default: 0] += amount
         media?.scrub(clipID: clipID, by: amount * 0.6)
     }
-    func restart(clipID: String) { clipTime[clipID] = 0; media?.restart(clipID: clipID) }
+    func restart(clipID: String) {
+        clipTime[clipID] = 0; media?.restart(clipID: clipID)
+        launchBeat[clipID] = currentPhase   // motion paths start from the launch
+        lfoEngine.restart(onLaunch: true, defs: store.comp.lfos)
+    }
 
     // MARK: per frame
 
@@ -152,6 +159,7 @@ public final class VJEngine {
             store.spectra.setAudioFeatures(level: f.level, bass: f.low, mid: f.mid, high: f.high, transient: f.onset)
         }
         // custom modifiers (envelopes, LFOs, step sequencers, pitch, expressions) → f.custom[id]
+        lfoEngine.update(store.comp.lfos, features: &f)
         modifierEngine.update(store.comp.modifiers, features: &f, dt: realDt, bpm: f.bpm, time: now)
         // Visual Link (Vektur Spectra): synth signals, centroid / flux, route offsets → f.synth, f.link
         visualLink.update(&f, synth: store.comp.synth, tel: store.comp.synth.on ? store.spectra.telemetry() : nil, drums: drumTel, dt: Float(min(0.1, realDt)))
@@ -270,7 +278,11 @@ public final class VJEngine {
         let t = time ?? clipTime[c.id] ?? 0
         let sp = c.speed * layerSpeed * effMasterSpeed * (store.pads.reverse ? -1 : 1)
         let m = (c.kind == .gen || c.kind == .patch) ? nil : media?.texture(for: c, speed: sp, time: t, beat: currentPhase, features: lastFeatures)
-        return .init(clip: c, time: Float(t.truncatingRemainder(dividingBy: 100_000)), media: m)
+        var s = Renderer.SourceInput(clip: c, time: Float(t.truncatingRemainder(dividingBy: 100_000)), media: m)
+        if let mp = c.motion, mp.on, mp.points.count > 1 {
+            s.motion = mp.transform(beats: currentPhase - (launchBeat[c.id] ?? 0))
+        }
+        return s
     }
 
     private func weight(_ L: Layer, _ xf: Float) -> Float {

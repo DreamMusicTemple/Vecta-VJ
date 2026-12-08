@@ -160,7 +160,7 @@ final class Renderer {
     /// effect is then compiled on a background thread, so the app opens at once. A shader triggered before its
     /// turn is simply built on first use. `first` (the open set's shaders) are compiled before the rest.
     func warmUp(first: [String] = []) {
-        let core = ["vj_blit", "vj_out", "vj_media", "vj_composite", "vj_text", "vj_transition", "vj_svg"]
+        let core = ["vj_blit", "vj_out", "vj_media", "vj_composite", "vj_text", "vj_transition", "vj_svg", "vj_motion"]
         for n in core { _ = pipeline(n) }
         _ = pipeline("vj_blit", Renderer.displayFormat)
         _ = slicePipeline()
@@ -232,6 +232,8 @@ final class Renderer {
         var clip: Clip
         var time: Float
         var media: (texture: MTLTexture, aspect: Float)?
+        /// Motion path this frame: offset x, y (−1…1), size, rotation in radians.
+        var motion: (x: Float, y: Float, size: Float, angle: Float)? = nil
     }
 
     private func renderSource(_ s: SourceInput, dst: MTLTexture, frame: Frame) {
@@ -515,6 +517,11 @@ final class Renderer {
 
     private func renderClip(_ s: SourceInput, targets t: [MTLTexture], frame: Frame) -> MTLTexture {
         renderSource(s, dst: t[0], frame: frame)
+        if let mo = s.motion {
+            // the picture moves first, so trails and feedback effects follow it
+            pass("vj_motion", dst: t[1], frame: frame, params: [mo.x, mo.y, mo.size, mo.angle], textures: [0: t[0]])
+            return runChain(s.clip.fx, cur: t[1], t[0], t[2], frame: frame)
+        }
         return runChain(s.clip.fx, cur: t[0], t[1], t[2], frame: frame)
     }
 

@@ -6,6 +6,7 @@
 // tracking or third-party SDKs, and no internet connections. The microphone (when chosen as the audio input) is
 // analysed on the device to drive the visuals and is only recorded when you press REC; the camera is used only as a
 // live video source; the local network only receives OSC control messages when you switch OSC on; Photos is used only
+// through the system photo picker (only items the user picks are received) and
 // to save a recording when you choose Save Video. Sets, banks, presets and recordings stay on the device (and in the
 // app's App Group) unless you export or share them.
 import Foundation
@@ -18,7 +19,7 @@ enum DMTContact {
     static let privacyPolicyURL = URL(string: "https://dreammusictemple.github.io/privacy")!
     static let policyEffective = "4 December 2026"
     /// What Vektur VJ itself does with data (the product-specific notice the policy refers to).
-    static let vjSummary = "Vektur VJ works entirely on your device. It has no accounts, no analytics, no advertising and no tracking, and it does not connect to the internet. The microphone, when you choose it as the audio input, is analysed on your device to drive the visuals and is only recorded when you press REC. The camera is used only as a live video source, the local network only to receive OSC control messages when you switch OSC on, and Photos only to save a recording when you choose Save Video. Your sets, banks, presets and recordings stay on your device unless you export or share them."
+    static let vjSummary = "Vektur VJ works entirely on your device. It has no accounts, no analytics, no advertising and no tracking, and it does not connect to the internet. The microphone, when you choose it as the audio input, is analysed on your device to drive the visuals and is only recorded when you press REC. The camera is used only as a live video source, the local network only to receive OSC control messages when you switch OSC on, and Photos only to save a recording when you choose Save Video. When you import from Photos, Apple's photo picker shows your library and Vektur VJ receives only the photos or videos you choose — it never sees the rest of your library and asks for no Photos permission; a chosen item is copied into the app to use as a source and stays on your device. Your sets, banks, presets and recordings stay on your device unless you export or share them."
 }
 
 enum PrivacyPolicyText {

@@ -131,6 +131,18 @@ fragment float4 vj_media(FX_ARGS) {
     return float4(c.rgb, 1.0);
 }
 
+// Motion path: moves the clip's picture. P0, P1 offset (−1…1, +y up), P2 size, P3 rotation (radians); outside is black.
+fragment float4 vj_motion(FX_ARGS) {
+    float ar = uRes.x / max(uRes.y, 1.0);
+    float2 p = vUv - 0.5 - float2(P(0), -P(1)) * 0.5;
+    p.x *= ar;
+    float c = cos(P(3)), s = sin(P(3));
+    p = float2(c * p.x + s * p.y, -s * p.x + c * p.y);
+    p.x /= ar;
+    float2 uv = p / max(P(2), 0.01) + 0.5;
+    return outside(uv) ? float4(0, 0, 0, 1) : S(uTex, uv);
+}
+
 // SVG clips (drawn on the CPU by MediaManager): P0 glow, P1 tint hue (<0 = the file's colours), P2 mask
 // (0 off, 1 mask, 2 inverted), P3 feather. Same as P.svg in the web build.
 fragment float4 vj_svg(FX_ARGS) {
