@@ -118,12 +118,26 @@ jobs:
       - name: Check the API key with App Store Connect
         run: python3 tools/ci/asc_check.py "$KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID" com.dreammusictemple.vekturvj
 
+      - name: Restore the saved distribution certificate (encrypted)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.vj-signing
+          key: vj-dist-cert-${{ github.run_id }}
+          restore-keys: vj-dist-cert-
+
       - name: Set up distribution signing (certificate + App Store profiles via the API; no devices needed)
         env:
           BUNDLE_ID: com.dreammusictemple.vekturvj
         run: |
           python3 -m pip install --quiet --break-system-packages pyjwt cryptography requests 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography requests
           python3 tools/ci/asc_signing.py setup
+
+      - name: Save the new distribution certificate (encrypted) for later runs
+        if: env.VJ_CERT_NEW == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.vj-signing
+          key: vj-dist-cert-${{ github.run_id }}
 
       - name: Archive (Release)
         working-directory: native

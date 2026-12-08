@@ -5,6 +5,8 @@ no registered devices). Adapted from Vektur Drum's tools/asc_signing.py, which u
 `setup`: makes sure the app's and the AUv3's App IDs exist with App Groups on, creates an Apple Distribution
 certificate (its private key never leaves the runner), App Store profiles for both targets, and a build keychain.
 `cleanup`: removes the keychain only.
+The certificate is made ONCE: its .p12 is kept between runs in the Actions cache, encrypted with a key derived from the
+.p8 secret (the repo is public; without the .p8 the cache is useless). Later runs reuse it while Apple still lists it.
 
 The certificate and profiles are KEPT (a build waiting in TestFlight or App Review must not be signed with a revoked
 certificate), and this script NEVER revokes a certificate: when Apple's limit on distribution certificates is reached it
@@ -59,6 +61,56 @@ def ensure_app_groups(b):
 def sh(*a, **k): return subprocess.run(a, check=True, capture_output=True, text=k.pop("text", True), **k)
 
 
+CACHE = os.path.expanduser("~/.vj-signing")   # kept between runs by actions/cache, ENCRYPTED with a key derived from the .p8
+
+
+def cache_pass():
+    import hashlib
+    return hashlib.sha256(b"vektur-vj-dist-cert|" + open(E["KEY_PATH"], "rb").read().strip()).hexdigest()
+
+
+def reuse_certificate(tmp):
+    """The distribution certificate an earlier run made, if it is still valid: (p12, password, cert) or (None, None, None)."""
+    enc, meta = os.path.join(CACHE, "dist.p12.enc"), os.path.join(CACHE, "meta.json")
+    if not (os.path.exists(enc) and os.path.exists(meta)): return None, None, None
+    try:
+        m = json.load(open(meta))
+        cert = call("GET", f"/certificates/{m['id']}")["data"]
+        if cert["attributes"].get("certificateType") != "DISTRIBUTION": raise RuntimeError("not a distribution certificate")
+        p12 = os.path.join(tmp, "dist.p12")
+        sh("openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-in", enc, "-out", p12, "-pass", f"pass:{cache_pass()}")
+        print(f"reusing the distribution certificate made by an earlier run (expires {cert['attributes'].get('expirationDate')})")
+        return p12, m["pw"], cert
+    except Exception as e:
+        print(f"the saved certificate cannot be reused ({str(e)[:120]}); making a new one")
+        return None, None, None
+
+
+def save_certificate(p12, pw, cert_id):
+    os.makedirs(CACHE, exist_ok=True)
+    sh("openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-in", p12, "-out", os.path.join(CACHE, "dist.p12.enc"), "-pass", f"pass:{cache_pass()}")
+    json.dump({"id": cert_id, "pw": pw}, open(os.path.join(CACHE, "meta.json"), "w"))
+
+
+def new_certificate(tmp, run):
+    key, csr = os.path.join(tmp, "dist.key"), os.path.join(tmp, "dist.csr")
+    sh("openssl", "genrsa", "-out", key, "2048")
+    sh("openssl", "req", "-new", "-key", key, "-out", csr, "-subj", f"/CN={NAME} CI {run}/O={E['APPLE_TEAM_ID']}")
+    try:
+        cert = call("POST", "/certificates", {"data": {"type": "certificates", "attributes": {"certificateType": "DISTRIBUTION", "csrContent": open(csr).read()}}})["data"]
+    except RuntimeError as e:
+        raise RuntimeError(f"{e}\nApple would not create another distribution certificate (the team's limit is probably reached). "
+                           "This workflow never revokes certificates. In Certificates, Identifiers & Profiles → Certificates, "
+                           "revoke one you no longer use (not one a build in TestFlight or App Review relies on), then run again.")
+    der = os.path.join(tmp, "dist.cer"); open(der, "wb").write(base64.b64decode(cert["attributes"]["certificateContent"]))
+    pem = os.path.join(tmp, "dist.pem"); sh("openssl", "x509", "-inform", "DER", "-in", der, "-out", pem)
+    p12, pw = os.path.join(tmp, "dist.p12"), base64.b16encode(os.urandom(12)).decode()
+    try: sh("openssl", "pkcs12", "-export", "-legacy", "-inkey", key, "-in", pem, "-out", p12, "-passout", f"pass:{pw}")
+    except subprocess.CalledProcessError: sh("openssl", "pkcs12", "-export", "-inkey", key, "-in", pem, "-out", p12, "-passout", f"pass:{pw}")
+    for f in (key, csr, der, pem): os.remove(f)
+    return p12, pw, cert
+
+
 def setup():
     bid, tmp, run = E["BUNDLE_ID"], E.get("RUNNER_TEMP", "/tmp"), E.get("GITHUB_RUN_ID", str(int(time.time())))
     group = "group." + bid
@@ -67,21 +119,11 @@ def setup():
         app = bundle_id(bid, NAME); au = bundle_id(bid + AU_SUFFIX, NAME + " AUv3")
         for b in (app, au): ensure_app_groups(b)
 
-        key, csr = os.path.join(tmp, "dist.key"), os.path.join(tmp, "dist.csr")
-        sh("openssl", "genrsa", "-out", key, "2048")
-        sh("openssl", "req", "-new", "-key", key, "-out", csr, "-subj", f"/CN={NAME} CI {run}/O={E['APPLE_TEAM_ID']}")
-        csr_pem = open(csr).read()
-        try:
-            cert = call("POST", "/certificates", {"data": {"type": "certificates", "attributes": {"certificateType": "DISTRIBUTION", "csrContent": csr_pem}}})["data"]
-        except RuntimeError as e:
-            raise RuntimeError(f"{e}\nApple would not create another distribution certificate (the team's limit is probably reached). "
-                               "This workflow never revokes certificates. In Certificates, Identifiers & Profiles → Certificates, "
-                               "revoke one you no longer use (not one a build in TestFlight or App Review relies on), then run again.")
-        der = os.path.join(tmp, "dist.cer"); open(der, "wb").write(base64.b64decode(cert["attributes"]["certificateContent"]))
-        pem = os.path.join(tmp, "dist.pem"); sh("openssl", "x509", "-inform", "DER", "-in", der, "-out", pem)
-        p12, pw = os.path.join(tmp, "dist.p12"), base64.b16encode(os.urandom(12)).decode()
-        try: sh("openssl", "pkcs12", "-export", "-legacy", "-inkey", key, "-in", pem, "-out", p12, "-passout", f"pass:{pw}")
-        except subprocess.CalledProcessError: sh("openssl", "pkcs12", "-export", "-inkey", key, "-in", pem, "-out", p12, "-passout", f"pass:{pw}")
+        p12, pw, cert = reuse_certificate(tmp)
+        if not cert:
+            p12, pw, cert = new_certificate(tmp, run)
+            try: save_certificate(p12, pw, cert["id"]); env_out(VJ_CERT_NEW="1")
+            except Exception as e: print(f"::warning::The new certificate could not be saved for later runs: {str(e)[:150]}")
 
         kc = os.path.join(tmp, "vj-build.keychain-db"); state["keychain"] = kc; json.dump(state, open(STATE, "w"))
         sh("security", "create-keychain", "-p", pw, kc)
@@ -91,7 +133,7 @@ def setup():
         sh("security", "list-keychains", "-d", "user", "-s", kc, *existing)
         sh("security", "import", p12, "-k", kc, "-P", pw, "-T", "/usr/bin/codesign", "-T", "/usr/bin/security")
         sh("security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", pw, kc)
-        for f in (key, csr, p12): os.remove(f)
+        os.remove(p12)
 
         pdir = os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"); os.makedirs(pdir, exist_ok=True)
         names, group_ok = {}, True
