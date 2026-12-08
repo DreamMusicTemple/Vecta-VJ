@@ -37,7 +37,7 @@ public final class SendAudioUnit: AUAudioUnit {
         tree.implementorValueProvider = { [weak self] _ in AUValue(self?.render.sendNumber ?? 1) }
         tree.implementorStringFromValueCallback = { _, v in "Send \(Int((v?.pointee ?? 1).rounded()))" }
         parameterTree = tree
-        renderBlockCache = render.makeRenderBlock()
+        renderBlockCache = render.makeBlock()
     }
 
     public override var inputBusses: AUAudioUnitBusArray { inputArray }
