@@ -241,6 +241,8 @@ public final class VJStore: ObservableObject {
     @Published public var pickBankFiles = false
     /// Shows Apple's photo picker; the chosen photo or video loads into the selected slot (PhotosImport.swift).
     @Published public var pickPhotos = false
+    /// The welcome screen has been offered this launch (Skip must stick even when "Don't show again" is off).
+    var welcomeOffered = false
     public private(set) var engine: VJEngine!
 
     /// Standalone-only hooks the app target installs (audio input changes, OSC).
@@ -282,7 +284,9 @@ public final class VJStore: ObservableObject {
         if mode == .standalone, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
             comp = c
         } else {
-            comp = Library.demoComposition()
+            // a fresh start is a blank composition; the last session (app) or the host project's state (plug-in,
+            // restoreState) replaces it, and the demo set stays one tap away (Files → Load demo)
+            comp = .empty()
         }
         sel = SlotRef(l: min(2, comp.layers.count - 1), c: 1)
         engine = VJEngine(store: self, camerasAllowed: mode == .standalone)
@@ -433,6 +437,18 @@ public final class VJStore: ObservableObject {
         let d = c.duplicated()
         comp.layers[sel.l].clips[j] = d
         engine.requestThumbnail(d.id)
+    }
+
+    /// "Audio from" of the layer a parameter belongs to (0 = the main input; master effects always use it).
+    public func audioFrom(_ o: ParamOwner) -> Int {
+        let l: Int?
+        switch o {
+        case .clip(let a, _), .node(let a, _, _): l = a
+        case .fx(.clip(let a, _), _), .fx(.layer(let a), _): l = a
+        case .fx(.master, _): l = nil
+        }
+        guard let l, comp.layers.indices.contains(l) else { return 0 }
+        return comp.layers[l].audioFrom
     }
 
     // MARK: - motion paths

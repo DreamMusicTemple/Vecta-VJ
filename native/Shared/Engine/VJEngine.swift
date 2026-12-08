@@ -179,6 +179,7 @@ public final class VJEngine {
         fpsAccum += dt; fpsFrames += 1
         if fpsAccum >= 0.05 {
             store.meters.update(f, fps: Double(fpsFrames) / fpsAccum, bridgeAlive: audio.bridgeAlive)
+            store.meters.updateSends(sends.analysed)
             fpsAccum = 0; fpsFrames = 0
         }
 
@@ -351,6 +352,17 @@ public final class LiveMeters: ObservableObject {
     @Published public private(set) var features = AudioFeatures()
     @Published public private(set) var fps: Double = 0
     @Published public private(set) var bridgeAlive = false
+    /// Analysis of each Vektur VJ Send a layer listens to (index 0…7), for the live markers of that layer's sliders.
+    public private(set) var sends = [AudioFeatures?](repeating: nil, count: 8)
+    func updateSends(_ s: [AudioFeatures?]) { if s.contains(where: { $0 != nil }) || sends.contains(where: { $0 != nil }) { sends = s } }
+    /// What a layer reacts to: its Send (1…8) when "Audio from" picks one (silent while that Send isn't playing), else the main input.
+    public func features(audioFrom: Int) -> AudioFeatures {
+        guard audioFrom > 0 else { return features }
+        if audioFrom <= sends.count, let f = sends[audioFrom - 1] { return f }
+        var q = features
+        q.low = 0; q.mid = 0; q.high = 0; q.level = 0; q.onset = 0; q.pitchN = 0; q.centroid = 0; q.flux = 0
+        return q
+    }
     func update(_ f: AudioFeatures, fps: Double, bridgeAlive: Bool) {
         features = f
         self.fps = fps

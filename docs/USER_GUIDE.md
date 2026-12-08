@@ -83,7 +83,7 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 
 *From a blank screen to a moving, beat-synced show in a few minutes.*
 
-- Open the app. The demo set loads **silently** — nothing plays until you choose a sound source.
+- Open the app. The first time, it starts with a **blank composition** (after that, your last session comes back as you left it). To explore a ready-made set, open **Files → Load demo set** (left rail). Nothing plays until you choose a sound source.
 - Pick a sound: **Track…** above the grid to load a song, or Audio React → Input → Microphone or **Demo beat**. The visuals then react to it.
 - Tap a clip in the grid to play it on its layer. Tap the ■ on a playing clip to stop it. Hold a clip for its menu (Cue, Stop, Copy, Paste, Delete…); **Cue** previews it in the Cue monitor, and **GO** sends it live.
 - Tap a **scene header** (Scene 1, Scene 2 …) to show that scene: every clip in the column starts, and layers with an empty slot in that column stop, so the output shows exactly that scene.

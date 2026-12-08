@@ -323,7 +323,17 @@ final class VideoSource: NSObject {
         }
         Task { [weak self] in
             let reverse = (try? await item.asset.load(.isPlayable)) == true && item.canPlayReverse
-            await MainActor.run { self?.canReverse = reverse }
+            // Videos shot on a phone (from Photos) are stored sideways with a rotation flag: play them upright.
+            // Only rotated videos get a video composition, so others cost nothing extra.
+            var upright: AVVideoComposition?
+            if let track = try? await item.asset.loadTracks(withMediaType: .video).first,
+               let t = try? await track.load(.preferredTransform), !t.isIdentity {
+                upright = try? await AVVideoComposition.videoComposition(withPropertiesOf: item.asset)
+            }
+            await MainActor.run {
+                self?.canReverse = reverse
+                if let upright { item.videoComposition = upright }
+            }
         }
     }
 

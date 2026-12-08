@@ -257,7 +257,7 @@ struct LibraryPanel: View {
             }
             item("Import composition…", icon: "square.and.arrow.down") { importingComp = true }
             item("New empty composition", icon: "doc.badge.plus") { confirmNew = true }
-            item("Reload demo set", icon: "sparkles") { store.loadDemo() }
+            item("Load demo set", icon: "sparkles") { store.loadDemo() }
             Text(store.mode == .plugin ? "Your set is saved inside the host project." : "Your set is saved automatically. Export it to back it up or share it with another iPad.")
                 .font(.system(size: m.s(12))).foregroundStyle(theme.muted).padding(.top, 8)
         case nil:

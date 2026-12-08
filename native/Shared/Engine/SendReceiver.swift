@@ -18,6 +18,9 @@ final class SendReceiver {
     private var raw = [VCFeatures](repeating: VCFeatures(), count: SendReceiver.count)
     private var scratch = [Float](repeating: 0, count: 8192)
     private var lastGain: Float = -1, lastSens: Float = -1
+    /// Last time each Send was heard (ns): it counts as live from its first block until 1 s of silence, so a host
+    /// with large or uneven buffers doesn't make the ● indicators flicker.
+    private var lastHeard = [UInt64](repeating: 0, count: SendReceiver.count)
     /// Which Sends are playing (wrote within the last 0.3 s), by index 0…7.
     private(set) var live = [Bool](repeating: false, count: SendReceiver.count)
     /// Latest analysis per Send index; nil while that Send is silent or absent.
@@ -45,7 +48,8 @@ final class SendReceiver {
         lastGain = gain; lastSens = sensitivity
         for i in 0..<SendReceiver.count {
             let hb = vj_send_heartbeat(s, Int32(i))
-            let isLive = hb > 0 && now >= hb && now - hb < 300_000_000
+            if hb > 0 && now >= hb && now - hb < 300_000_000 { lastHeard[i] = hb }
+            let isLive = lastHeard[i] > 0 && now - lastHeard[i] < 1_000_000_000
             live[i] = isLive
             guard wanted.contains(i + 1) else {
                 if let a = analyzers[i] { vc_analyzer_free(a); analyzers[i] = nil; analyzerRate[i] = 0 }   // free unused analysers
@@ -53,11 +57,12 @@ final class SendReceiver {
                 continue
             }
             guard isLive else { analysed[i] = nil; continue }
-            if analyzers[i] == nil { analyzers[i] = vc_analyzer_new(48_000) }
+            var fresh = false
+            if analyzers[i] == nil { analyzers[i] = vc_analyzer_new(48_000); fresh = true }
             guard let a = analyzers[i] else { continue }
             let sr = vj_send_sample_rate(s, Int32(i))
             if sr > 1000 && sr != analyzerRate[i] { vc_analyzer_set_sample_rate(a, sr); analyzerRate[i] = sr }
-            if syncSettings || analyzerRate[i] == 0 { vc_analyzer_set_gain(a, gain); vc_analyzer_set_sensitivity(a, sensitivity) }
+            if syncSettings || fresh { vc_analyzer_set_gain(a, gain); vc_analyzer_set_sensitivity(a, sensitivity) }
             scratch.withUnsafeMutableBufferPointer { buf in
                 var guardCount = 0
                 while guardCount < 4 {

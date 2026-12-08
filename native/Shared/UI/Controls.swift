@@ -78,7 +78,8 @@ struct LiveModSlider: View {
         let mod = store.modulation(owner, def.name)
         let base = store.param(owner, def)
         let eff: Float? = mod.map { m in
-            let v = base.wrappedValue + (m.amt * meters.features.value(m) + meters.features.linkOffset(def.name)) * (def.max - def.min)
+            let f = meters.features(audioFrom: store.audioFrom(owner))
+            let v = base.wrappedValue + (m.amt * f.value(m) + f.linkOffset(def.name)) * (def.max - def.min)
             return min(max(v, def.min), def.max)
         }
         VJSlider(value: base, range: def.range, def: def.def, path: store.paramPath(owner, def.name), marker: eff, label: def.name)
@@ -102,7 +103,8 @@ struct ParamRow: View {
                     .frame(width: m.s(78), alignment: .trailing).lineLimit(1)
                 if VJDial.isDial(def) {
                     VJDial(value: store.param(owner, def), def: def, path: store.paramPath(owner, def.name), marker: mod.map { m in
-                        min(max(store.param(owner, def).wrappedValue + (m.amt * store.meters.features.value(m) + store.meters.features.linkOffset(def.name)) * (def.max - def.min), def.min), def.max) })
+                        let f = store.meters.features(audioFrom: store.audioFrom(owner))
+                        return min(max(store.param(owner, def).wrappedValue + (m.amt * f.value(m) + f.linkOffset(def.name)) * (def.max - def.min), def.min), def.max) })
                     Spacer(minLength: 0)
                 } else if mod != nil {
                     LiveModSlider(meters: store.meters, owner: owner, def: def)
@@ -112,16 +114,8 @@ struct ParamRow: View {
                 Text(format(store.param(owner, def).wrappedValue)).font(.system(size: m.s(12), design: .monospaced))
                     .frame(width: m.s(46), alignment: .trailing).foregroundStyle(theme.text)
                 // Tap: a tree of every source (audio, synth, drums, modifiers) — one pick, no cycling.
-                Menu { ModSourceMenu(owner: owner, name: def.name, current: mod) } label: {
-                    Text(store.modLabel(mod)).font(.system(size: m.s(10), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-                        .frame(width: m.s(40), height: m.s(40))
-                        .foregroundStyle(mod != nil ? theme.accent2 : theme.muted)
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(mod != nil ? theme.accent2 : theme.line))
-                }
-                .menuOrder(.fixed)
-                .accessibilityLabel("Audio-reactive source for \(def.name)")
-                .accessibilityValue(mod == nil ? "none" : store.modSourceName(mod))
-                .accessibilityHint("Opens the list of sources, grouped: audio, synth, drums and modifiers.")
+                ModSourceButton(store: store, owner: owner, name: def.name, mod: mod, label: store.modLabel(mod), spoken: store.modSourceName(mod))
+                    .equatable()
             }
             if mod != nil {
                 HStack(spacing: 6) {
@@ -424,8 +418,35 @@ struct VJDial: View {
 /// The ~ button's source list as a tree: None, Audio, Synth (envelopes, LFOs, notes, filter & sound, pads &
 /// macros), Drums (one entry per track, named by its sound) and Modifiers. Synth and drum signals are listed even
 /// while those are off (marked "off"), so a link can be set up first. The current source is ticked.
+/// The ~ button. It redraws only when its own source changes: the open menu must not be rebuilt by the many small
+/// updates elsewhere in the app (meters, drum lights, Send status), which made it flicker.
+struct ModSourceButton: View, Equatable {
+    let store: VJStore
+    let owner: ParamOwner
+    let name: String
+    let mod: Modulation?
+    let label: String
+    let spoken: String
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    static func == (a: Self, b: Self) -> Bool { a.owner == b.owner && a.name == b.name && a.mod == b.mod && a.label == b.label }
+
+    var body: some View {
+        Menu { ModSourceMenu(store: store, owner: owner, name: name, current: mod) } label: {
+            Text(label).font(.system(size: m.s(10), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: m.s(40), height: m.s(40))
+                .foregroundStyle(mod != nil ? theme.accent2 : theme.muted)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(mod != nil ? theme.accent2 : theme.line))
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel("Audio-reactive source for \(name)")
+        .accessibilityValue(mod == nil ? "none" : spoken)
+        .accessibilityHint("Opens the list of sources, grouped: audio, synth, drums and modifiers.")
+    }
+}
+
 struct ModSourceMenu: View {
-    @EnvironmentObject var store: VJStore
+    let store: VJStore
     let owner: ParamOwner
     let name: String
     let current: Modulation?
