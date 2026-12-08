@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL sharedWithAnother;
 /// The lowest Send number that no Send is using right now (for a new instance), 1 if all are in use.
 - (int)firstFreeNumber;
-- (BOOL)allocateWithMaxFrames:(AUAudioFrameCount)maxFrames channels:(AVAudioChannelCount)channels sampleRate:(double)sampleRate;
+- (BOOL)allocateWithMaxFrames:(AUAudioFrameCount)maxFrames channels:(uint32_t)channels sampleRate:(double)sampleRate;
 - (void)deallocate;
 - (AUInternalRenderBlock)makeRenderBlock;
 @end

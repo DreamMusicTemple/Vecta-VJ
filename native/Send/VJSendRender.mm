@@ -15,7 +15,7 @@ static const uint32_t kMaxChannels = 8;
     uint32_t _instance;
     float _sampleRate;
     AUAudioFrameCount _maxFrames;
-    AVAudioChannelCount _channels;
+    uint32_t _channels;
     float *_mono;
     float *_scratch[kMaxChannels];
 }
@@ -53,7 +53,7 @@ static const uint32_t kMaxChannels = 8;
     return 1;
 }
 
-- (BOOL)allocateWithMaxFrames:(AUAudioFrameCount)maxFrames channels:(AVAudioChannelCount)channels sampleRate:(double)sampleRate {
+- (BOOL)allocateWithMaxFrames:(AUAudioFrameCount)maxFrames channels:(uint32_t)channels sampleRate:(double)sampleRate {
     [self deallocate];
     _maxFrames = maxFrames;
     _channels = channels > kMaxChannels ? kMaxChannels : channels;
