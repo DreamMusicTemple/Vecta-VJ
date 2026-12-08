@@ -302,7 +302,7 @@ func CACurrentMediaTimeSafe() -> Double { ProcessInfo.processInfo.systemUptime }
 
 /// Shared container used by the app and the plug-in (media files, compositions, audio bridge).
 public enum AppGroup {
-    public static let identifier = "group.com.dreammusictemple.vekturvj"
+    public static let identifier = "group.com.dreammusictemple.vekturvj.shared"
     public static var container: URL? {
         if let u = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) { return u }
         // Fallback (e.g. App Group not yet configured): the process's own Application Support.

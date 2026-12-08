@@ -137,7 +137,7 @@ runner (`runs-on: xcode-27`). It stops unless the iOS SDK is 27 or later (`tools
 |---|---|
 | App | `com.dreammusictemple.vekturvj` |
 | AUv3 extension | `com.dreammusictemple.vekturvj.auv3` |
-| App Group | `group.com.dreammusictemple.vekturvj` |
+| App Group | `group.com.dreammusictemple.vekturvj.shared` |
 | Version / build | 1.0.0 / the workflow's run number |
 
 1. Add the repository secrets listed at the top of `testflight.yml` (the same Admin App Store Connect API key as the
@@ -159,7 +159,7 @@ open native/VectaVJ.xcodeproj
 Then in Xcode:
 
 1. Set your Team on the VectaVJ, VectaVJAU and VectaVJKit targets.
-2. Create the App Group `group.com.dreammusictemple.vekturvj` in your developer account (or change the identifier in `AudioCore.swift` and both `.entitlements` files).
+2. Create the App Group `group.com.dreammusictemple.vekturvj.shared` in your developer account (or change the identifier in `AudioCore.swift` and both `.entitlements` files).
 3. Run the **VectaVJ** scheme on an iPad. The first build runs `VectaCore/build-ios.sh` (the VectaCore target) to make the Rust xcframework.
 4. Open an AUv3 host to find *Dream Music Temple: Vektur VJ* under effects.
 

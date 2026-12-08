@@ -113,7 +113,7 @@ def new_certificate(tmp, run):
 
 def setup():
     bid, tmp, run = E["BUNDLE_ID"], E.get("RUNNER_TEMP", "/tmp"), E.get("GITHUB_RUN_ID", str(int(time.time())))
-    group = "group." + bid
+    group = E.get("APP_GROUP_ID") or "group." + bid + ".shared"
     state = {"keychain": None}
     try:
         app = bundle_id(bid, NAME); au = bundle_id(bid + AU_SUFFIX, NAME + " AUv3")

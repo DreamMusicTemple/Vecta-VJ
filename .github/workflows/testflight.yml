@@ -9,7 +9,7 @@
 # Identifiers (unique to Vektur VJ; permanent after the first upload):
 #   app     com.dreammusictemple.vekturvj
 #   AUv3    com.dreammusictemple.vekturvj.auv3
-#   group   group.com.dreammusictemple.vekturvj
+#   group   group.com.dreammusictemple.vekturvj.shared
 #
 # Repository secrets (Settings → Secrets and variables → Actions). The same
 # Admin App Store Connect API key as your other apps can be reused: paste the
