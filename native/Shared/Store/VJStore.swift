@@ -66,9 +66,14 @@ public struct Prefs: Codable, Equatable, Sendable {
     public var midiInput = true
     /// Lets MIDI Learn be switched on (off: the learn button is hidden, so a stray tap can't remap a control mid-show).
     public var midiLearnEnabled = true
+    /// Interface zoom (rail drop-up): 1, 0.75 or 0.5. Below 1 the whole interface is laid out on a larger canvas and
+    /// drawn smaller, so 0.5 shows twice the width and height of controls.
+    public var uiZoom: Double = 1
+    /// Shows the welcome screen (and its guided tour) when the app opens.
+    public var tourAtLaunch = true
 
     public init() {}
-    enum CodingKeys: String, CodingKey { case theme, scale, outputRes, midiMap, sensitivity, gain, audioInput, hearDemo, oscEnabled, oscPort, sampleRate, latency, batterySaver, noSleep, backgroundAudio, midiInput, midiLearnEnabled }
+    enum CodingKeys: String, CodingKey { case theme, scale, outputRes, midiMap, sensitivity, gain, audioInput, hearDemo, oscEnabled, oscPort, sampleRate, latency, batterySaver, noSleep, backgroundAudio, midiInput, midiLearnEnabled, uiZoom, tourAtLaunch }
     /// Every key is optional, so preferences saved by an older version still load (new settings take their defaults).
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self), z = Prefs()
@@ -90,6 +95,9 @@ public struct Prefs: Codable, Equatable, Sendable {
         backgroundAudio = (try? c.decodeIfPresent(Bool.self, forKey: .backgroundAudio)) ?? z.backgroundAudio
         midiInput = (try? c.decodeIfPresent(Bool.self, forKey: .midiInput)) ?? z.midiInput
         midiLearnEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .midiLearnEnabled)) ?? z.midiLearnEnabled
+        let zoom = (try? c.decodeIfPresent(Double.self, forKey: .uiZoom)) ?? z.uiZoom
+        uiZoom = [1, 0.75, 0.5].contains(zoom) ? zoom : 1
+        tourAtLaunch = (try? c.decodeIfPresent(Bool.self, forKey: .tourAtLaunch)) ?? z.tourAtLaunch
     }
 }
 
@@ -112,6 +120,16 @@ public final class VJStore: ObservableObject {
     @Published public var tab: InspectorTab = .clip
     @Published public var library: LibrarySection?
     @Published public var showSettings = false
+    /// Dice window (rail): what to randomise, and the set as it was before the last roll (one level of undo).
+    @Published public var showDice = false
+    /// About sheet (DMT CYMATICS logo in the top bar).
+    @Published public var showAbout = false
+    @Published public var diceUndo: Composition?
+    /// Welcome screen and guided tour (WelcomeTour.swift). `tourStep` nil = no tour running.
+    @Published public var showWelcome = false
+    @Published public var tourStep: Int?
+    /// The set that was open when the tour started; offered back when the tour ends.
+    public var tourSavedSet: Composition?
     @Published public var prefs: Prefs { didSet { if prefs != oldValue { savePrefs(); prefsChanged(oldValue) } } }
     @Published public var pads = Pads()
     @Published public var thumbs: [String: CGImage] = [:]
@@ -153,7 +171,12 @@ public final class VJStore: ObservableObject {
     /// Beat (tempo-clock phase) at which the current scene started, when free-running.
     var seqStartBeat: Double = 0
     /// Last beat position seen by the sequencer (for the status readout).
-    @Published public internal(set) var seqBeat: Double = 0
+    /// Beat within the playing scene. Set every frame while the scene sequencer runs, so it is NOT published (that
+    /// would re-evaluate the whole interface 60 times a second); `seqBar` publishes only when the bar shown changes.
+    public internal(set) var seqBeat: Double = 0 {
+        didSet { let b = Int(max(0, seqBeat) / 4); if b != seqBar { seqBar = b } }
+    }
+    @Published public internal(set) var seqBar = 0
     /// Scene editor sheet (scene index).
     @Published public var sceneSheet: Int?
 
@@ -708,6 +731,15 @@ public final class VJStore: ObservableObject {
     // MARK: - files
 
     static var autosaveURL: URL? { AppGroup.compositions?.appendingPathComponent("current-app.vectavj.json") }
+
+    /// The set encoded now, cancelling a pending debounced save (the plug-in calls this when the host saves its
+    /// project, so an edit made just before saving is never lost).
+    public func flushState() -> Data {
+        saveWork?.cancel(); saveWork = nil
+        let data = comp.encoded()
+        onStateChange?(data)
+        return data
+    }
 
     private func scheduleSave() {
         saveWork?.cancel()

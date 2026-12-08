@@ -30,6 +30,7 @@
 		123FDEB1F79636E4B823A9BA = {isa = PBXBuildFile; fileRef = 4A68A54D152BF968F0128D19;};
 		12590C53ED50CBA56FE94CB3 = {isa = PBXBuildFile; fileRef = 69A2FDA85A276BF5BAE99885;};
 		12C1C213E00CFA01F18BA238 = {isa = PBXBuildFile; fileRef = 24397CACABECBBDE7BB68E8B;};
+		14507F0C36995EC5D679F1B7 = {isa = PBXBuildFile; fileRef = E71FA53DA8457180791B3C71;};
 		1655AC00FE941AA0D0B2B055 = {isa = PBXBuildFile; fileRef = 95BF5E7408FDCE88BE6B9752;};
 		17DE7D991E07F7848A42D5F2 = {isa = PBXBuildFile; fileRef = C8E196E6F06F697305CD3CDE;};
 		195D3DA4566D5B60103D1F6E = {isa = PBXBuildFile; fileRef = 6036ABF7ED6052B1A3886EC4;};
@@ -49,6 +50,7 @@
 		39D60E340DAF79914AF18012 = {isa = PBXBuildFile; fileRef = 3E7B277FA8C215D60CE36149;};
 		3B5291ACDDD5345AF7F4AE8D = {isa = PBXBuildFile; fileRef = 6E96DE01A00200471CBF3966;};
 		3DD9DA6B77F0A71FD58E862E = {isa = PBXBuildFile; fileRef = ACDFB91371B6A2F0DE549F63;};
+		3E4E3D726522EADF3CCBFB3E = {isa = PBXBuildFile; fileRef = 42A847F19612825CAD0AD641;};
 		3F0D0D2B05ACB72082FA1139 = {isa = PBXBuildFile; fileRef = F2498D32B938A3BE70193BA2;};
 		4070A51395E47053BF67F55E = {isa = PBXBuildFile; fileRef = 535E931C00B1F20AFDEC0FAD;};
 		4092B1BB3102CDDE2A88536B = {isa = PBXBuildFile; fileRef = 75D7699C8EBE4096DE7BCF35;};
@@ -88,6 +90,7 @@
 		782558FA7CB210148757FBE6 = {isa = PBXBuildFile; fileRef = F73DD01E12A03DE87B7E6906;};
 		7866EE6D32036E2F802D7380 = {isa = PBXBuildFile; fileRef = 9CC6C5B5A3E15AF81864F442;};
 		7DAE05BF4A86B31D3B6C9CBC = {isa = PBXBuildFile; fileRef = D0049AC4BF1E1A281CCCBD54;};
+		7EB2FC30DF035BD8B6BA34C5 = {isa = PBXBuildFile; fileRef = 541F1F22EB50CDBFEE7E3AB9;};
 		7FDDCC674E0AEEAA7CA5B2FC = {isa = PBXBuildFile; fileRef = 2041F8D91CAE36A06A14A70B;};
 		82B13C5F709DD383410AE79F = {isa = PBXBuildFile; fileRef = FB06C9797F8AAE05B66EC85F;};
 		8487CB1A302B3CF2CCFF02B2 = {isa = PBXBuildFile; fileRef = EA47637D9959E018D0381875;};
@@ -127,6 +130,7 @@
 		BA81563036ACC721C81F935B = {isa = PBXBuildFile; fileRef = C2F6EC52FF2EF817A41C20EF;};
 		BBB31320F3455D3B6AC706B1 = {isa = PBXBuildFile; fileRef = 1CE769EEADDD1D5547E288F9;};
 		BCE94F9C374E77098FCAFEEB = {isa = PBXBuildFile; fileRef = EC146F7DD2DA52BB36ADABD1;};
+		BE5AA6291FA6CD4DCD5E2E04 = {isa = PBXBuildFile; fileRef = 686C89C11C55FA0F1289B5E4;};
 		BFB12784CB18B1C2E18F6FA0 = {isa = PBXBuildFile; fileRef = E54C67733E5D857CD24CCF2B;};
 		BFBDDEE6256A16F7C2B28AC2 = {isa = PBXBuildFile; fileRef = D60893F92C715353C4B405F8;};
 		C1BD69D3A2A969EB49BADE13 = {isa = PBXBuildFile; fileRef = 6A89E6988CE81B23D975B7FB;};
@@ -141,6 +145,7 @@
 		CF1EE745781037488851ABFE = {isa = PBXBuildFile; fileRef = 0AA56C306DFCD97EA4F5B064;};
 		D0ECAC5616C55807FD92E90A = {isa = PBXBuildFile; fileRef = C2EB3208268B5977FA30C00E;};
 		D0FEC774A2EB78E31ED2CFA0 = {isa = PBXBuildFile; fileRef = D7211ABFEC245F9004037E34;};
+		D1E71ED469E1A43F1C80580C = {isa = PBXBuildFile; fileRef = 651370E7733C47358FF8B54C;};
 		D91ED140750A50CFDCE88D7D = {isa = PBXBuildFile; fileRef = 7B7E12AB48A26201209FB209;};
 		DA245D89B225B4072D7A0E80 = {isa = PBXBuildFile; fileRef = ECDB52C3A8492F523B51111F;};
 		DBB28C48FEEDCFE05BD8A8D5 = {isa = PBXBuildFile; fileRef = 0E75325B13E0735140BA8619;};
@@ -160,6 +165,7 @@
 		F40E374B7110BAB83BA6B4A6 = {isa = PBXBuildFile; fileRef = E2E4CEA3BB223D96FACCD47E;};
 		F485FAD6D24078138C521AED = {isa = PBXBuildFile; fileRef = 4E53E601496B7399C3CBCFA1;};
 		F77D5EF20DABA8B69EFC57DA = {isa = PBXBuildFile; fileRef = 4BB85E9093E0FA190D83A304;};
+		FE40C0D0E62BED2F6200438A = {isa = PBXBuildFile; fileRef = A0F26D4D0B44C5EE5A6BD06C;};
 		FF53974B36EE8D8C7AC7D8F7 = {isa = PBXBuildFile; fileRef = 679C590AFADBDFDA82B0ABFB;};
 /* End PBXBuildFile section */
 
@@ -235,6 +241,7 @@
 		3FB723E4DB71DD30BF5E0A66 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Fonts.swift"; sourceTree = "<group>";};
 		4092208B37CB32C1537D6723 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-exo2.ttf"; sourceTree = "<group>";};
 		40ACA1DD3DA90A95842E9FA3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPresets.swift; sourceTree = "<group>";};
+		42A847F19612825CAD0AD641 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeTour.swift; sourceTree = "<group>";};
 		439326A1A8A79CBE022C56C3 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		439A82B296AB744670722EF4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumPanel.swift; sourceTree = "<group>";};
 		461EEB1BBC7112EADAE52FB2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>";};
@@ -248,6 +255,7 @@
 		4E9E8DEBFB945B41C5F1F16B = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-monoton.ttf"; sourceTree = "<group>";};
 		531262F8153B69BEE410F9D8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedFonts.swift; sourceTree = "<group>";};
 		535E931C00B1F20AFDEC0FAD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumSamples.swift; sourceTree = "<group>";};
+		541F1F22EB50CDBFEE7E3AB9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DicePanel.swift; sourceTree = "<group>";};
 		575BBEF87744AC2B64B52034 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Modifiers.swift; sourceTree = "<group>";};
 		584610EBB01BDF84214CAD02 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>";};
 		585146B30F76ABBFCFC53131 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT;};
@@ -257,8 +265,10 @@
 		5CFA6D42F47A410B30AD8455 = {isa = PBXFileReference; lastKnownFileType = text; path = "Orbitron-OFL.txt"; sourceTree = "<group>";};
 		6036ABF7ED6052B1A3886EC4 = {isa = PBXFileReference; lastKnownFileType = text; path = "Unbounded-OFL.txt"; sourceTree = "<group>";};
 		6054562311ADD129CE8A1EC1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGParser.swift; sourceTree = "<group>";};
+		651370E7733C47358FF8B54C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>";};
 		663D316BC8A5247E4C8AF9A6 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-chakra.ttf"; sourceTree = "<group>";};
 		679C590AFADBDFDA82B0ABFB = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-bebas.ttf"; sourceTree = "<group>";};
+		686C89C11C55FA0F1289B5E4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicy.swift; sourceTree = "<group>";};
 		694043755032CBE7C58ACE46 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-unbounded.ttf"; sourceTree = "<group>";};
 		69A2FDA85A276BF5BAE99885 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Presets.swift"; sourceTree = "<group>";};
 		69B30B89A2F161A6CE1AB263 = {isa = PBXFileReference; lastKnownFileType = text; path = "Exo2-OFL.txt"; sourceTree = "<group>";};
@@ -290,6 +300,7 @@
 		98D0EDBFAFA85F70C83AC3D9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = vecta_dsp.h; sourceTree = "<group>";};
 		9B87C52D20A86DFA8F602A75 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Perform.swift"; sourceTree = "<group>";};
 		9CC6C5B5A3E15AF81864F442 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Banks.swift; sourceTree = "<group>";};
+		A0F26D4D0B44C5EE5A6BD06C = {isa = PBXFileReference; lastKnownFileType = image.png; path = DMTLogo.png; sourceTree = "<group>";};
 		A1FE91BDBA04B8B3666E26BC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.generated.swift; sourceTree = "<group>";};
 		A2D21BC397E340CB39C4EC6F = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT;};
 		A3336B32F49C22362899E612 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = spectra_params.h; sourceTree = "<group>";};
@@ -329,6 +340,7 @@
 		E2E4CEA3BB223D96FACCD47E = {isa = PBXFileReference; lastKnownFileType = text; path = "RussoOne-OFL.txt"; sourceTree = "<group>";};
 		E54C67733E5D857CD24CCF2B = {isa = PBXFileReference; lastKnownFileType = text; path = "ChakraPetch-OFL.txt"; sourceTree = "<group>";};
 		E55FAF754FB9DB2B09F88B47 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-ios.sh"; sourceTree = "<group>";};
+		E71FA53DA8457180791B3C71 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Dice.swift"; sourceTree = "<group>";};
 		E7C380F09A761B6BA428D437 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveViews.swift; sourceTree = "<group>";};
 		E8679F4417D5C286FBDAAAE7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = drums_params.h; sourceTree = "<group>";};
 		EA47637D9959E018D0381875 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-audiowide.ttf"; sourceTree = "<group>";};
@@ -564,9 +576,11 @@
 		C6E9172DC58EAD8C09EC2B05 = {
 			children = (
 				B8150A39A8A2BC385D68C853,
+				651370E7733C47358FF8B54C,
 				4A68A54D152BF968F0128D19,
 				AC173ED454DEF0758D89075B,
 				461EEB1BBC7112EADAE52FB2,
+				541F1F22EB50CDBFEE7E3AB9,
 				439A82B296AB744670722EF4,
 				BA6617125869B0BE52D56F3C,
 				49192AEE51CE874CED11DF2E,
@@ -575,6 +589,7 @@
 				E0FB033F4C7E6E39E1F02A8A,
 				B2A684AF9AFED3F6EA92DE68,
 				2041F8D91CAE36A06A14A70B,
+				686C89C11C55FA0F1289B5E4,
 				07AAE75EC22BD3A51783F830,
 				13128F25CA7DE80B70D6E6DD,
 				DF3513EA9C91166D075F20CF,
@@ -582,6 +597,7 @@
 				77BDB3D18AEC5E13125B9215,
 				D0049AC4BF1E1A281CCCBD54,
 				92621AC7D1D4B695B2741E65,
+				42A847F19612825CAD0AD641,
 			);
 			isa = PBXGroup;
 			path = UI;
@@ -618,6 +634,7 @@
 		E69AD45C036AAEF9C294A7E2 = {
 			children = (
 				6F448C357EF867987A6088A3,
+				A0F26D4D0B44C5EE5A6BD06C,
 				B5997D190B2FD83B151D630D,
 				34BD9760F9F1E094AA20E13A,
 			);
@@ -628,6 +645,7 @@
 		FC70A5B82B49F0D4F4807743 = {
 			children = (
 				9CC6C5B5A3E15AF81864F442,
+				E71FA53DA8457180791B3C71,
 				D3E84685DB6D6E5A2D4D9235,
 				6A3D57B835B1BD156A7C1598,
 				3FB723E4DB71DD30BF5E0A66,
@@ -777,6 +795,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				509E836FC04D6C69E64CB7EF,
+				FE40C0D0E62BED2F6200438A,
 				8487CB1A302B3CF2CCFF02B2,
 				FF53974B36EE8D8C7AC7D8F7,
 				4E69E54D257B3A3485B3CDBD,
@@ -899,6 +918,7 @@
 				31CD34998858856C0558E510,
 				D0ECAC5616C55807FD92E90A,
 				7866EE6D32036E2F802D7380,
+				14507F0C36995EC5D679F1B7,
 				5359E8203332E4C85235E79F,
 				86A619DD03BFDC6D0A199B0F,
 				9B6BBCE8EB710678D17EF05C,
@@ -912,9 +932,11 @@
 				BCE94F9C374E77098FCAFEEB,
 				59A9693676DC2168D320A026,
 				6F3EEBF1DEA084059A28470E,
+				D1E71ED469E1A43F1C80580C,
 				123FDEB1F79636E4B823A9BA,
 				E2FA16AAFA619A9C85A12425,
 				CDD596BF202D74E57532F781,
+				7EB2FC30DF035BD8B6BA34C5,
 				AD9BD6E125343AB2F437F6BA,
 				765655FE5BB110CAC5FA94E6,
 				B0CBC2EA8EC4151B5D887F16,
@@ -923,6 +945,7 @@
 				43B347577A99FC6F5950E361,
 				62CC261C5FF34053A85A7928,
 				7FDDCC674E0AEEAA7CA5B2FC,
+				BE5AA6291FA6CD4DCD5E2E04,
 				96760F83CD0FCB37C03844D4,
 				B70E8958D3D439DFFD1844D1,
 				2EAAAA1048523FC9F1321F25,
@@ -930,6 +953,7 @@
 				31535A82B2F568316D1A9155,
 				7DAE05BF4A86B31D3B6C9CBC,
 				4F773E1A70316B1F56FFAF19,
+				3E4E3D726522EADF3CCBFB3E,
 			);
 			isa = PBXSourcesBuildPhase;
 			runOnlyForDeploymentPostprocessing = 0;
@@ -973,8 +997,8 @@
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
-				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				PRODUCT_NAME = VectaVJ;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
 			isa = XCBuildConfiguration;
@@ -1010,8 +1034,8 @@
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
-				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				PRODUCT_NAME = VectaVJ;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
 			isa = XCBuildConfiguration;
@@ -1025,8 +1049,8 @@
 				INFOPLIST_FILE = AUv3/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
-				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				PRODUCT_NAME = VectaVJAU;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 				SWIFT_OBJC_BRIDGING_HEADER = "AUv3/VectaVJAU-Bridging-Header.h";
@@ -1153,8 +1177,8 @@
 				INFOPLIST_FILE = AUv3/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
-				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				PRODUCT_NAME = VectaVJAU;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 				SWIFT_OBJC_BRIDGING_HEADER = "AUv3/VectaVJAU-Bridging-Header.h";

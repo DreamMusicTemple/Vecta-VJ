@@ -149,25 +149,45 @@ struct SettingsView: View {
                     Text("1–8 trigger scenes · Space tap tempo · arrows move selection · Return play selected · F freeze · hold B blackout · hold S strobe · Delete clear slot")
                         .font(.system(size: 12)).foregroundStyle(theme.muted)
 
+                    SectionLabel(text: "Welcome & guided tour")
+                    Toggle(isOn: $store.prefs.tourAtLaunch) {
+                        Text("Show the welcome screen and tour at start-up").font(.system(size: 14)).foregroundStyle(theme.text)
+                    }
+                    .tint(theme.accent)
+                    Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { store.showWelcome = true } } label: {
+                        Label("Open the welcome screen now", systemImage: "sparkles")
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 12)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(theme.panel2))
+                    }
+                    .buttonStyle(.plain)
+
                     SectionLabel(text: "About")
-                    Text("Vektur VJ \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
-                    Text("Vektur VJ is created by DMT Cymatics — Dream Music Temple.")
-                        .font(.system(size: 13)).foregroundStyle(theme.muted)
+                    NavigationLink { AboutView() } label: {
+                        HStack(spacing: 12) {
+                            if let img = DMTBrand.logo { Image(uiImage: img).resizable().scaledToFit().frame(width: 40, height: 40) }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("About Vektur VJ").font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
+                                Text("Contact, website and privacy policy").font(.system(size: 12)).foregroundStyle(theme.muted)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(theme.muted)
+                        }
+                        .padding(.horizontal, 12).frame(minHeight: 56)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.panel2))
+                    }
+                    .buttonStyle(.plain)
                     HStack(spacing: 4) {
                         Text("Bug reports or questions:").font(.system(size: 13)).foregroundStyle(theme.muted)
-                        Link("DMTcymatics@humanoid.net", destination: URL(string: "mailto:DMTcymatics@humanoid.net?subject=Vektur%20VJ")!)
+                        Link(DMTContact.email, destination: DMTContact.enquiriesURL)
                             .font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.accent)
                             .accessibilityHint("Writes an email to Vektur VJ support")
                     }
                     HStack(spacing: 4) {
-                        Text("Website:").font(.system(size: 13)).foregroundStyle(theme.muted)
-                        Link("DreamMusicTemple.com", destination: URL(string: "https://dreammusictemple.com")!)
+                        Text("Privacy policy:").font(.system(size: 13)).foregroundStyle(theme.muted)
+                        Link("dreammusictemple.github.io/privacy", destination: DMTContact.privacyPolicyURL)
                             .font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.accent)
                     }
-                    Text("© 2026 DMT Cymatics / Dream Music Temple. All rights reserved.")
-                        .font(.system(size: 12)).foregroundStyle(theme.muted)
-                        .textSelection(.enabled)
                 }
                 .padding(20)
             }

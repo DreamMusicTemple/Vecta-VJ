@@ -58,13 +58,7 @@ struct Inspector: View {
                 if clip.kind == .svg { SVGClipCard(l: store.sel.l, c: store.sel.c, clip: clip) }
                 if clip.kind == .patch { PatchCard(l: store.sel.l, c: store.sel.c) }
                 if clip.kind == .gen, let g = clip.gen, g.hasPrefix("isf:") { CodeBlockCard(id: String(g.dropFirst(4))) }
-                Card(title: "Scratch", width: m.s(190)) {
-                    JogWheel().frame(maxWidth: .infinity)
-                    HStack {
-                        SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
-                        SmallButton(title: "Restart") { store.restartSelected() }
-                    }
-                }
+                ScratchCard()
                 FXCards(owner: .clip(store.sel.l, store.sel.c))
             } else {
                 Text("Empty slot. Choose a source from the Sources library to load it here.")
@@ -404,5 +398,36 @@ struct TextStyleCard: View {
         guard var cl = store.clip(l, c) else { return }
         f(&cl)
         store.comp.layers[l].clips[c] = cl
+    }
+}
+
+
+/// Scratch: the jog wheel folds away behind an arrow (folded by default), leaving Reverse and Restart.
+struct ScratchCard: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    @AppStorage("vj.scratchOpen") private var open = false
+    var body: some View {
+        Card(title: "Scratch", width: m.s(open ? 190 : 118), trailing: AnyView(
+            Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
+                Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: m.s(12), weight: .bold))
+                    .frame(width: m.s(32), height: m.s(32)).foregroundStyle(theme.text)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(theme.line))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(open ? "Collapse the scratch wheel" : "Expand the scratch wheel")
+        )) {
+            if open { JogWheel().frame(maxWidth: .infinity) }
+            if open {
+                HStack {
+                    SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
+                    SmallButton(title: "Restart") { store.restartSelected() }
+                }
+            } else {
+                SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
+                SmallButton(title: "Restart") { store.restartSelected() }
+            }
+        }
     }
 }

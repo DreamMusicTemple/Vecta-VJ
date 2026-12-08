@@ -16,7 +16,7 @@ Vektur VJ is a live visual instrument for iPad by **Dream Music Temple**, with f
 - Use 131 generators (cymatics, sacred geometry, 3D, tunnels, landscapes, space, nature, op-art, audio scopes and Maya & Aztec art) and 99 effects and processors, including 360° and fulldome (planetarium) tools.
 - Play the **Cybernetic & Alien** families: wireframe and chrome faces, the Alien Intelligence family, UFOs and spacecraft, alien worlds and 1980s vector geometry, with sci-fi effects to match.
 - Play **Vektur Spectra**, the built-in synth: everything you play drives the visuals.
-- Program **Vektur Pulse**, the six-track drum machine with rubber pads, an illuminated step sequencer and eight chainable patterns.
+- Program **Vektur Pulse**, the six-track drum machine with colour-coded pads, a paintable step grid and eight chainable patterns.
 - Play the **Maya & Aztec** family: a carved sun-stone calendar, rain-god and codex masks, a stepped pyramid and temple friezes, in 2D and 3D.
 - Load SVG vector files and animate their strokes along their paths, or use them as masks.
 - Map the output onto a stage with **Advanced Output**: polygon slices made straight from an SVG drawing of the stage.
@@ -38,6 +38,14 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 ## 2. What's new
 
 *The latest additions to the synth, the drum machine and Settings.*
+
+### Interface
+
+- **Welcome screen and guided tour**: a four-step tour builds a set with Starfield, Polygon Tunnel, Spirograph and a Text layer, showing how to change shapes, add LFO modulation and style text. Skip it at any point; **Don't show this at start-up** (or Settings → Welcome & guided tour) decides whether it appears when the app opens. Your own set is kept and offered back at the end.
+- **Dice** (bottom of the left rail): randomise Sources, Effects, Synth presets, Drum presets or Patch nodes on all layers or the layers you pick. Each die can be rolled again and again; **Undo last roll** goes back one roll.
+- **Zoom** (below the dice): 100 %, 75 % or 50 %. At 50 % the interface shows twice the width and height of controls. A small window (a plug-in window, Split View, Stage Manager) zooms out on its own so no control is cut off.
+- **About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.
+- The **scratch wheel** folds away behind its arrow; **+ Scene** sits above the Layers column; the drum machine has a new layout of its own.
 
 ### Vektur Spectra (synth)
 
@@ -1128,18 +1136,18 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 
 *A six-track drum synth and step sequencer, played from pads, MIDI or patterns.*
 
-**Vektur Pulse** is a drum machine built into Vektur VJ: six synthesised drum tracks, a 16-step sequencer with eight patterns, and rubber pads you can play and record. It runs in the same audio engine as Vektur Spectra and follows the set's tempo (or the host's, in the plug-in), so it is always in time with the scenes. Everything it plays drives the visuals like any other audio, and each track is a Visual link signal of its own. Open it with **Drums** in the left rail; it docks at the bottom like the synth.
+**Vektur Pulse** is a drum machine built into Vektur VJ: six synthesised drum tracks, a 16-step sequencer with eight patterns, and performance pads you can play and record. It runs in the same audio engine as Vektur Spectra and follows the set's tempo (or the host's, in the plug-in), so it is always in time with the scenes. Everything it plays drives the visuals like any other audio, and each track is a Visual link signal of its own. Open it with **Drums** in the left rail; it docks at the bottom like the synth.
 
 ### Playing it
 
 - Tap **ON** at the top of the panel (or **PLAY**, which switches it on). **PLAY** starts on the next beat; **STOP** stops. Pattern 1 of a new set holds a simple groove to start from.
-- **Pads**: six rubber pads, one per track. Higher on a pad plays harder. They play instantly, whether or not the pattern is running.
+- **Pads** (the **PADS** tab): six pads, one per lane, in the lane's colour. Higher on a pad plays harder. They play instantly, whether or not the pattern is running.
 - **MIDI**: notes on the drum channel (default 10; **MIDI CH** in Effects, or *any*) play the pads — 36 kick, 38 snare, 42 closed hat, 46 open hat, 39 clap, 45 tom. These notes play the drums instead of launching clips or playing the synth.
 - **Recording**: light **REC** and play the pads (or a MIDI controller) while the pattern runs. Each hit is written to the nearest step of its track with the velocity you played, and it isn't played twice when the playhead reaches it a moment later.
 
 ### Samples on tracks
 
-- Touch and hold a track's name in the sequencer, or its pad (right-click on a computer), then choose **Import sample (WAV or FLAC)…** — or tap **SAMPLE…** in SOUND.
+- Touch and hold a lane's name, or its pad (right-click on a computer), then choose **Import sample (WAV or FLAC)…** — or tap **SAMPLE…** in SOUND.
 - The track then plays the sample instead of its drum model, and the sample's name appears in place of Kick, Snare… on the track, the pad and the display.
 - Tune and Bend pitch it; Decay fades it (all the way up = play to the end); Tone is a low-pass filter; Level, Pan, Bits, Rate, the sends and the step values all apply.
 - Files up to 20 MB; the first 30 seconds are used, mixed to mono. Samples are saved inside the set (and inside exported kits), so they open on any device.
@@ -1147,19 +1155,20 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 
 ### Presets
 
-- Tap **PRESETS** in the top strip. A drum preset is a whole kit — every track's sound, the master, delay and reverb — with its eight patterns and chain.
+- Tap **PRESETS** at the top of the panel. A drum preset is a whole kit — every track's sound, the master, delay and reverb — with its eight patterns and chain.
 - **Factory** holds 16 kits with grooves: Temple House, Warehouse Techno, Breakbeat Halo, Dusty Boom Bap, Trap Ritual, Liquid D&B, Dub Chamber, Neon Electro, Afro Shuffle, Dembow Heat, Lo-Fi Tape, Iron Foundry, Minimal Click, Downtempo Haze, Two-Step Garage, Cymatic Ritual. Tap one to load it; most chain their main pattern with a variation (turn **CHAIN** off to loop pattern 1).
 - **Yours** has 16 slots, saved with the set. Tap an empty slot to save the current kit and patterns there; select one of yours to save over it, rename, delete or export it.
 - **Export** writes a .pulse.json file; **Import…** reads one into your empty slots. Loading a kit never changes the drum MIDI channel.
 
 ### Sequencer
 
-- Six rows, one per track: tap a step to switch it on (it lights amber; loud steps light orange) or off. The white light is the playhead.
-- **Per-step values**: hold a step (or turn **EDIT** on and tap it) to select it, then set its **Velocity**, **Pan**, **Pitch** (±12 semitones) and **Ratchet** (×1–×4: the step repeats that many times within its length, slightly softer each time) in the STEP section. Steps with a ratchet or pitch show it on the key.
-- **Per-step effects and chance**: the STEP section also has **Crush** (the step's own bit-crush, off to 2 bits, on top of the track's), **Delay** and **Reverb** (sends added to the track's sends, for that hit only) and **Chance** (the probability that the step plays each time round: 100% always; a step below 100% shows its chance on the key, and its ratchets are skipped with it). A small cyan dot on a key means the step has its own effects.
+- Six lanes, one per track, each in its own colour: tap a step to switch it on or off, or drag along the grid to paint steps on (or off, when the first step you touch was on). A step's dot grows with its velocity and fades with its chance; ticks under it show ratchets; a small white dot means it has a pitch or effects of its own. The outlined step is the playhead.
+- **Per-step values**: hold a step (or turn **EDIT** on and tap it) to select it, then set its **Velocity**, **Pan**, **Pitch** (±12 semitones) and **Ratchet** (×1–×4: the step repeats that many times within its length, slightly softer each time) in the **STEP** tab.
+- **Per-step effects and chance**: the STEP tab also has **Crush** (the step's own bit-crush, off to 2 bits, on top of the track's), **Delay** and **Reverb** (sends added to the track's sends, for that hit only) and **Chance** (the probability that the step plays each time round: 100% always; a step below 100% is drawn fainter, and its ratchets are skipped with it).
 - **Length**: each track can be 1 to 16 steps long (− / +). Steps past the end are dimmed. Tracks of different lengths drift against each other for polyrhythms.
 - **Division**: each track has its own timing — 1/4, 1/8, 1/16, 1/32, their triplets (1/4T, 1/8T, 1/16T, 1/32T) and dotted 1/8 and 1/16.
-- **Swing** (Master) delays every second step.
+- **Lane tools** (**…** at the end of a lane): **Euclidean fill** spreads 2–8 hits as evenly as possible over the lane, **Shift left / right** moves the whole lane by one step, **Clear lane** empties it.
+- **Swing** (FX & MIX tab) delays every second step.
 
 ### Patterns and chains
 
@@ -1170,24 +1179,24 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 
 ### Sound
 
-- Tap a track's name (or its pad) to edit it. Each track can be any of eight models: **Kick**, **Snare**, **Closed hat**, **Open hat**, **Clap**, **Tom**, **Rim** and **Bell**.
+- Tap a lane's name to edit its sound in the **SOUND** tab. Each track can be any of eight models: **Kick**, **Snare**, **Closed hat**, **Open hat**, **Clap**, **Tom**, **Rim** and **Bell**.
 - **Tune** (±24 semitones), **Decay**, **Tone** (pitch sweep or brightness, depending on the model), **Snap** (click and noise), **Level**, **Pan**.
 - **Bits** (16 = clean, down to 2) and **Rate** (sample-rate reduction from 48 kHz down to 500 Hz; all the way up is off at any audio engine sample rate, 96 kHz included) crush the track on its own.
 - **Delay** and **Reverb** send the track to the kit's delay and reverb, by its own amount.
-- **Bend** and **Bend rate** (the small pair at the end): Bend moves the track's pitch up or down by up to an octave — one bipolar dial per track, centred at no bend (double-tap to recentre). With Bend rate at 0 Hz the bend holds; turn it up and the pitch swings up and down by the Bend amount at that rate (up to 20 Hz), starting from no bend on every hit.
-- **M** mutes and **S** solos a track. **Hat choke**: the closed hat (track 3) cuts the open hat (track 4) off.
+- **Bend** and **Bend rate**: Bend moves the track's pitch up or down by up to an octave, centred at no bend (double-tap to recentre). With Bend rate at 0 Hz the bend holds; turn it up and the pitch swings up and down by the Bend amount at that rate (up to 20 Hz), starting from no bend on every hit.
+- **M** mutes and **S** solos a lane. **Hat choke**: the closed hat (track 3) cuts the open hat (track 4) off.
 
-### Effects and master
+### Effects and mix (FX & MIX tab)
 
-- **Delay**: time in note values at the tempo (triplet and dotted values included), **Feedback**, **D.Tone** (darker repeats) and **Ping-pong**.
+- **Delay**: time in note values at the tempo (triplet and dotted values included), **Feedback**, **Delay tone** (darker repeats) and **Ping-pong**.
 - **Reverb**: **Size** and **Damping**.
 - **Warmth** saturates the whole kit for weight and glue; **Level** sets its volume. A limiter keeps it from clipping.
 
 ### Visuals, saving and performance
 
 - Every drum track is a Visual link signal and a choice on every parameter's **~** button while the drums are on (**DR1–DR6**, plus **DRLV** for the kit's level): for example, the kick can pulse a shape's scale and the snare can flash the glow.
-- Every knob can be mapped with MIDI Learn or the app's macros. Patterns, chains and sounds are saved with the set.
-- The drums run in the synth's audio engine: no extra audio processing while they are off, almost none while they are stopped, and the panel only redraws when a light changes.
+- Every drum slider can be mapped with MIDI Learn or the app's macros. Patterns, chains and sounds are saved with the set.
+- The drums run in the synth's audio engine: no extra audio processing while they are off, almost none while they are stopped. While a pattern plays, only the playhead, pad lights and readout redraw, so the visuals keep their frame rate.
 
 ## 19. MIDI, OSC, macros and keyboard
 
@@ -1401,8 +1410,8 @@ The exported file explains its own layout in a header comment: a Transform eleme
 
 **Vektur VJ** — live visual instrument for iPad. Vektur VJ is created by **DMT Cymatics — Dream Music Temple**.
 
-- Bug reports or questions: **DMTcymatics@humanoid.net** — please include your iPad model, iPadOS version and what you were doing when the problem happened.
-- Website: **DreamMusicTemple.com**
+- Bug reports or questions: **dmtcymatics@humanoid.net** — please include your iPad model, iPadOS version and what you were doing when the problem happened.
+- Website: **dreammusictemple.github.io** · Privacy policy: **dreammusictemple.github.io/privacy**
 - © 2026 DMT Cymatics / Dream Music Temple. All rights reserved.
 
 Built with Swift, SwiftUI, Metal, Rust (audio analysis, tempo detection, pitch tracking, GLSL → Metal translation) and C++ (realtime audio). Fonts: Chakra Petch, Orbitron, Audiowide, Exo 2, Rajdhani, Michroma, Oxanium, Tektur, Zen Dots, Russo One, Monoton, Major Mono Display, Share Tech Mono and Red Hat Mono, used under the SIL Open Font License 1.1 (licences included in the app).

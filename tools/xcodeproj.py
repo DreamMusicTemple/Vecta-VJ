@@ -31,7 +31,7 @@ def q(v):
 
 FILETYPES = {
     'swift': 'sourcecode.swift', 'metal': 'sourcecode.metal', 'cpp': 'sourcecode.cpp.cpp', 'mm': 'sourcecode.cpp.objcpp',
-    'h': 'sourcecode.c.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml',
+    'h': 'sourcecode.c.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml', 'png': 'image.png',
     'plist': 'text.plist.xml', 'entitlements': 'text.plist.entitlements', 'xcassets': 'folder.assetcatalog',
     'modulemap': 'sourcecode.module-map', 'xcframework': 'wrapper.xcframework', 'sh': 'text.script.sh',
 }
@@ -218,14 +218,14 @@ KIT = dict(INCLUDES, **{
     'MTL_LANGUAGE_REVISION': 'Metal30', 'OTHER_LDFLAGS': '"-lc++"', 'CODE_SIGN_IDENTITY': '""',
 })
 AU = dict(INCLUDES, **{
-    'PRODUCT_NAME': 'VectaVJAU', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.auv3',
+    'PRODUCT_NAME': 'VectaVJAU', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.auv3', 'PROVISIONING_PROFILE_SPECIFIER': '"$(VJ_AU_PROFILE)"',
     'INFOPLIST_FILE': 'AUv3/Info.plist', 'CODE_SIGN_ENTITLEMENTS': 'AUv3/VectaVJAU.entitlements',
     'SWIFT_OBJC_BRIDGING_HEADER': '"AUv3/VectaVJAU-Bridging-Header.h"', 'APPLICATION_EXTENSION_API_ONLY': 'YES',
     'SKIP_INSTALL': 'YES',
     'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks")',
 })
 APP = dict(INCLUDES, **{
-    'PRODUCT_NAME': 'VectaVJ', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj',
+    'PRODUCT_NAME': 'VectaVJ', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj', 'PROVISIONING_PROFILE_SPECIFIER': '"$(VJ_APP_PROFILE)"',
     'INFOPLIST_FILE': 'App/Info.plist', 'CODE_SIGN_ENTITLEMENTS': 'App/VectaVJ.entitlements',
     'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon',
     'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks")',

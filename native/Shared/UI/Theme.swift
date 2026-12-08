@@ -58,6 +58,16 @@ public struct VJMetrics: Equatable, Sendable {
     public var control: CGFloat { s(44) } // minimum touch target
     public var font: CGFloat { s(13) }
 
+    /// Zoom applied to the whole interface: the user's choice (100 / 75 / 50 %), lowered further when the window is
+    /// too small for the layout (a plug-in window, Split View, Stage Manager), so every control stays on screen.
+    public static func zoom(user: Double, for size: CGSize) -> CGFloat {
+        guard size.width > 1, size.height > 1 else { return 1 }
+        let portrait = size.height > size.width
+        let minW: CGFloat = portrait ? 620 : 960, minH: CGFloat = portrait ? 860 : 660
+        let fit = min(1, size.width / minW, size.height / minH)
+        return max(0.4, min(CGFloat(user > 0 ? user : 1), fit))
+    }
+
     /// Interface size used when the user picks "Automatic".
     public static func autoScale(for size: CGSize) -> CGFloat {
         let shortSide = min(size.width, size.height), longSide = max(size.width, size.height)
@@ -69,8 +79,11 @@ public struct VJMetrics: Equatable, Sendable {
 
 private struct ThemeKey: EnvironmentKey { static let defaultValue = VJTheme.all[0] }
 private struct MetricsKey: EnvironmentKey { static let defaultValue = VJMetrics() }
+private struct ZoomKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 
 public extension EnvironmentValues {
     var vjTheme: VJTheme { get { self[ThemeKey.self] } set { self[ThemeKey.self] = newValue } }
     var vjMetrics: VJMetrics { get { self[MetricsKey.self] } set { self[MetricsKey.self] = newValue } }
+    /// Zoom the interface is drawn at (see VJMetrics.zoom); Metal monitors match their pixel size to it.
+    var vjZoom: CGFloat { get { self[ZoomKey.self] } set { self[ZoomKey.self] = newValue } }
 }

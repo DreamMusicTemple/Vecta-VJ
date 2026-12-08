@@ -13,31 +13,34 @@ struct ClipGrid: View {
             GeometryReader { g in
                 let gap: CGFloat = 2
                 let n = store.sceneCount
-                let plusW = m.s(56)
                 // fit up to 8 scenes in view; more scroll horizontally
                 let visible = CGFloat(min(n, 8))
-                let cellW = max(m.cellW, (g.size.width - m.stripW - plusW - gap * (visible + 3)) / visible)
+                let cellW = max(m.cellW, (g.size.width - m.stripW - gap * (visible + 2)) / visible)
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: gap) {
-                        HStack(spacing: gap) {
+                        HStack(alignment: .bottom, spacing: gap) {
                             ForEach(0..<n, id: \.self) { c in SceneHeader(column: c).frame(width: cellW) }
-                            Button { store.addScene() } label: {
-                                Text("+ Scene").font(.system(size: m.s(11), weight: .bold)).lineLimit(2).multilineTextAlignment(.center)
-                                    .frame(width: plusW, height: m.s(40))
-                                    .foregroundStyle(n >= Composition.maxScenes ? theme.muted : theme.text)
-                                    .background(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                            // + Scene sits above the Layers column; "Layers" keeps its place underneath it
+                            VStack(alignment: .leading, spacing: m.s(2)) {
+                                Button { store.addScene() } label: {
+                                    Text("+ Scene").font(.system(size: m.s(10), weight: .bold)).lineLimit(1)
+                                        .padding(.horizontal, m.s(8)).frame(height: m.s(20))
+                                        .foregroundStyle(n >= Composition.maxScenes ? theme.muted : theme.text)
+                                        .background(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(n >= Composition.maxScenes)
+                                .accessibilityLabel("Add scene (\(n) of \(Composition.maxScenes))")
+                                Text("Layers").font(.system(size: m.s(12))).foregroundStyle(theme.muted)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(n >= Composition.maxScenes)
-                            .accessibilityLabel("Add scene (\(n) of \(Composition.maxScenes))")
-                            Text("Layers").font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.stripW)
+                            .padding(.leading, m.s(4))
+                            .frame(width: m.stripW, alignment: .leading)
                         }
                         ForEach(Array(store.comp.layers.indices.reversed()), id: \.self) { l in
                             HStack(spacing: gap) {
                                 ForEach(0..<n, id: \.self) { c in
                                     ClipCell(l: l, c: c).frame(width: cellW, height: m.cellH)
                                 }
-                                Color.clear.frame(width: plusW, height: 1)
                                 LayerStrip(l: l).frame(width: m.stripW, height: m.cellH)
                             }
                         }
@@ -45,15 +48,15 @@ struct ClipGrid: View {
                     .padding(gap)
                 }
             }
-            HStack(spacing: m.s(8)) {
-                SmallButton(title: "+ Layer") { store.addLayer() }
-                SmallButton(title: "− Layer") { store.deleteSelectedLayer() }
+            HStack(spacing: m.s(6)) {
+                MiniButton(title: "+ Layer") { store.addLayer() }
+                MiniButton(title: "− Layer") { store.deleteSelectedLayer() }
                 Spacer()
                 if !m.narrow {
                     Text("Tap: play · Hold: menu · Hold + drag: move / swap · Hold scene: length & loop").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
                 }
             }
-            .padding(.horizontal, m.s(8)).padding(.vertical, m.s(6))
+            .padding(.horizontal, m.s(8)).padding(.vertical, m.s(3))
             .overlay(Rectangle().fill(theme.line).frame(height: 1), alignment: .top)
         }
         .background(theme.panel2)
@@ -407,7 +410,7 @@ struct MonitorColumn: View {
             if !portrait { label("Crossfader") }
             HStack(spacing: 6) {
                 Text("A").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
-                VJSlider(value: $store.comp.xf, range: 0...1, def: 0.5, path: "xf", height: m.s(50), label: "Crossfader")
+                VJSlider(value: $store.comp.xf, range: 0...1, def: 0.5, path: "xf", height: m.s(25), label: "Crossfader")
                 Text("B").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
             }
             if !portrait { label("Master") }

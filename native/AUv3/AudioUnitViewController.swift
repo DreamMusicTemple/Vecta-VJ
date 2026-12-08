@@ -44,6 +44,10 @@ public final class AudioUnitViewController: AUViewController, AUAudioUnitFactory
             if let d = au.consumePendingState() { s.restoreState(d) }
             au.onStateRestored = { [weak s] d in s?.restoreState(d) }
             s.onStateChange = { [weak au] d in au?.setLatestState(d) }
+            au.currentState = { [weak s] in
+                guard let s else { return nil }
+                return MainActor.assumeIsolated { s.flushState() }
+            }
             au.setLatestState(s.comp.encoded())
             s.engine.hostParamSink = { [weak au] addr, v in
                 au?.parameterTree?.parameter(withAddress: AUParameterAddress(addr))?.setValue(v, originator: nil)

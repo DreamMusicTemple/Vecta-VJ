@@ -91,6 +91,37 @@ extension VJStore {
     public func setDrumBars(_ bars: Int) { editPattern(comp.drums.sel) { $0.bars = bars } }
     public func clearDrumPattern() { editPattern(comp.drums.sel) { $0 = DrumPattern() } }
     public func pasteDrumPattern(_ pt: DrumPattern) { editPattern(comp.drums.sel) { $0 = pt } }
+    // ---- lane tools (Vektur VJ's own drum panel)
+    /// Spreads `hits` steps as evenly as possible over the lane's length (a Euclidean rhythm), rotated by `rotate`.
+    /// Steps that were already on keep their velocity and settings.
+    public func euclidDrumLane(_ t: Int, hits: Int, rotate: Int = 0) {
+        editPattern(comp.drums.sel) { pt in
+            let len = pt.tr[t].len, k = min(max(0, hits), len)
+            var on = [Bool](repeating: false, count: len)
+            if k > 0 { for i in 0..<len { on[i] = (i * k) % len < k } }   // Bresenham spacing: hits fall on the beat
+            for i in 0..<len {
+                let src = ((i - rotate) % len + len) % len
+                if on[src] { if pt.tr[t].s[i] == nil { pt.tr[t].s[i] = DrumStep() } } else { pt.tr[t].s[i] = nil }
+            }
+        }
+    }
+    /// Moves every step of a lane one place left (-1) or right (+1), wrapping within the lane's length.
+    public func shiftDrumLane(_ t: Int, by d: Int) {
+        editPattern(comp.drums.sel) { pt in
+            let len = pt.tr[t].len
+            guard len > 1 else { return }
+            let old = Array(pt.tr[t].s[0..<len])
+            for i in 0..<len { pt.tr[t].s[i] = old[((i - d) % len + len) % len] }
+        }
+    }
+    public func clearDrumLane(_ t: Int) { editPattern(comp.drums.sel) { pt in for i in 0..<16 { pt.tr[t].s[i] = nil } } }
+    /// Sets a step on or off (painting across the grid).
+    public func setDrumStepOn(_ t: Int, _ s: Int, _ on: Bool) {
+        let p = comp.drums.sel
+        let isOn = comp.drums.pats[p].tr[t].s[s] != nil
+        if on != isOn { editPattern(p) { $0.tr[t].s[s] = on ? DrumStep() : nil } }
+    }
+
     public func selectDrumPattern(_ p: Int) { comp.drums.sel = p; syncDrums() }
     public func setDrumChainOn(_ on: Bool) { comp.drums.chainOn = on; syncDrums() }
     public func addToDrumChain() { if comp.drums.chain.count < 16 { comp.drums.chain.append(comp.drums.sel); syncDrums() } }
