@@ -168,6 +168,8 @@ public final class VJStore: ObservableObject {
     @Published public var pickAudioFile = false
     public var onAudioFile: ((URL) -> Void)?
     public let meters = LiveMeters()
+    /// Performance panel (tap the fps readout on the Output monitor).
+    public let perf = PerfStats()
 
     // MARK: scene sequencer (see VJStore+Scenes.swift)
     @Published public var seqPlaying = false

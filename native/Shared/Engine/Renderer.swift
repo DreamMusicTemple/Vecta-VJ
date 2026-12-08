@@ -11,6 +11,10 @@ final class Renderer {
     let queue: MTLCommandQueue
     private let library: MTLLibrary
     private var pipelines: [String: MTLRenderPipelineState] = [:]
+    /// Pipelines are filled from a background thread at startup (see `warmUp`) and read on the main thread.
+    private let psoLock = NSLock()
+    /// GPU time of the last finished frame, in seconds (written when the GPU finishes, read by the performance panel).
+    let gpuTime = GPUTime()
     static let workFormat: MTLPixelFormat = .rgba16Float
     static let displayFormat: MTLPixelFormat = .bgra8Unorm
 
@@ -106,10 +110,23 @@ final class Renderer {
         patchStates.removeAll()
     }
 
+    // MARK: memory: full-size targets of layers that stopped drawing are released
+
+    private var frameNo = 0
+    private var layerUse: [String: Int] = [:]
+    private var transUse: [String: Int] = [:]
+    /// Releases the targets of layers (and finished transitions) that have not drawn for `idleFrames` frames.
+    /// Called every two seconds, and with 0 when iOS warns that memory is low.
+    func trim(idleFrames: Int) {
+        for (id, n) in layerUse where frameNo - n >= idleFrames { layerTargets[id] = nil; layerUse[id] = nil }
+        for (id, n) in transUse where frameNo - n >= idleFrames { transTargets[id] = nil; transUse[id] = nil }
+    }
+
     func forget(layerID: String) { layerTargets[layerID] = nil; transTargets[layerID] = nil }
     func forget(clipIDs live: Set<String>) { for k in rdStates.keys where !live.contains(k) { rdStates[k] = nil } }
 
     private func transTex(_ id: String) -> [MTLTexture] {
+        transUse[id] = frameNo
         if let t = transTargets[id] { return t }
         let t = (0..<3).map { _ in makeTexture(outW, outH, Renderer.workFormat) }
         transTargets[id] = t
@@ -118,6 +135,7 @@ final class Renderer {
     func forget(effectIDs: Set<String>) { for k in fxState.keys where !effectIDs.contains(k) { fxState[k] = nil } }
 
     private func layerTex(_ id: String) -> [MTLTexture] {
+        layerUse[id] = frameNo
         if let t = layerTargets[id] { return t }
         let t = (0..<3).map { _ in makeTexture(outW, outH, Renderer.workFormat) }
         layerTargets[id] = t
@@ -126,24 +144,34 @@ final class Renderer {
 
     func pipeline(_ fn: String, _ fmt: MTLPixelFormat = Renderer.workFormat) -> MTLRenderPipelineState? {
         let key = fn + "#\(fmt.rawValue)"
-        if let p = pipelines[key] { return p }
+        psoLock.lock(); let cached = pipelines[key]; psoLock.unlock()
+        if let cached { return cached }
         guard let v = library.makeFunction(name: "vj_vertex"), let f = library.makeFunction(name: fn) else { return nil }
         let d = MTLRenderPipelineDescriptor()
         d.vertexFunction = v; d.fragmentFunction = f
         d.colorAttachments[0].pixelFormat = fmt
         guard let p = try? device.makeRenderPipelineState(descriptor: d) else { return nil }
-        pipelines[key] = p
+        psoLock.lock(); pipelines[key] = p; psoLock.unlock()
         return p
     }
 
     /// Compiles every pipeline up front so the first trigger of an effect never stalls a show.
-    func warmUp() {
-        for g in Library.gens where !g.key.hasPrefix("isf:") { _ = pipeline(g.shader) }
-        for f in Library.effects where f.state != .isf { _ = pipeline(f.shader) }
-        for n in ["vj_blit", "vj_out", "vj_media", "vj_composite", "vj_text", "vj_transition", "gen_reactdiff", "vj_svg"] { _ = pipeline(n) }
-        _ = slicePipeline()
-        _ = pipeline("vj_rd_step", .rg16Float)
+    /// Startup: only the core passes are built before the first frame (a few milliseconds); every generator and
+    /// effect is then compiled on a background thread, so the app opens at once. A shader triggered before its
+    /// turn is simply built on first use. `first` (the open set's shaders) are compiled before the rest.
+    func warmUp(first: [String] = []) {
+        let core = ["vj_blit", "vj_out", "vj_media", "vj_composite", "vj_text", "vj_transition", "vj_svg"]
+        for n in core { _ = pipeline(n) }
         _ = pipeline("vj_blit", Renderer.displayFormat)
+        _ = slicePipeline()
+        var rest = first
+        rest += Library.gens.filter { !$0.key.hasPrefix("isf:") }.map(\.shader)
+        rest += Library.effects.filter { $0.state != .isf }.map(\.shader)
+        rest.append("gen_reactdiff")
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            for n in rest { guard let self else { return }; _ = self.pipeline(n) }
+            _ = self?.pipeline("vj_rd_step", .rg16Float)
+        }
     }
 
     // MARK: passes
@@ -520,6 +548,8 @@ final class Renderer {
     }
 
     func renderFrame(_ input: FrameInput) {
+        frameNo += 1
+        if frameNo % 120 == 0 { trim(idleFrames: 120) }
         guard let b = queue.makeCommandBuffer() else { return }
         cb = b
         cb.label = "Vektur VJ frame"
@@ -586,6 +616,8 @@ final class Renderer {
         } else {
             clear(cueDisplay)
         }
+        let gpu = gpuTime
+        cb.addCompletedHandler { b in gpu.store(b.gpuEndTime - b.gpuStartTime) }
         cb.commit()
     }
 
@@ -683,4 +715,12 @@ enum Modulator {
         v += f.linkOffset(d.name) * (d.max - d.min)   // Visual Link (Vektur Spectra): added live, never saved
         return min(max(v, d.min), d.max)
     }
+}
+
+/// One value written on Metal's completion thread and read on the main thread.
+final class GPUTime: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seconds = 0.0
+    func store(_ v: Double) { lock.lock(); seconds = v; lock.unlock() }
+    var value: Double { lock.lock(); defer { lock.unlock() }; return seconds }
 }

@@ -63,6 +63,9 @@ ch("What's new", "The latest additions to the synth, the drum machine and Settin
      "**About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.",
      "**Generate** (top of Sources): build a shape, landscape or face source from a few choices — see the Generate chapter.",
      "**Full-screen output**: tap the picture to show a large **X** in the middle; tap it to close the output.",
+     "**Performance panel**: tap the fps readout on the Output monitor for frame rate, slowest frame, GPU time, CPU use, memory and heat. Orange means that value is under strain. Tap again to close; it costs nothing while closed.",
+     "**Faster start-up**: shaders are prepared in the background, so the app opens straight away. Unused layer buffers are released after two seconds, and more is freed when the system is short of memory.",
+     "**Mac**: Vektur VJ also runs on Mac computers with Apple silicon, as an iPad app from the Mac App Store.",
      "**Vektur VJ Send**: a companion plug-in for the other channels of your host, so each layer can react to its own channel (Layer tab → **Audio from**). See the AUv3 plug-in chapter.",
      "The **scratch wheel** folds away behind its arrow; **+ Scene** sits above the Layers column; the drum machine has a new layout of its own."),
    H("Vektur Spectra (synth)"),
@@ -1010,7 +1013,7 @@ ch("Output, performance and files", "Screens, resolution, saving and sharing.",
      "**Output resolution** (Master tab or Settings): 960×540 up to 3840×2160, plus square 1024×1024, 2048×2048 and 4096×4096 for fulldome domemasters. Lower resolutions keep heavy shaders smooth on older iPads. The monitors letterbox any shape.",
      "**Advanced Output** (inspector tab): projection mapping with polygon slices — see the next chapter.",
      "**Files**: your set saves automatically. Export a composition to share it or back it up; import opens one. Code shaders, modifiers and macros travel inside the set. Media files stay on this device (in the app's Media library) and come back when you reopen the set.",
-     "Performance tips: raymarched 3D generators and long effect chains cost the most; watch the fps readout on the Output monitor."))
+     "Performance tips: raymarched 3D generators and long effect chains cost the most; tap the fps readout on the Output monitor for the performance panel. If **memory** climbs past about 1 GB (or the plug-in closes inside a DAW), lower the output resolution: each active layer holds three full-resolution buffers, so 4K costs four times as much as 1080p."))
 
 ch("Advanced Output: projection mapping", "Polygon slices for stages, screens and objects — straight from an SVG.",
    P("Advanced Output cuts the finished picture into **slices** and places each one where it belongs on the stage. Every slice has an **input** "

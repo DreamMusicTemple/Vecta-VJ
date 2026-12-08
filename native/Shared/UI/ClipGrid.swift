@@ -384,7 +384,7 @@ struct MonitorColumn: View {
                 Text("LIVE").font(.system(size: m.s(11), weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2)
                     .foregroundStyle(theme.accentText).background(RoundedRectangle(cornerRadius: 3).fill(theme.accent)).padding(6)
             }
-            .overlay(alignment: .bottomTrailing) { FPSLabel(meters: store.meters).padding(6) }
+            .overlay(alignment: .bottomTrailing) { FPSLabel(meters: store.meters, perf: store.perf).padding(6) }
             .overlay(alignment: .topTrailing) {
                 Button { store.floatingOutput.toggle() } label: {
                     Image(systemName: "rectangle.on.rectangle").font(.system(size: m.s(12), weight: .bold))
@@ -468,10 +468,45 @@ struct HoldPad: View {
 
 struct FPSLabel: View {
     @ObservedObject var meters: LiveMeters
+    @ObservedObject var perf: PerfStats
     @Environment(\.vjTheme) var theme
+    @State private var open = false
     var body: some View {
-        Text("\(Int(meters.fps.rounded())) fps").font(.system(size: 10, design: .monospaced))
-            .padding(.horizontal, 4).padding(.vertical, 1).foregroundStyle(theme.text)
-            .background(RoundedRectangle(cornerRadius: 2).fill(theme.panel2))
+        Group {
+            if open { PerfPanel(perf: perf) }
+            else { Text("\(Int(meters.fps.rounded())) fps").font(.system(size: 10, design: .monospaced)) }
+        }
+        .padding(.horizontal, 4).padding(.vertical, 1).foregroundStyle(theme.text)
+        .background(RoundedRectangle(cornerRadius: 2).fill(theme.panel2.opacity(open ? 0.9 : 1)))
+        .contentShape(Rectangle())
+        .onTapGesture { open.toggle(); perf.active = open }
+        .onDisappear { perf.active = false }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(open ? "Performance panel, tap to close" : "Frame rate, tap for performance details")
+    }
+}
+
+/// Tap the fps readout to see how hard the iPad is working (for testing; costs nothing while closed).
+struct PerfPanel: View {
+    @ObservedObject var perf: PerfStats
+    var body: some View {
+        let s = perf.sample
+        VStack(alignment: .leading, spacing: 1) {
+            row("fps", String(format: "%.0f", s.fps))
+            row("slowest", String(format: "%.1f ms", s.worstMs), warn: s.worstMs > 34)
+            row("GPU", String(format: "%.1f ms", s.gpuMs), warn: s.gpuMs > 14)
+            row("CPU", String(format: "%.0f%%", s.cpu), warn: s.cpu > 150)
+            row("memory", String(format: "%.0f MB", s.memoryMB), warn: s.memoryMB > 1200)
+            row("heat", heat(s.thermal), warn: s.thermal == .serious || s.thermal == .critical)
+        }
+        .font(.system(size: 10, design: .monospaced))
+        .padding(.vertical, 2)
+    }
+    private func row(_ k: String, _ v: String, warn: Bool = false) -> some View {
+        HStack(spacing: 6) { Text(k).opacity(0.7); Spacer(minLength: 4); Text(v).foregroundColor(warn ? .orange : nil) }
+            .frame(width: 118)
+    }
+    private func heat(_ t: ProcessInfo.ThermalState) -> String {
+        switch t { case .nominal: return "normal"; case .fair: return "warm"; case .serious: return "hot"; case .critical: return "critical"; @unknown default: return "?" }
     }
 }

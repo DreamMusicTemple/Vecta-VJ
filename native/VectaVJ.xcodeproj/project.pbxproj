@@ -32,6 +32,7 @@
 		12C1C213E00CFA01F18BA238 = {isa = PBXBuildFile; fileRef = 24397CACABECBBDE7BB68E8B;};
 		14507F0C36995EC5D679F1B7 = {isa = PBXBuildFile; fileRef = E71FA53DA8457180791B3C71;};
 		1655AC00FE941AA0D0B2B055 = {isa = PBXBuildFile; fileRef = 95BF5E7408FDCE88BE6B9752;};
+		1765CEF30BEB33B6D532078F = {isa = PBXBuildFile; fileRef = 433AF667ECE409AA62E641CF;};
 		17DE7D991E07F7848A42D5F2 = {isa = PBXBuildFile; fileRef = C8E196E6F06F697305CD3CDE;};
 		195D3DA4566D5B60103D1F6E = {isa = PBXBuildFile; fileRef = 6036ABF7ED6052B1A3886EC4;};
 		1B96CE0BE03F5FAA698012A5 = {isa = PBXBuildFile; fileRef = 3CA57F05CB840CAD87E9E31E;};
@@ -257,6 +258,7 @@
 		4092208B37CB32C1537D6723 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-exo2.ttf"; sourceTree = "<group>";};
 		40ACA1DD3DA90A95842E9FA3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPresets.swift; sourceTree = "<group>";};
 		42A847F19612825CAD0AD641 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeTour.swift; sourceTree = "<group>";};
+		433AF667ECE409AA62E641CF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfStats.swift; sourceTree = "<group>";};
 		439326A1A8A79CBE022C56C3 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		439A82B296AB744670722EF4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumPanel.swift; sourceTree = "<group>";};
 		461EEB1BBC7112EADAE52FB2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>";};
@@ -495,6 +497,7 @@
 				B460ACA26B83D796BF4C55F8,
 				BCE03EEE34D2F8CCD807D57F,
 				95BF5E7408FDCE88BE6B9752,
+				433AF667ECE409AA62E641CF,
 				3CA57F05CB840CAD87E9E31E,
 				6054562311ADD129CE8A1EC1,
 				914474752B9280C07D51EA65,
@@ -971,6 +974,7 @@
 				9234407559D661E100CD8D56,
 				A4F8E24CE7FEADB762AED675,
 				1655AC00FE941AA0D0B2B055,
+				1765CEF30BEB33B6D532078F,
 				1B96CE0BE03F5FAA698012A5,
 				A9B53D71EFA77C6FE953F4EE,
 				6C252925448F709AEC5E88CB,
@@ -1207,6 +1211,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -1270,6 +1275,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;

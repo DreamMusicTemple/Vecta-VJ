@@ -1,3 +1,4 @@
+import UIKit
 import Foundation
 import QuartzCore
 import MetalKit
@@ -42,7 +43,15 @@ public final class VJEngine {
         renderer = Renderer()
         media = renderer.map { MediaManager(device: $0.device, camerasAllowed: camerasAllowed) }
         renderer?.warmUp()
+        // iOS asks for memory back (likely inside a DAW, where plug-ins get less): drop every target not drawn this frame
+        memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.renderer?.trim(idleFrames: 1)
+                self?.media?.flushCaches()
+            }
+        }
     }
+    private var memoryObserver: NSObjectProtocol?
 
     public var isGPUAvailable: Bool { renderer != nil }
 
@@ -57,7 +66,7 @@ public final class VJEngine {
 
     /// Battery saving mode: the visuals run at 30 fps instead of 60 (and the Metal views follow, see MetalView).
     public private(set) var batterySaver = false
-    private var frameRange: CAFrameRateRange { batterySaver ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60) }
+    private var frameRange: CAFrameRateRange { batterySaver ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) }
     public func setBatterySaver(_ on: Bool) { batterySaver = on; link?.preferredFrameRateRange = frameRange }
 
     public func stop() { link?.invalidate(); link = nil; stopBackground() }
@@ -237,6 +246,7 @@ public final class VJEngine {
         input.warpSeed = store.pads.warpSeed
         input.warpTime = Float((Date().timeIntervalSinceReferenceDate - store.pads.warpStart) * Double(comp.bpm) / 120)
         renderer.renderFrame(input)
+        store.perf.frame(now: now, gpuMs: renderer.gpuTime.value * 1000)
 
         // ---- one thumbnail per frame
         if !thumbQueue.isEmpty {
