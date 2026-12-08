@@ -30,6 +30,9 @@ from gens_ufo import UFO_GENS, CAT_UFO
 from gens_geo import GEO_GENS, WORLD_GENS, CAT_GEO, CAT_WORLDS
 from gens_meso import MESO_GENS, CAT_MESO
 from fx_scifi import FX_SCIFI, CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN
+from gens_nature import NATURE_GENS, CAT_NATURE
+from gens_robots import ROBOT_GENS, STUDIO_GENS, CAT_ROBOTS, CAT_STUDIO
+from gens_ancient import EGYPT_GENS, AZTEC_GENS, CAT_EGYPT
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -574,8 +577,13 @@ add_family(CAT_ALIEN, ALIEN_HEAD_GENS + ALIEN_2D)
 add_family(CAT_UFO, UFO_GENS)
 add_family(CAT_WORLDS, WORLD_GENS)
 add_family(CAT_GEO, GEO_GENS)
-add_family(CAT_MESO, MESO_GENS)
-GEN_FAMILIES = [CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO]
+add_family(CAT_MESO, MESO_GENS + AZTEC_GENS)
+# Illustrated icon families (tools/gens_illus.py): each drawing in six switchable styles
+add_family(CAT_NATURE, NATURE_GENS)
+add_family(CAT_ROBOTS, ROBOT_GENS)
+add_family(CAT_STUDIO, STUDIO_GENS)
+add_family(CAT_EGYPT, EGYPT_GENS)
+GEN_FAMILIES = [CAT_NATURE, CAT_ROBOTS, CAT_STUDIO, CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO, CAT_EGYPT]
 FX += FX_SCIFI
 SF_CATS = [CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN]
 
