@@ -53,12 +53,6 @@ struct MotionPathEditor: View {
         GeometryReader { g in
             let size = g.size
             let mp = path
-            func screen(_ x: Double, _ y: Double) -> CGPoint {
-                CGPoint(x: size.width * (0.5 + x * 0.5), y: size.height * (0.5 - y * 0.5))
-            }
-            func model(_ p: CGPoint) -> (Double, Double) {
-                (min(max(Double(p.x / size.width - 0.5) * 2, -1.2), 1.2), min(max(Double(0.5 - p.y / size.height) * 2, -1.2), 1.2))
-            }
             ZStack {
                 Canvas { ctx, sz in
                     // the output frame and its centre lines
@@ -68,10 +62,10 @@ struct MotionPathEditor: View {
                     ctx.stroke(cross, with: .color(theme.line.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     // the path
                     var line = Path()
-                    for (i, q) in mp.polyline().enumerated() { let pt = screen(q.x, q.y); if i == 0 { line.move(to: pt) } else { line.addLine(to: pt) } }
+                    for (i, q) in mp.polyline().enumerated() { let pt = Self.screen(q.x, q.y, sz); if i == 0 { line.move(to: pt) } else { line.addLine(to: pt) } }
                     ctx.stroke(line, with: .color(theme.accent), lineWidth: 2.5)
                     // the picture's size at the start of the path
-                    let s0 = screen(mp.points[0].x, mp.points[0].y)
+                    let s0 = Self.screen(mp.points[0].x, mp.points[0].y, sz)
                     let w = sz.width * mp.size, h = sz.height * mp.size
                     ctx.stroke(Path(CGRect(x: s0.x - w / 2, y: s0.y - h / 2, width: w, height: h)), with: .color(theme.accent2.opacity(0.6)),
                                style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -79,11 +73,11 @@ struct MotionPathEditor: View {
                 .contentShape(Rectangle())
                 .onTapGesture { loc in
                     guard mp.points.count < MotionPath.maxPoints else { store.flash("Up to \(MotionPath.maxPoints) points"); return }
-                    let (x, y) = model(loc)
+                    let (x, y) = Self.model(loc, size)
                     store.updateMotion(ref) { m in m.points.insert(.init(x: x, y: y), at: nearestSegment(m, x, y) + 1) }
                 }
                 ForEach(Array(mp.points.enumerated()), id: \.offset) { i, p in
-                    let pt = screen(p.x, p.y)
+                    let pt = Self.screen(p.x, p.y, size)
                     Group {
                         if p.curve { Circle().fill(i == 0 ? theme.accent2 : theme.accent) }
                         else { Rectangle().fill(i == 0 ? theme.accent2 : theme.accent) }
@@ -94,7 +88,7 @@ struct MotionPathEditor: View {
                     .position(pt)
                     .gesture(DragGesture(minimumDistance: 2).onChanged { v in
                         dragging = i
-                        let (x, y) = model(v.location)
+                        let (x, y) = Self.model(v.location, size)
                         store.updateMotion(ref) { m in if m.points.indices.contains(i) { m.points[i].x = x; m.points[i].y = y } }
                     }.onEnded { _ in dragging = nil })
                     .onTapGesture(count: 2) { store.updateMotion(ref) { m in if m.points.indices.contains(i) { m.points[i].curve.toggle() } } }
@@ -109,6 +103,14 @@ struct MotionPathEditor: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .background(RoundedRectangle(cornerRadius: 6).fill(theme.bg))
         .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
+    /// Path space (−1…1, +y up) ↔ stage points.
+    static func screen(_ x: Double, _ y: Double, _ size: CGSize) -> CGPoint {
+        CGPoint(x: size.width * (0.5 + x * 0.5), y: size.height * (0.5 - y * 0.5))
+    }
+    static func model(_ p: CGPoint, _ size: CGSize) -> (Double, Double) {
+        (min(max(Double(p.x / max(size.width, 1) - 0.5) * 2, -1.2), 1.2), min(max(Double(0.5 - p.y / max(size.height, 1)) * 2, -1.2), 1.2))
     }
 
     /// The segment a new point belongs in (the one nearest to it), so taps extend the path where you expect.

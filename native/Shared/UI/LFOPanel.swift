@@ -80,9 +80,12 @@ struct LFOCurve: View {
     @State private var pts: [Double]? = nil
     @State private var lastIndex: Int? = nil
 
+    /// The shape as drawn on the card: one looping cycle, with the stroke in progress.
+    private var preview: LFODef { var d = def; d.plays = 0; d.phase = 0; if let p = pts { d.drawn = p }; return d }
+
     var body: some View {
         GeometryReader { g in
-            let shown: LFODef = { var d = def; d.plays = 0; d.phase = 0; if let p = pts { d.drawn = p }; return d }()
+            let shown = preview
             Canvas { ctx, size in
                 var path = Path()
                 let n = 120
