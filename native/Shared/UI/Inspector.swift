@@ -58,13 +58,7 @@ struct Inspector: View {
                 if clip.kind == .svg { SVGClipCard(l: store.sel.l, c: store.sel.c, clip: clip) }
                 if clip.kind == .patch { PatchCard(l: store.sel.l, c: store.sel.c) }
                 if clip.kind == .gen, let g = clip.gen, g.hasPrefix("isf:") { CodeBlockCard(id: String(g.dropFirst(4))) }
-                Card(title: "Scratch", width: m.s(190)) {
-                    JogWheel().frame(maxWidth: .infinity)
-                    HStack {
-                        SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
-                        SmallButton(title: "Restart") { store.restartSelected() }
-                    }
-                }
+                ScratchCard()
                 FXCards(owner: .clip(store.sel.l, store.sel.c))
             } else {
                 Text("Empty slot. Choose a source from the Sources library to load it here.")
@@ -207,6 +201,20 @@ struct LayerCard: View {
                 Chip(title: "A", on: L.xf == .a) { store.comp.layers[l].xf = .a }
                 Chip(title: "B", on: L.xf == .b) { store.comp.layers[l].xf = .b }
             }
+            SectionLabel(text: "Audio from")
+            FlowChips {
+                Chip(title: store.mode == .plugin ? "This channel" : "Audio input", on: L.audioFrom == 0) { store.comp.layers[l].audioFrom = 0 }
+                ForEach(1...8, id: \.self) { n in
+                    Chip(title: "Send \(n)\(store.sendsLive[n - 1] ? " ●" : "")", on: L.audioFrom == n) { store.comp.layers[l].audioFrom = n }
+                        .accessibilityLabel("Vektur VJ Send \(n)\(store.sendsLive[n - 1] ? ", playing" : ", not playing")")
+                }
+            }
+            Text(L.audioFrom == 0
+                 ? "The layer reacts to Vektur VJ's own audio. Put a Vektur VJ Send on another channel of your host and choose its number here to make the layer follow that channel."
+                 : (store.sendsLive[L.audioFrom - 1]
+                    ? "Following Vektur VJ Send \(L.audioFrom) (● = playing). Tempo and beat stay the set's own."
+                    : "Vektur VJ Send \(L.audioFrom) is not playing: add the Vektur VJ Send effect to another channel and set it to \(L.audioFrom). Until then the layer stays still."))
+                .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             SectionLabel(text: "Autopilot · next clip every")
             FlowChips {
                 ForEach([0, 1, 2, 4, 8], id: \.self) { n in
@@ -404,5 +412,36 @@ struct TextStyleCard: View {
         guard var cl = store.clip(l, c) else { return }
         f(&cl)
         store.comp.layers[l].clips[c] = cl
+    }
+}
+
+
+/// Scratch: the jog wheel folds away behind an arrow (folded by default), leaving Reverse and Restart.
+struct ScratchCard: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    @AppStorage("vj.scratchOpen") private var open = false
+    var body: some View {
+        Card(title: "Scratch", width: m.s(open ? 190 : 118), trailing: AnyView(
+            Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
+                Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: m.s(12), weight: .bold))
+                    .frame(width: m.s(32), height: m.s(32)).foregroundStyle(theme.text)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(theme.line))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(open ? "Collapse the scratch wheel" : "Expand the scratch wheel")
+        )) {
+            if open { JogWheel().frame(maxWidth: .infinity) }
+            if open {
+                HStack {
+                    SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
+                    SmallButton(title: "Restart") { store.restartSelected() }
+                }
+            } else {
+                SmallButton(title: "Reverse") { store.comp.layers[store.sel.l].clips[store.sel.c]?.speed *= -1 }
+                SmallButton(title: "Restart") { store.restartSelected() }
+            }
+        }
     }
 }

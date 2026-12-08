@@ -44,7 +44,7 @@ Support and enquiries: **DMTcymatics@humanoid.net** (shown in the app under Sett
 
 - [ ] Build with the iOS 27 SDK or later: GitHub Actions → **TestFlight** (Xcode 27 runner; the team comes from the
       `APPLE_TEAM_ID` secret). On a Mac: set the Team on all three targets and archive the **VectaVJ** scheme.
-- [ ] If the archive reports the App Group as missing, register `group.com.dreammusictemple.vekturvj` under
+- [ ] If the archive reports the App Group as missing, register `group.com.dreammusictemple.vekturvj.shared` under
       developer.apple.com → Identifiers → App Groups and add it to both App IDs (`…vekturvj`, `…vekturvj.auv3`).
 - [ ] The privacy report (Organizer, or App Store Connect after upload) should list the three manifests.
 - [ ] Screenshots at 13″ and 11″ iPad sizes (landscape is recommended: the Code Lab docked under the output is a good

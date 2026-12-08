@@ -20,6 +20,9 @@ public final class VectaVJAudioUnit: AUAudioUnit {
     private var pendingState: Data?
     /// Called on the main thread when the host restores a saved project.
     public var onStateRestored: ((Data) -> Void)?
+    /// Encodes the set as it is right now (main thread only). Used when the host asks for the state, so edits made in
+    /// the last moment before saving are included.
+    public var currentState: (() -> Data?)?
     private static let stateKey = "vectavj.composition"
 
     public override init(componentDescription: AudioComponentDescription, options: AudioComponentInstantiationOptions = []) throws {
@@ -75,6 +78,7 @@ public final class VectaVJAudioUnit: AUAudioUnit {
     public override var fullState: [String: Any]? {
         get {
             var s = super.fullState ?? [:]
+            if Thread.isMainThread, let now = currentState?() { setLatestState(now) }
             stateLock.lock(); let d = latestState; stateLock.unlock()
             if let d { s[VectaVJAudioUnit.stateKey] = d }
             return s

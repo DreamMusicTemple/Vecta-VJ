@@ -30,7 +30,8 @@ for i, line in enumerate(lines):
         seen.add(key)
         rel = re.sub(r"^/Users/runner/work/[^/]+/[^/]+/", "", path.replace(root, ""))
         errors.append((rel, ln, col, msg))
-    elif re.match(r"^(error|ld|clang): .*error", line.strip()) or line.strip().startswith("error: "):
+    elif (re.match(r"^(error|ld|clang): .*error", line.strip()) or line.strip().startswith("error: ")
+          or re.match(r"^\S+\.(?:xcodeproj|xcworkspace): error: ", line.strip())):
         msg = line.strip()
         # Xcode prints the details of some errors (e.g. the two bundle IDs it
         # compared) on the lines that follow; keep them with the message.

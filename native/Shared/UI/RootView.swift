@@ -12,9 +12,13 @@ public struct RootView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            let m = metrics(for: geo.size)
+            // Zoom: the interface is laid out on a canvas 1/z the size of the window and drawn at z, so nothing is
+            // dropped when the window is small (a plug-in window, Split View, Stage Manager) and 50 % shows twice the room.
+            let z = VJMetrics.zoom(user: store.prefs.uiZoom, for: geo.size)
+            let inner = CGSize(width: geo.size.width / z, height: geo.size.height / z)
+            let m = metrics(for: inner)
             ZStack(alignment: .topLeading) {
-                store.theme.bg.ignoresSafeArea()
+                store.theme.bg
                 if m.portrait { portrait(m) } else { landscape(m) }
                 if store.library != nil && !m.dockLibrary {
                     LibraryPanel()
@@ -35,8 +39,27 @@ public struct RootView: View {
                         .allowsHitTesting(false)
                 }
             }
+            .frame(width: inner.width, height: inner.height, alignment: .topLeading)
+            .scaleEffect(z, anchor: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .environment(\.vjMetrics, m)
+            .environment(\.vjZoom, z)
             .animation(.easeOut(duration: 0.18), value: store.library)
+        }
+        .background(store.theme.bg.ignoresSafeArea())
+        .overlay { if store.showWelcome || store.tourStep != nil { WelcomeTourOverlay() } }
+        .sheet(isPresented: $store.showDice) {
+            DicePanel().environmentObject(store).environment(\.vjTheme, store.theme)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        .sheet(isPresented: $store.showGenerate) {
+            GeneratePanel().environmentObject(store).environment(\.vjTheme, store.theme)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        .sheet(isPresented: $store.showAbout) {
+            NavigationStack { AboutView() }.environmentObject(store).environment(\.vjTheme, store.theme)
         }
         .overlay { if store.floatingOutput { FloatingOutput().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .environment(\.vjTheme, store.theme)
@@ -125,7 +148,11 @@ public struct RootView: View {
         .focusEffectDisabled()
         .onKeyPress(phases: .down) { handleKey($0, down: true) }
         .onKeyPress(phases: .up) { handleKey($0, down: false) }
-        .onAppear { store.engine.start(); keyboardFocus = true }
+        .onAppear {
+            store.engine.start(); keyboardFocus = true
+            // welcome screen at launch (standalone app; Settings → Welcome & tour switches it off)
+            if store.mode == .standalone && store.prefs.tourAtLaunch && store.tourStep == nil { store.showWelcome = true }
+        }
         // when typing ends, hand the keyboard back to the shortcuts
         .onChange(of: store.textFieldsFocused) { _, n in if n == 0 { keyboardFocus = true } }
     }
@@ -212,7 +239,7 @@ struct TopBar: View {
 
     var body: some View {
         HStack(spacing: m.s(8)) {
-            IconButton(system: "sidebar.left", label: "Library") { store.library = store.library == nil ? .sources : nil }
+            DMTLogoButton(size: m.s(40)) { store.showAbout = true }
             Text("VEKTUR VJ").font(.system(size: m.s(17), weight: .bold)).kerning(3).foregroundStyle(theme.accent).fixedSize()
             if !m.narrow && m.size.width >= 1100 {
                 Button { newName = store.comp.name; renaming = true } label: {
@@ -381,6 +408,14 @@ struct Rail: View {
         (.presets, "circle.hexagongrid", "Presets"), (.shaders, "chevron.left.forwardslash.chevron.right", "Code"), (.files, "doc", "Files"),
     ]
     var body: some View {
+        // scrolls only when the window is too short for every button (the dice and zoom stay reachable)
+        GeometryReader { g in
+            ScrollView(.vertical, showsIndicators: false) { column.frame(minHeight: g.size.height) }
+        }
+        .background(theme.panel)
+    }
+
+    private var column: some View {
         VStack(spacing: m.s(6)) {
             ForEach(items, id: \.0) { sec, icon, title in
                 Button { store.library = store.library == sec ? nil : sec } label: {
@@ -416,11 +451,22 @@ struct Rail: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Synth")
-            Spacer()
+            Spacer(minLength: m.s(6))
+            Button { store.showDice = true } label: {
+                VStack(spacing: 3) {
+                    DiceCubeIcon(color: store.showDice ? theme.accent : theme.text, pips: theme.accent2).frame(width: m.s(26), height: m.s(26))
+                    Text("Dice").font(.system(size: m.s(10)))
+                }
+                .frame(maxWidth: .infinity, minHeight: m.s(54))
+                .foregroundStyle(store.showDice ? theme.accent : theme.muted)
+                .background(RoundedRectangle(cornerRadius: 6).fill(store.showDice ? theme.panel2 : Color.clear))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Randomise")
+            .accessibilityHint("Opens the dice window: randomise sources, effects, synth and drum presets, or patch nodes")
+            ZoomDropUp()
         }
         .padding(.vertical, m.s(8)).padding(.horizontal, 4)
-        .frame(maxHeight: .infinity)
-        .background(theme.panel)
     }
 }
 

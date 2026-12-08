@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vektur Spectra and Vektur Pulse — factory presets (16 sounds, 16 drum kits with grooves).
+"""Vektur Spectra and Vektur Pulse — factory presets (32 sounds, 32 drum kits with grooves).
 
 A synth preset is a sound: parameter overrides on top of the defaults. A drum preset is a kit (sound parameters) plus
 its patterns and chain. Both builds read the same table, checked here against the parameter specs:
@@ -94,6 +94,66 @@ SYNTH = [
         "noise.type": "Pink", "noise.level": 1, "o1.wave": "Saw", "o1.level": .6, "o2.level": 0, "mix.level": 1, "mix.drive": .3,
         "flt.type": "BP 12", "flt.cutoff": 600, "flt.res": .7, "flt.env": 0, "lfo1.wave": "Saw up", "lfo1.rate": .25,
         "lfo1.dst": "Cutoff", "lfo1.amt": .8, "pha.mix": .5, "rev.mix": .5, "rev.size": .8, "aenv.a": .3, "aenv.r": 3.0}),
+    # ---- added Dec 2026 (32 factory sounds)
+    dict(name="Wobble Monolith", cat="Bass", sound={
+        "o1.wave": "Saw", "o2.wave": "Square", "o2.oct": -1, "o2.level": .7, "sub.level": .5, "flt.type": "LP 24", "flt.cutoff": 500,
+        "flt.res": .4, "flt.drive": .3, "lfo1.wave": "Sine", "lfo1.sync": 1, "lfo1.div": "1/8", "lfo1.dst": "Cutoff", "lfo1.amt": .6,
+        "voice.mode": "Mono", "glide.time": .02, "mix.drive": .3, "aenv.s": 1, "aenv.r": .1, "mix.level": .8}),
+    dict(name="Sub Quake", cat="Bass", sound={
+        "o1.wave": "Sine", "o1.oct": -1, "o2.level": 0, "sub.wave": "Sine", "sub.level": 1, "flt.type": "LP 12", "flt.cutoff": 300,
+        "flt.env": .1, "aenv.a": .002, "aenv.d": .8, "aenv.s": .6, "aenv.r": .15, "voice.mode": "Mono", "mix.drive": .2, "mix.level": .9}),
+    dict(name="Dark Matter Pad", cat="Pad", sound={
+        "o1.wave": "Morph", "o1.morph": .6, "o2.wave": "Saw", "o2.oct": -1, "o2.fine": 9, "o2.level": .6, "uni.voices": 3, "uni.detune": .2,
+        "uni.spread": .9, "flt.type": "LP 36", "flt.cutoff": 800, "flt.res": .25, "lfo1.wave": "Smooth random", "lfo1.rate": .15,
+        "lfo1.dst": "Morph 1", "lfo1.amt": .5, "aenv.a": 2.0, "aenv.s": .9, "aenv.r": 4.0, "rev.mix": .6, "rev.size": .9, "mix.level": .6}),
+    dict(name="Shimmer Keys", cat="Keys", sound={
+        "o1.wave": "Saw", "o2.wave": "Triangle", "o2.oct": 1, "o2.level": .5, "flt.type": "LP 24", "flt.cutoff": 2200, "flt.env": .4,
+        "fenv.d": .6, "fenv.s": .3, "aenv.a": .005, "aenv.d": 1.2, "aenv.s": .5, "aenv.r": 1.0, "cho.mix": .4, "dly.mix": .2,
+        "dly.div": "1/4.", "rev.mix": .5, "rev.size": .9}),
+    dict(name="Analog Brass", cat="Keys", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.fine": 6, "o2.level": .8, "flt.type": "LP 24", "flt.cutoff": 1200, "flt.res": .15,
+        "flt.env": .5, "fenv.a": .05, "fenv.d": .4, "fenv.s": .5, "aenv.a": .03, "aenv.s": .85, "aenv.r": .3, "cho.mix": .2, "rev.mix": .2}),
+    dict(name="Lo-Fi Rhodes", cat="Keys", sound={
+        "o1.wave": "Sine", "o2.wave": "Triangle", "o2.oct": 1, "o2.level": .3, "ring.level": .2, "flt.type": "LP 12", "flt.cutoff": 2500,
+        "flt.vel": .6, "aenv.a": .003, "aenv.d": 1.6, "aenv.s": .3, "aenv.r": .5, "aenv.vel": .6, "cho.mix": .4, "cho.rate": .8,
+        "mix.drive": .2}),
+    dict(name="Hoover Rave", cat="Lead", sound={
+        "o1.wave": "Saw", "o2.wave": "Pulse", "o2.pw": .2, "o2.pwm": .5, "o2.level": .7, "uni.voices": 7, "uni.detune": .6, "uni.spread": 1,
+        "flt.type": "LP 24", "flt.cutoff": 3000, "flt.res": .2, "menv.dest": "Pitch", "menv.amt": -.15, "menv.a": .001, "menv.d": .3,
+        "voice.mode": "Mono", "glide.time": .12, "cho.mix": .4, "mix.level": .65}),
+    dict(name="Hollow Flute", cat="Lead", sound={
+        "o1.wave": "Sine", "o2.level": 0, "noise.type": "Pink", "noise.level": .15, "flt.type": "LP 12", "flt.cutoff": 2500, "flt.env": .1,
+        "aenv.a": .08, "aenv.s": .9, "aenv.r": .3, "wheel.vib": .5, "lfo2.rate": 5.0, "lfo2.dst": "Pitch", "lfo2.amt": .03,
+        "lfo2.fade": 1.0, "voice.mode": "Legato", "glide.time": .05, "rev.mix": .35}),
+    dict(name="Chiptune Pulse", cat="Lead", sound={
+        "o1.wave": "Pulse", "o1.pw": .125, "o2.wave": "Square", "o2.oct": -1, "o2.level": .3, "flt.type": "LP 12", "flt.cutoff": 8000,
+        "flt.env": 0, "aenv.a": .001, "aenv.d": .2, "aenv.s": .7, "aenv.r": .05, "voice.mode": "Mono", "mix.drive": .1, "dly.mix": .2,
+        "dly.div": "1/16"}),
+    dict(name="Pluto Bell", cat="Pluck", sound={
+        "o1.wave": "Sine", "o2.wave": "Sine", "o2.oct": 1, "o2.semi": 7, "o2.level": .6, "ring.level": .4, "flt.type": "LP 12",
+        "flt.cutoff": 6000, "flt.env": 0, "aenv.a": .001, "aenv.d": 1.5, "aenv.s": 0, "aenv.r": 1.2, "rev.mix": .4, "rev.size": .8}),
+    dict(name="Metallic Rain", cat="Pluck", sound={
+        "o1.wave": "Pulse", "o1.pw": .3, "noise.type": "Metallic", "noise.level": .3, "ring.level": .4, "flt.type": "BP 12", "flt.cutoff": 2000,
+        "flt.res": .5, "flt.env": .4, "fenv.d": .15, "fenv.s": 0, "aenv.a": .001, "aenv.d": .25, "aenv.s": 0, "aenv.r": .3,
+        "dly.mix": .4, "dly.div": "1/16", "dly.pp": 1, "rev.mix": .3}),
+    dict(name="Comb Harp", cat="Pluck", sound={
+        "o1.wave": "Saw", "o2.level": 0, "flt.type": "Comb", "flt.cutoff": 800, "flt.res": .8, "flt.env": .5, "fenv.d": .5, "fenv.s": 0,
+        "aenv.a": .001, "aenv.d": .9, "aenv.s": 0, "aenv.r": .8, "rev.mix": .35}),
+    dict(name="Ice Arp", cat="Arp", sound={
+        "o1.wave": "Triangle", "o2.wave": "Sine", "o2.oct": 1, "o2.level": .5, "flt.type": "LP 24", "flt.cutoff": 3000, "flt.env": .3,
+        "fenv.d": .15, "fenv.s": .1, "aenv.d": .25, "aenv.s": .1, "aenv.r": .2, "arp.on": 1, "arp.mode": "Up", "arp.oct": 3,
+        "arp.div": "1/16", "arp.gate": .5, "dly.mix": .35, "dly.div": "1/8.", "dly.pp": 1, "rev.mix": .3}),
+    dict(name="Tidal Drone", cat="Drone", sound={
+        "voice.mode": "Drone", "o1.wave": "Saw", "o2.wave": "Saw", "o2.oct": -1, "o2.fine": 12, "flt.type": "SEM", "flt.cutoff": 600,
+        "flt.res": .6, "lfo1.wave": "Sine", "lfo1.rate": .07, "lfo1.dst": "Cutoff", "lfo1.amt": .5, "lfo2.wave": "Triangle",
+        "lfo2.rate": .13, "lfo2.dst": "Pan", "lfo2.amt": .4, "aenv.a": 3.0, "aenv.r": 5.0, "rev.mix": .7, "rev.size": .95, "mix.level": .6}),
+    dict(name="Laser Zap", cat="FX", sound={
+        "o1.wave": "Square", "o2.level": 0, "menv.dest": "Pitch", "menv.amt": 1, "menv.a": .001, "menv.d": .15, "menv.s": 0,
+        "flt.type": "LP 12", "flt.cutoff": 6000, "aenv.a": .001, "aenv.d": .2, "aenv.s": 0, "aenv.r": .1, "dly.mix": .3, "dly.div": "1/16"}),
+    dict(name="Riser Storm", cat="FX", sound={
+        "noise.type": "White", "noise.level": 1, "o1.level": 0, "o2.level": 0, "flt.type": "HP 12", "flt.cutoff": 300, "flt.res": .4,
+        "lfo1.wave": "Saw up", "lfo1.rate": .1, "lfo1.dst": "Cutoff", "lfo1.amt": .9, "aenv.a": 3.0, "aenv.s": 1, "aenv.r": 2.0,
+        "pha.mix": .3, "rev.mix": .6, "rev.size": .9, "mix.level": .8}),
 ]
 
 # ------------------------------------------------------------------------------------------------ Vektur Pulse
@@ -227,6 +287,119 @@ DRUMS = [
         pats=[dict(t=[("x..x..x..x..", "1/16T"), ("..x..x...x.x", "1/16T"), ("x...........", "1/16T"), ("x.x.x.x.x.x.", "1/16T"), ("......x.....", "1/16T"), ("x.....x.....", "1/16T")]),
               dict(t=[("x..x..x.xx.x", "1/16T"), ("..x..xx..x.x", "1/16T"), ("x.....x.....", "1/16T"), ("x.x.x.x.x2x3", "1/16T"), ("...x..x...x.", "1/16T"), ("x.....x..x..", "1/16T")])],
         chain=[0, 0, 0, 1]),
+    # ---- added Dec 2026 (32 factory kits)
+    dict(name="Disco Inferno", cat="Disco", p=kit(
+        [("Kick", 0, .45, .5, .4, .95, 0), ("Snare", 1, .25, .55, .55, .7, 0), ("Closed hat", 0, .05, .65, .3, .45, .2),
+         ("Open hat", 0, .35, .6, .3, .45, .2), ("Clap", 0, .3, .5, .6, .55, 0), ("Tom", 2, .4, .45, .3, .5, -.3)],
+        dict(swing=.15, warmth=.4), {"t4.rev": .2, "t6.bend": -4, "t6.brate": 0}),
+        pats=[dict(t=["x...x...x...x...", "....x.......x...", "x.x.x.x.x.x.x.x.", "..x...x...x...x.", "....x.......x...", "................"]),
+              dict(t=["x...x...x...x...", "....x.......x..o", "x.x.x.x.x.x.x.x.", "..x...x...x...x.", "....x.......x...", "............x.x."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Synthwave Drive", cat="Synthwave", p=kit(
+        [("Kick", -1, .5, .45, .35, .95, 0), ("Snare", -2, .45, .45, .5, .85, 0), ("Closed hat", 0, .05, .6, .3, .4, .15),
+         ("Open hat", 0, .3, .55, .3, .35, .15), ("Clap", 0, .4, .45, .55, .5, 0), ("Tom", -4, .5, .4, .35, .6, -.3)],
+        dict(warmth=.35, revsize=.85, dlydiv=4, dlyfb=.35), {"t2.rev": .55, "t5.rev": .5, "t6.rev": .3}),
+        pats=[dict(t=["x.......x.......", "....X.......X...", "x.x.x.x.x.x.x.x.", "................", "....x.......x...", "................"]),
+              dict(t=["x.......x.x.....", "....X.......X...", "x.x.x.x.x.x.x.x.", "..............x.", "....x.......x...", "..........x.x.x."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Jungle Pressure", cat="Jungle", p=kit(
+        [("Kick", -2, .5, .45, .4, .95, 0), ("Snare", 3, .2, .6, .75, .85, 0), ("Closed hat", 2, .04, .7, .35, .4, .2),
+         ("Open hat", 0, .25, .65, .3, .35, .2), ("Rim", 4, .06, .6, .6, .45, -.2), ("Tom", -5, .3, .45, .35, .5, -.3)],
+        dict(warmth=.45, swing=.1), {"t2.rev": .2, "t1.bits": 12}),
+        pats=[dict(t=["x.........x.....", "....X..o.o..X...", "x.xxx.xxx.xxx.xx", "..........o.....", "..o.......o...o.", "................"]),
+              dict(t=["x.x.......x.x...", "....X..o.o..X.Xo", "x.xxx.xxx.x2x.xx", "......o...o.....", "..o..o....o..o..", "..............o."])],
+        chain=[0, 1]),
+    dict(name="Footwork Frenzy", cat="Footwork", p=kit(
+        [("Kick", -4, .7, .35, .35, .95, 0), ("Clap", 0, .25, .5, .65, .75, 0), ("Closed hat", 0, .04, .65, .3, .4, .2),
+         ("Rim", 2, .06, .6, .55, .45, -.2), ("Tom", -6, .4, .4, .3, .55, .25), ("Bell", -3, .3, .45, .3, .3, -.3)],
+        dict(warmth=.35)),
+        pats=[dict(t=["x..x..x...x..x..", "....x.......x...", ("x.x.x.x.x.x.x.x.", "1/16"), "..x..x..x..x..x.", "x.....x.....x...", "...........o...."]),
+              dict(t=["x..x..x.x.x..x.x", "....x.....x.x...", ("x.x.x2x.x.x.x3x.", "1/16"), "..x..x..x..x.xx.", "x.....x..x..x...", "...o.......o...."])],
+        chain=[0, 1]),
+    dict(name="UK Drill Smoke", cat="Drill", p=kit(
+        [("Kick", -7, 1.4, .3, .3, 1.0, 0), ("Snare", -1, .3, .5, .6, .8, 0), ("Closed hat", 1, .04, .7, .35, .4, .15),
+         ("Open hat", 0, .3, .6, .3, .35, .15), ("Rim", 0, .07, .6, .5, .45, -.2), ("Bell", -9, .5, .35, .3, .3, -.25)],
+        dict(warmth=.4, swing=.1), {"t1.bend": -9, "t1.brate": 0, "t6.rev": .3}),
+        pats=[dict(t=["x.....x...x.....", "......X.......X.", "x.x2x.x..x3x.x.x", "................", "...o......o.....", "x.........x....."]),
+              dict(t=["x.....x...x..x..", "......X....o..X.", "x2x.x3x.x.x2x.x4", "..........x.....", "...o..o...o.....", "x.....o...x....."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Hardstyle Fury", cat="Hardstyle", p=kit(
+        [("Kick", -3, .75, .25, .8, 1.0, 0), ("Clap", 0, .35, .45, .7, .75, 0), ("Closed hat", 0, .04, .7, .4, .4, .2),
+         ("Open hat", 0, .25, .6, .35, .45, .2), ("Snare", 2, .2, .55, .7, .6, -.1), ("Tom", -10, .5, .3, .4, .5, -.25)],
+        dict(warmth=.95, revsize=.6), {"t1.bits": 9, "t1.bend": -12, "t1.brate": 0, "t2.rev": .35}),
+        pats=[dict(t=["x...x...x...x...", "....x.......x...", "..x...x...x...x.", "..x...x...x...x.", "................", "................"]),
+              dict(t=["x...x...x...x.x.", "....x.......x...", "..x...x...x.x.xx", "..x...x...x...x.", "............2.4.", "..............x."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Amapiano Log", cat="Amapiano", p=kit(
+        [("Kick", -2, .5, .4, .35, .9, 0), ("Rim", 0, .07, .55, .55, .5, .2), ("Closed hat", 0, .05, .6, .3, .4, -.15),
+         ("Clap", 0, .3, .5, .55, .5, 0), ("Tom", -12, 1.2, .3, .25, .8, 0), ("Bell", 0, .3, .5, .3, .3, .3)],
+        dict(swing=.3, warmth=.45, revsize=.7), {"t5.bend": -5, "t5.brate": 0, "t4.rev": .25, "t6.dly": .3}),
+        pats=[dict(t=["x.......x.......", "...x..x....x..x.", "x.xxx.xxx.xxx.xx", "....x.......x...", "......x.......x.", "..x.......x....."]),
+              dict(t=["x.......x...x...", "...x..x....x..xx", "x.xxx.xxx.xxx.x2", "....x.......x..o", "..x...x...x.x.x.", "..x...x...x....."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Jersey Bounce", cat="Jersey club", p=kit(
+        [("Kick", 0, .45, .45, .45, .95, 0), ("Clap", 0, .25, .55, .65, .75, 0), ("Closed hat", 0, .04, .65, .3, .4, .2),
+         ("Snare", 3, .2, .6, .65, .6, -.15), ("Rim", 0, .06, .6, .55, .45, .25), ("Tom", -3, .3, .45, .3, .5, -.3)],
+        dict(warmth=.3)),
+        pats=[dict(t=["x...x...x.x.x...", "....x.......x...", "..x...x...x...x.", "..........x.x.x.", "......o.......o.", "................"]),
+              dict(t=["x...x...x.x.x.x.", "....x.....x.x...", "..x...x...x...x.", "..........x.x.x.", "...o..o...o...o.", "............o.o."])],
+        chain=[0, 1]),
+    dict(name="Baile Groove", cat="Baile funk", p=kit(
+        [("Kick", -1, .5, .45, .4, .95, 0), ("Snare", 2, .22, .55, .65, .75, 0), ("Closed hat", 0, .05, .6, .3, .4, .15),
+         ("Clap", 0, .3, .5, .6, .55, 0), ("Tom", -4, .35, .45, .35, .55, -.25), ("Bell", 5, .25, .55, .3, .3, .3)],
+        dict(swing=.15, warmth=.5)),
+        pats=[dict(t=["x..x..x...x..x..", "...x.......x....", "x.x.x.x.x.x.x.x.", "....x.......x...", "......x.......x.", "................"]),
+              dict(t=["x..x..x...x..x.x", "...x..x....x..x.", "x.x.x.x.x.x.x.x.", "....x.......x...", "......x...x...x.", "..o.......o....."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Halftime Dubstep", cat="Dubstep", p=kit(
+        [("Kick", -3, .55, .35, .45, 1.0, 0), ("Snare", -2, .4, .45, .7, .9, 0), ("Closed hat", 0, .05, .6, .3, .4, .2),
+         ("Open hat", 0, .3, .55, .3, .35, .2), ("Rim", 0, .07, .55, .5, .4, -.2), ("Tom", -9, .4, .35, .3, .5, -.3)],
+        dict(warmth=.55, revsize=.75), {"t2.rev": .4}),
+        pats=[dict(t=["x.........x.....", "........X.......", "x.x.x.x.x.x.x.x.", "..............x.", "......o.........", "................"]),
+              dict(t=["x.....x...x.....", "........X.....o.", "x.x.x.x.x.x.x2x.", "......x.......x.", "...o..o.........", "............o.oo"])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Psy Spiral", cat="Psytrance", p=kit(
+        [("Kick", -1, .35, .5, .55, 1.0, 0), ("Rim", 5, .05, .7, .65, .4, .3), ("Closed hat", 3, .03, .75, .4, .4, -.2),
+         ("Open hat", 0, .2, .7, .35, .45, .2), ("Clap", 0, .25, .5, .6, .5, 0), ("Bell", 7, .2, .6, .4, .25, -.3)],
+        dict(warmth=.3, dlydiv=6, dlyfb=.55, dlypp=1), {"t2.dly": .4, "t6.dly": .5}),
+        pats=[dict(t=["x...x...x...x...", ".o.o.o.o.o.o.o.o", "x.x.x.x.x.x.x.x.", "..x...x...x...x.", "....x.......x...", "................"]),
+              dict(t=["x...x...x...x...", ".o.o.o.o.o.o.ooo", "x.x.x.x.x.x.xxxx", "..x...x...x...x.", "....x.......x...", "...o...o...o...o"])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Trance Gate", cat="Trance", p=kit(
+        [("Kick", 0, .45, .45, .45, .95, 0), ("Clap", 0, .35, .5, .6, .7, 0), ("Closed hat", 2, .04, .7, .35, .45, .2),
+         ("Open hat", 0, .3, .65, .3, .45, .2), ("Snare", 3, .25, .55, .6, .5, 0), ("Bell", 12, .25, .6, .3, .25, -.3)],
+        dict(warmth=.3, revsize=.85), {"t2.rev": .4, "t6.rev": .4, "t6.dly": .3}),
+        pats=[dict(t=["x...x...x...x...", "....x.......x...", "xxxxxxxxxxxxxxxx", "..x...x...x...x.", "................", "................"]),
+              dict(t=["x...x...x...x...", "....x.......x...", "xxxxxxxxxxxxxxxx", "..x...x...x...x.", "....x.x.x.x.xxxx", "x.......x......."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Glitch Lattice", cat="IDM", p=kit(
+        [("Kick", 3, .25, .6, .6, .9, 0), ("Snare", 7, .12, .7, .8, .7, .3), ("Closed hat", 8, .02, .8, .5, .4, -.3),
+         ("Rim", 12, .04, .75, .7, .45, .4), ("Bell", 19, .1, .7, .5, .3, -.4), ("Tom", 5, .15, .6, .5, .5, .2)],
+        dict(warmth=.2, dlydiv=8, dlyfb=.6), {"t2.bits": 6, "t3.rate": 4000, "t4.dly": .5, "t5.dly": .4, "t6.bits": 5}),
+        pats=[dict(t=["x..x.....x.x....", "....x..2....x.3.", "x.3x.x..2.x.x..4", ".x...x.x..x...x.", "..........x.....", "......x.......x."]),
+              dict(t=["x..x..x..x.x..x.", "..2.x..2....x.34", "x.3x.x2.2.x.x2.4", ".x.x.x.x..x.x.x.", "..o.......x...o.", "...x..x....x..x."])],
+        chain=[0, 1]),
+    dict(name="Motorik Highway", cat="Krautrock", p=kit(
+        [("Kick", -1, .45, .45, .35, .9, 0), ("Snare", -1, .3, .45, .5, .75, 0), ("Closed hat", 0, .05, .55, .3, .45, .2),
+         ("Open hat", 0, .35, .5, .3, .4, .2), ("Tom", -2, .4, .4, .3, .55, -.3), ("Tom", -7, .45, .35, .3, .55, .3)],
+        dict(warmth=.5)),
+        pats=[dict(t=["x...x.x.x...x.x.", "....x.......x...", "x.x.x.x.x.x.x.x.", "................", "................", "................"]),
+              dict(t=["x...x.x.x...x.x.", "....x.......x...", "x.x.x.x.x.x.x...", "..............x.", "........x.x.....", "............x.x."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Gqom Shadow", cat="Gqom", p=kit(
+        [("Kick", -5, .7, .3, .4, 1.0, 0), ("Tom", -8, .5, .35, .35, .75, .25), ("Closed hat", 0, .05, .6, .3, .35, -.2),
+         ("Clap", 0, .3, .45, .55, .55, 0), ("Rim", 0, .07, .5, .5, .45, .3), ("Bell", -12, .6, .3, .3, .3, -.3)],
+        dict(warmth=.6, revsize=.8, dlydiv=7), {"t2.rev": .3, "t4.rev": .4, "t6.dly": .4}),
+        pats=[dict(t=["x..x....x..x....", "......x.......x.", "..x...x...x...x.", "....x.......x...", ".x.....x.x......", "................"]),
+              dict(t=["x..x....x..x..x.", "...x..x.......x.", "..x...x...x.x.x.", "....x.......x..x", ".x.....x.x...x..", "x..........o...."])],
+        chain=[0, 0, 0, 1]),
+    dict(name="Bossa Pulse", cat="Latin", p=kit(
+        [("Kick", -3, .4, .4, .25, .8, 0), ("Rim", 0, .07, .5, .5, .5, .2), ("Closed hat", -2, .05, .5, .25, .35, -.2),
+         ("Snare", -4, .15, .4, .3, .35, .1), ("Tom", -5, .35, .4, .25, .45, -.3), ("Bell", 3, .3, .45, .25, .25, .3)],
+        dict(swing=.2, warmth=.35, revsize=.6), {"t2.rev": .2}),
+        pats=[dict(t=["x..x....x..x....", "x..x..x...x..x..", "x.xxx.xxx.xxx.xx", "................", "................", "................"]),
+              dict(t=["x..x....x..x..x.", "x..x..x...x..x..", "x.xxx.xxx.xxx.xx", "......o.......o.", "...........o.o..", "..o.......o....."])],
+        chain=[0, 0, 0, 1]),
 ]
 
 VEL = {"-": .4, "o": .6, "x": .8, "X": 1.0}
@@ -245,7 +418,7 @@ def resolve_synth():
             assert q["min"] <= v <= q["max"], (pr["name"], k, v)
             p[k] = float(v)
         out.append(dict(name=pr["name"], cat=pr["cat"], p=p))
-    assert len(out) == 16 and len({o["name"] for o in out}) == 16
+    assert len(out) == 32 and len({o["name"] for o in out}) == 32
     return out
 
 
@@ -278,7 +451,7 @@ def resolve_drums():
         chain = pr.get("chain", [])
         assert all(0 <= c < len(pats) for c in chain) and len(chain) <= 16
         out.append(dict(name=pr["name"], cat=pr["cat"], p=p, pats=pats, chain=chain, chainOn=len(set(chain)) > 1))
-    assert len(out) == 16 and len({o["name"] for o in out}) == 16
+    assert len(out) == 32 and len({o["name"] for o in out}) == 32
     return out
 
 
@@ -289,12 +462,12 @@ def swift_steps(st):
 
 def main():
     S, D = resolve_synth(), resolve_drums()
-    js = ("/* Generated by tools/soundpresets.py — do not edit. Factory presets: 16 Vektur Spectra sounds, 16 Vektur Pulse kits with grooves. */\n"
+    js = ("/* Generated by tools/soundpresets.py — do not edit. Factory presets: 32 Vektur Spectra sounds, 32 Vektur Pulse kits with grooves. */\n"
           "const SYNTH_FACTORY = " + json.dumps(S, ensure_ascii=False) + ";\n"
           "const DRUM_FACTORY = " + json.dumps(D, ensure_ascii=False) + ";\n")
     open(os.path.join(ROOT, "web/sound-presets.js"), "w").write(js)
     sw = ["// Generated by tools/soundpresets.py — do not edit.", "import Foundation", "",
-          "/// Factory presets: 16 Vektur Spectra sounds and 16 Vektur Pulse kits with their grooves.",
+          "/// Factory presets: 32 Vektur Spectra sounds and 32 Vektur Pulse kits with their grooves.",
           "public enum SoundPresetsFactory {",
           "    public static let synth: [SynthPreset] = ["]
     for r in S:

@@ -13,13 +13,13 @@ public final class SpectraEngine: @unchecked Sendable {
     public init() { ptr = vs_create(); owned = true; keepAlive = nil }
     /// The synth inside an AUv3 kernel (lives as long as the kernel, which this keeps alive).
     init(kernel: PluginKernel) {
-        ptr = OpaquePointer(vd_kernel_synth(kernel.ptr)!)
+        ptr = vd_kernel_synth(kernel.ptr)!
         owned = false; keepAlive = kernel
     }
     deinit { if owned { vs_destroy(ptr) } }
 
     /// Only while nothing renders (before the source node is attached).
-    func prepare(sampleRate: Double, maxFrames: UInt32) { vs_prepare(ptr, sampleRate, maxFrames) }
+    public func prepare(sampleRate: Double, maxFrames: UInt32) { vs_prepare(ptr, sampleRate, maxFrames) }
     public func set(_ key: String, _ value: Float) {
         let id = SpectraParams.id(key)
         if id >= 0 { vs_set_param(ptr, id, value) }
@@ -108,5 +108,5 @@ public final class SpectraEngine: @unchecked Sendable {
         return t
     }
     /// [RT] audio thread only.
-    func render(_ l: UnsafeMutablePointer<Float>, _ r: UnsafeMutablePointer<Float>, frames: Int) { vs_render(ptr, l, r, UInt32(frames)) }
+    public func render(_ l: UnsafeMutablePointer<Float>, _ r: UnsafeMutablePointer<Float>, frames: Int) { vs_render(ptr, l, r, UInt32(frames)) }
 }

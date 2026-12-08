@@ -69,8 +69,10 @@ jobs:
         run: |
           cargo build --example glsl2msl
           for f in tests/msl_cpu/cases/*.glsl; do
-            target/debug/examples/glsl2msl "$f" > /tmp/vj.metal
-            xcrun -sdk iphoneos metal -c /tmp/vj.metal -o /tmp/vj.air || { echo "FAILED: $f"; exit 1; }
+            # The translator appends its uniform/texture layout after a //@@VJ-LAYOUT marker (the app reads
+            # it, Metal must not): keep only the shader.
+            target/debug/examples/glsl2msl "$f" | sed '/^\/\/@@VJ-LAYOUT$/,$d' > /tmp/vj.metal
+            xcrun -sdk iphoneos metal -Werror=unknown-attributes -c /tmp/vj.metal -o /tmp/vj.air || { echo "FAILED: $f"; exit 1; }
           done
       - name: Build app + AUv3 (unsigned)
         working-directory: native

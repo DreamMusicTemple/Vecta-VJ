@@ -6,7 +6,8 @@ Targets
   VectaCore    aggregate: builds Frameworks/VectaCore.xcframework from the Rust crate when it is missing
   VectaVJKit   framework: everything in Shared/ (Swift, Metal, C++), resources from Shared/Resources
   VectaVJAU    AUv3 app extension (AUv3/)
-  VectaVJ      the app (App/), embeds VectaVJKit and VectaVJAU
+  VectaVJSend  AUv3 effect 'Vektur VJ Send' (Send/): sends a host channel to a Vektur VJ layer; no VectaVJKit
+  VectaVJ      the app (App/), embeds VectaVJKit, VectaVJAU and VectaVJSend
 """
 import hashlib
 import re
@@ -31,7 +32,7 @@ def q(v):
 
 FILETYPES = {
     'swift': 'sourcecode.swift', 'metal': 'sourcecode.metal', 'cpp': 'sourcecode.cpp.cpp', 'mm': 'sourcecode.cpp.objcpp',
-    'h': 'sourcecode.c.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml',
+    'h': 'sourcecode.c.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml', 'png': 'image.png',
     'plist': 'text.plist.xml', 'entitlements': 'text.plist.entitlements', 'xcassets': 'folder.assetcatalog',
     'modulemap': 'sourcecode.module-map', 'xcframework': 'wrapper.xcframework', 'sh': 'text.script.sh',
 }
@@ -163,9 +164,10 @@ kit_res = list_files('Shared/Resources')
 bridge_files = list_files('Shared/CBridge')
 app_files = list_files('App')
 au_files = list_files('AUv3')
+send_files = list_files('Send')
 tool_files = ['VectaCore/build-ios.sh', 'project.yml']
 
-for f in kit_files + kit_res + bridge_files + app_files + au_files + tool_files:
+for f in kit_files + kit_res + bridge_files + app_files + au_files + send_files + tool_files:
     file_ref(f)
 
 SRC_EXT = ('swift', 'metal', 'cpp', 'mm', 'c', 'm')
@@ -182,6 +184,7 @@ def resources(files, skip=('plist', 'entitlements', 'h')):
 # products
 P_KIT = product('VectaVJKit', 'wrapper.framework', 'VectaVJKit.framework')
 P_AU = product('VectaVJAU', '"wrapper.app-extension"', 'VectaVJAU.appex')
+P_SEND = product('VectaVJSend', '"wrapper.app-extension"', 'VectaVJSend.appex')
 P_APP = product('VectaVJ', 'wrapper.application', 'VectaVJ.app')
 
 # ---------------------------------------------------------------- settings
@@ -193,7 +196,7 @@ COMMON_PROJECT = {
     'CURRENT_PROJECT_VERSION': '1', 'DEVELOPMENT_TEAM': '""', 'ENABLE_STRICT_OBJC_MSGSEND': 'YES',
     'ENABLE_USER_SCRIPT_SANDBOXING': 'NO', 'GCC_C_LANGUAGE_STANDARD': 'gnu11', 'GCC_NO_COMMON_BLOCKS': 'YES',
     'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'MARKETING_VERSION': '1.0.0', 'MTL_FAST_MATH': 'YES', 'SDKROOT': 'iphoneos',
-    'SUPPORTS_MACCATALYST': 'NO', 'SUPPORTED_PLATFORMS': '"iphoneos iphonesimulator"', 'SWIFT_VERSION': '5.0',
+    'SUPPORTS_MACCATALYST': 'NO', 'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD': 'YES', 'SUPPORTED_PLATFORMS': '"iphoneos iphonesimulator"', 'SWIFT_VERSION': '5.0',
     'TARGETED_DEVICE_FAMILY': '2', 'VERSIONING_SYSTEM': '"apple-generic"',
 }
 DEBUG_PROJECT = dict(COMMON_PROJECT, **{
@@ -218,14 +221,21 @@ KIT = dict(INCLUDES, **{
     'MTL_LANGUAGE_REVISION': 'Metal30', 'OTHER_LDFLAGS': '"-lc++"', 'CODE_SIGN_IDENTITY': '""',
 })
 AU = dict(INCLUDES, **{
-    'PRODUCT_NAME': 'VectaVJAU', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.auv3',
+    'PRODUCT_NAME': 'VectaVJAU', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.auv3', 'PROVISIONING_PROFILE_SPECIFIER': '"$(VJ_AU_PROFILE)"',
     'INFOPLIST_FILE': 'AUv3/Info.plist', 'CODE_SIGN_ENTITLEMENTS': 'AUv3/VectaVJAU.entitlements',
     'SWIFT_OBJC_BRIDGING_HEADER': '"AUv3/VectaVJAU-Bridging-Header.h"', 'APPLICATION_EXTENSION_API_ONLY': 'YES',
     'SKIP_INSTALL': 'YES',
     'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks")',
 })
+SEND = {
+    'PRODUCT_NAME': 'VectaVJSend', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.send', 'PROVISIONING_PROFILE_SPECIFIER': '"$(VJ_SEND_PROFILE)"',
+    'INFOPLIST_FILE': 'Send/Info.plist', 'CODE_SIGN_ENTITLEMENTS': 'Send/VJSend.entitlements',
+    'SWIFT_OBJC_BRIDGING_HEADER': '"Send/VJSend-Bridging-Header.h"', 'APPLICATION_EXTENSION_API_ONLY': 'YES',
+    'HEADER_SEARCH_PATHS': '("$(SRCROOT)/Shared/DSP")', 'SKIP_INSTALL': 'YES',
+    'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks")',
+}
 APP = dict(INCLUDES, **{
-    'PRODUCT_NAME': 'VectaVJ', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj',
+    'PRODUCT_NAME': 'VectaVJ', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj', 'PROVISIONING_PROFILE_SPECIFIER': '"$(VJ_APP_PROFILE)"',
     'INFOPLIST_FILE': 'App/Info.plist', 'CODE_SIGN_ENTITLEMENTS': 'App/VectaVJ.entitlements',
     'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon',
     'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks")',
@@ -263,6 +273,7 @@ obj(CORE, 'PBXAggregateTarget', buildConfigurationList=config_list('VectaCore', 
 
 KIT_T = uid('target', 'VectaVJKit')
 AU_T = uid('target', 'VectaVJAU')
+SEND_T = uid('target', 'VectaVJSend')
 APP_T = uid('target', 'VectaVJ')
 
 kit_phases = [
@@ -280,11 +291,19 @@ au_phases = [
 ]
 native_target('VectaVJAU', P_AU, 'com.apple.product-type.app-extension', au_phases, [dependency(KIT_T, 'VectaVJKit', 'au')], AU)
 
+send_phases = [
+    phase('PBXSourcesBuildPhase', 'send', 'src', [build_file('send-src', file_refs[f]) for f in sources(send_files)]),
+    phase('PBXFrameworksBuildPhase', 'send', 'fw', [build_file('send-fw', sdk_framework(n)) for n in ('CoreAudioKit', 'AudioToolbox', 'AVFoundation')]),
+    phase('PBXResourcesBuildPhase', 'send', 'res', [build_file('send-res', file_refs[f]) for f in resources(send_files)]),
+]
+native_target('VectaVJSend', P_SEND, 'com.apple.product-type.app-extension', send_phases, [], SEND)
+
 embed_fw = phase('PBXCopyFilesBuildPhase', 'app', 'embedfw',
                  [build_file('app-embedfw', P_KIT, '{ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }')],
                  dstPath='""', dstSubfolderSpec='10', name=q('Embed Frameworks'))
 embed_ext = phase('PBXCopyFilesBuildPhase', 'app', 'embedext',
-                  [build_file('app-embedext', P_AU, '{ATTRIBUTES = (RemoveHeadersOnCopy, ); }')],
+                  [build_file('app-embedext', P_AU, '{ATTRIBUTES = (RemoveHeadersOnCopy, ); }'),
+                   build_file('app-embedext', P_SEND, '{ATTRIBUTES = (RemoveHeadersOnCopy, ); }')],
                   dstPath='""', dstSubfolderSpec='13', name=q('Embed Foundation Extensions'))
 app_phases = [
     phase('PBXSourcesBuildPhase', 'app', 'src', [build_file('app-src', file_refs[f]) for f in sources(app_files)]),
@@ -293,7 +312,7 @@ app_phases = [
     embed_fw, embed_ext,
 ]
 native_target('VectaVJ', P_APP, 'com.apple.product-type.application', app_phases,
-              [dependency(KIT_T, 'VectaVJKit', 'app'), dependency(AU_T, 'VectaVJAU', 'app')], APP)
+              [dependency(KIT_T, 'VectaVJKit', 'app'), dependency(AU_T, 'VectaVJAU', 'app'), dependency(SEND_T, 'VectaVJSend', 'app')], APP)
 
 # ---------------------------------------------------------------- project
 
@@ -308,7 +327,7 @@ attrs = '{BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; La
 obj(uid('project'), 'PBXProject', attributes=attrs,
     buildConfigurationList=config_list('project', DEBUG_PROJECT, RELEASE_PROJECT), compatibilityVersion=q('Xcode 14.0'),
     developmentRegion='en', hasScannedForEncodings='0', knownRegions=['en', 'Base'], mainGroup=MAIN,
-    productRefGroup=PRODUCTS, projectDirPath='""', projectRoot='""', targets=[APP_T, AU_T, KIT_T, CORE])
+    productRefGroup=PRODUCTS, projectDirPath='""', projectRoot='""', targets=[APP_T, AU_T, SEND_T, KIT_T, CORE])
 
 # ---------------------------------------------------------------- write
 
@@ -358,6 +377,9 @@ scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
          </BuildActionEntry>
          <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
             {ref(AU_T, "VectaVJAU", "VectaVJAU.appex")}
+         </BuildActionEntry>
+         <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
+            {ref(SEND_T, "VectaVJSend", "VectaVJSend.appex")}
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>

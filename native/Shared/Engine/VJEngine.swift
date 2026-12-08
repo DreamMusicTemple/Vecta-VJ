@@ -1,3 +1,4 @@
+import UIKit
 import Foundation
 import QuartzCore
 import MetalKit
@@ -11,6 +12,8 @@ public final class VJEngine {
     let audio = AudioCore()
     let midiClock = MIDIClock()
     let modifierEngine = ModifierEngine()
+    /// Vektur VJ Send plug-ins on other channels of the host (per-layer audio).
+    let sends = SendReceiver()
     let visualLink = VisualLinkRuntime()
     let media: MediaManager?
     private var link: CADisplayLink?
@@ -40,7 +43,15 @@ public final class VJEngine {
         renderer = Renderer()
         media = renderer.map { MediaManager(device: $0.device, camerasAllowed: camerasAllowed) }
         renderer?.warmUp()
+        // iOS asks for memory back (likely inside a DAW, where plug-ins get less): drop every target not drawn this frame
+        memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.renderer?.trim(idleFrames: 1)
+                self?.media?.flushCaches()
+            }
+        }
     }
+    private var memoryObserver: NSObjectProtocol?
 
     public var isGPUAvailable: Bool { renderer != nil }
 
@@ -55,7 +66,7 @@ public final class VJEngine {
 
     /// Battery saving mode: the visuals run at 30 fps instead of 60 (and the Metal views follow, see MetalView).
     public private(set) var batterySaver = false
-    private var frameRange: CAFrameRateRange { batterySaver ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60) }
+    private var frameRange: CAFrameRateRange { batterySaver ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) }
     public func setBatterySaver(_ on: Bool) { batterySaver = on; link?.preferredFrameRateRange = frameRange }
 
     public func stop() { link?.invalidate(); link = nil; stopBackground() }
@@ -148,6 +159,10 @@ public final class VJEngine {
         lastFeatures = f
         if let r = renderer { media?.outputAspect = Double(r.outW) / Double(max(1, r.outH)) }
         store.seqTick(phase: currentPhase, songBeat: songBeat)
+        // Vektur VJ Send plug-ins on other channels: analyse the ones a layer listens to
+        let wantedSends = Set(store.comp.layers.map(\.audioFrom).filter { $0 > 0 })
+        sends.tick(wanted: wantedSends, dt: Float(min(0.1, realDt)), main: f, gain: store.prefs.gain, sensitivity: store.prefs.sensitivity)
+        if sends.live != store.sendsLive { store.sendsLive = sends.live }
         if abs(f.bpm - store.comp.bpm) > 0.05 {
             let b = (f.bpm * 10).rounded() / 10
             store.comp.bpm = b; lastPushedBPM = b
@@ -208,6 +223,7 @@ public final class VJEngine {
                 if store.sel.l == i && store.sel.c == L.active { cueLayerIndex = inputs.count }
             }
             var li = Renderer.LayerInput(layer: L, source: src, weight: weight(L, min(1, max(0, comp.xf + f.linkMaster("m.xf")))))
+            if L.audioFrom > 0 { li.features = sends.features(send: L.audioFrom, main: f) }
             if src != nil, let tr = transFrom[L.id] {
                 li.from = tr.clip.map { source($0, layerSpeed: L.speed) }
                 li.transition = (tr.progress, tr.style)
@@ -230,6 +246,7 @@ public final class VJEngine {
         input.warpSeed = store.pads.warpSeed
         input.warpTime = Float((Date().timeIntervalSinceReferenceDate - store.pads.warpStart) * Double(comp.bpm) / 120)
         renderer.renderFrame(input)
+        store.perf.frame(now: now, gpuMs: renderer.gpuTime.value * 1000)
 
         // ---- one thumbnail per frame
         if !thumbQueue.isEmpty {

@@ -30,6 +30,15 @@
 				<string>35F9.1</string>
 			</array>
 		</dict>
+		<dict>
+			<!-- Size and metadata of the shared files in the App Group container (audio bridge, Vektur VJ Send rings). -->
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

@@ -13,31 +13,34 @@ struct ClipGrid: View {
             GeometryReader { g in
                 let gap: CGFloat = 2
                 let n = store.sceneCount
-                let plusW = m.s(56)
                 // fit up to 8 scenes in view; more scroll horizontally
                 let visible = CGFloat(min(n, 8))
-                let cellW = max(m.cellW, (g.size.width - m.stripW - plusW - gap * (visible + 3)) / visible)
+                let cellW = max(m.cellW, (g.size.width - m.stripW - gap * (visible + 2)) / visible)
                 ScrollView([.horizontal, .vertical]) {
                     VStack(alignment: .leading, spacing: gap) {
-                        HStack(spacing: gap) {
+                        HStack(alignment: .bottom, spacing: gap) {
                             ForEach(0..<n, id: \.self) { c in SceneHeader(column: c).frame(width: cellW) }
-                            Button { store.addScene() } label: {
-                                Text("+ Scene").font(.system(size: m.s(11), weight: .bold)).lineLimit(2).multilineTextAlignment(.center)
-                                    .frame(width: plusW, height: m.s(40))
-                                    .foregroundStyle(n >= Composition.maxScenes ? theme.muted : theme.text)
-                                    .background(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                            // + Scene sits above the Layers column; "Layers" keeps its place underneath it
+                            VStack(alignment: .leading, spacing: m.s(2)) {
+                                Button { store.addScene() } label: {
+                                    Text("+ Scene").font(.system(size: m.s(10), weight: .bold)).lineLimit(1)
+                                        .padding(.horizontal, m.s(8)).frame(height: m.s(20))
+                                        .foregroundStyle(n >= Composition.maxScenes ? theme.muted : theme.text)
+                                        .background(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(n >= Composition.maxScenes)
+                                .accessibilityLabel("Add scene (\(n) of \(Composition.maxScenes))")
+                                Text("Layers").font(.system(size: m.s(12))).foregroundStyle(theme.muted)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(n >= Composition.maxScenes)
-                            .accessibilityLabel("Add scene (\(n) of \(Composition.maxScenes))")
-                            Text("Layers").font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.stripW)
+                            .padding(.leading, m.s(4))
+                            .frame(width: m.stripW, alignment: .leading)
                         }
                         ForEach(Array(store.comp.layers.indices.reversed()), id: \.self) { l in
                             HStack(spacing: gap) {
                                 ForEach(0..<n, id: \.self) { c in
                                     ClipCell(l: l, c: c).frame(width: cellW, height: m.cellH)
                                 }
-                                Color.clear.frame(width: plusW, height: 1)
                                 LayerStrip(l: l).frame(width: m.stripW, height: m.cellH)
                             }
                         }
@@ -45,15 +48,15 @@ struct ClipGrid: View {
                     .padding(gap)
                 }
             }
-            HStack(spacing: m.s(8)) {
-                SmallButton(title: "+ Layer") { store.addLayer() }
-                SmallButton(title: "− Layer") { store.deleteSelectedLayer() }
+            HStack(spacing: m.s(6)) {
+                MiniButton(title: "+ Layer") { store.addLayer() }
+                MiniButton(title: "− Layer") { store.deleteSelectedLayer() }
                 Spacer()
                 if !m.narrow {
                     Text("Tap: play · Hold: menu · Hold + drag: move / swap · Hold scene: length & loop").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
                 }
             }
-            .padding(.horizontal, m.s(8)).padding(.vertical, m.s(6))
+            .padding(.horizontal, m.s(8)).padding(.vertical, m.s(3))
             .overlay(Rectangle().fill(theme.line).frame(height: 1), alignment: .top)
         }
         .background(theme.panel2)
@@ -158,6 +161,78 @@ struct ClipCell: View {
         }
     }
 
+    /// The clip's name strip under the thumbnail (split out of `body` so the type checker stays fast).
+    private func titleBar(_ clip: Clip, active: Bool, selected: Bool) -> some View {
+        let label: String = (clip.missing == true ? "⚠ " : "") + clip.name
+        let fg: Color = active || selected ? theme.accentText : theme.text
+        let bg: Color = active ? theme.accent : (selected ? theme.accent2 : theme.panel)
+        return Text(label)
+            .font(.system(size: m.s(11)))
+            .lineLimit(1)
+            .padding(.horizontal, 5)
+            .frame(maxWidth: .infinity, minHeight: m.s(20), alignment: .leading)
+            .foregroundStyle(fg)
+            .background(bg)
+    }
+
+    // `body` is split into these pieces so the Swift type checker stays within its time limit.
+    private func filledCell(_ clip: Clip, active: Bool, selected: Bool, queued: Bool) -> some View {
+        return VStack(spacing: 0) {
+            ZStack {
+                Rectangle().fill(Color.black)
+                if let img = store.thumbs[clip.id] {
+                    Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                } else if clip.kind == .camera {
+                    Image(systemName: "camera").foregroundStyle(theme.muted)
+                }
+            }
+            .clipped()
+            titleBar(clip, active: active, selected: selected)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 4).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+        .overlay {
+            // waiting for a quantised launch (next beat / bar)
+            if queued {
+                TimelineView(.periodic(from: .now, by: 0.25)) { t in
+                    RoundedRectangle(cornerRadius: 4).inset(by: 2)
+                        .stroke(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .opacity(Int(t.date.timeIntervalSinceReferenceDate * 4) % 2 == 0 ? 1 : 0.2)
+                }
+                .allowsHitTesting(false)
+                .accessibilityLabel("Starts on the next beat or bar")
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if active {
+                stopButton(clip)
+            }
+        }
+        .onAppear { store.requestThumbnail(clip.id) }
+    }
+
+    private func emptyCell(selected: Bool) -> some View {
+        return RoundedRectangle(cornerRadius: 4)
+            .strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .overlay(Image(systemName: "plus").foregroundStyle(theme.line))
+            .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 3).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+    }
+
+    /// Stop just this clip (its layer goes dark; other layers keep playing).
+    private func stopButton(_ clip: Clip) -> some View {
+        return Button { store.stopClip(l, c) } label: {
+            Image(systemName: "stop.fill").font(.system(size: m.s(11), weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: m.s(30), height: m.s(30))
+                .background(Circle().fill(Color.black.opacity(0.7)))
+                .overlay(Circle().stroke(theme.accent, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .padding(m.s(3))
+        .accessibilityLabel("Stop \(clip.name)")
+    }
+
     var body: some View {
         let clip = store.clip(l, c)
         let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
@@ -166,60 +241,9 @@ struct ClipCell: View {
         let queued = store.queued[l] == c && clip != nil
         Group {
             if let clip {
-                VStack(spacing: 0) {
-                    ZStack {
-                        Rectangle().fill(Color.black)
-                        if let img = store.thumbs[clip.id] {
-                            Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                        } else if clip.kind == .camera {
-                            Image(systemName: "camera").foregroundStyle(theme.muted)
-                        }
-                    }
-                    .clipped()
-                    Text((clip.missing == true ? "⚠ " : "") + clip.name)
-                        .font(.system(size: m.s(11)))
-                        .lineLimit(1)
-                        .padding(.horizontal, 5)
-                        .frame(maxWidth: .infinity, minHeight: m.s(20), alignment: .leading)
-                        .foregroundStyle(active || (selected && !active) ? theme.accentText : theme.text)
-                        .background(active ? theme.accent : (selected ? theme.accent2 : theme.panel))
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(active ? theme.accent : Color.clear, lineWidth: 2))
-                .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 4).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
-                .overlay {
-                    // waiting for a quantised launch (next beat / bar)
-                    if queued {
-                        TimelineView(.periodic(from: .now, by: 0.25)) { t in
-                            RoundedRectangle(cornerRadius: 4).inset(by: 2)
-                                .stroke(theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                                .opacity(Int(t.date.timeIntervalSinceReferenceDate * 4) % 2 == 0 ? 1 : 0.2)
-                        }
-                        .allowsHitTesting(false)
-                        .accessibilityLabel("Starts on the next beat or bar")
-                    }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if active {
-                        // Stop just this clip (its layer goes dark; other layers keep playing)
-                        Button { store.stopClip(l, c) } label: {
-                            Image(systemName: "stop.fill").font(.system(size: m.s(11), weight: .bold))
-                                .foregroundStyle(Color.white)
-                                .frame(width: m.s(30), height: m.s(30))
-                                .background(Circle().fill(Color.black.opacity(0.7)))
-                                .overlay(Circle().stroke(theme.accent, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .padding(m.s(3))
-                        .accessibilityLabel("Stop \(clip.name)")
-                    }
-                }
-                .onAppear { store.requestThumbnail(clip.id) }
+                filledCell(clip, active: active, selected: selected, queued: queued)
             } else {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .overlay(Image(systemName: "plus").foregroundStyle(theme.line))
-                    .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 3).stroke(selected ? theme.accent2 : Color.clear, lineWidth: 2))
+                emptyCell(selected: selected)
             }
         }
         .contentShape(Rectangle())
@@ -261,8 +285,18 @@ struct LayerStrip: View {
             let L = store.comp.layers[l]
             VStack(spacing: 2) {
                 Button { store.sel.l = l; store.tab = .layer } label: {
-                    Text(L.name).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.text)
+                    HStack(spacing: 4) {
+                        Text(L.name).font(.system(size: m.s(12), weight: .bold)).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(theme.text)
+                        if L.audioFrom > 0 {
+                            // the layer follows a Vektur VJ Send: its number, lit while that Send is playing
+                            Text("S\(L.audioFrom)").font(.system(size: m.s(9), weight: .heavy, design: .monospaced))
+                                .padding(.horizontal, 3)
+                                .foregroundStyle(store.sendsLive[L.audioFrom - 1] ? theme.accentText : theme.muted)
+                                .background(RoundedRectangle(cornerRadius: 3).fill(store.sendsLive[L.audioFrom - 1] ? theme.accent2 : theme.line))
+                                .accessibilityLabel("Audio from Send \(L.audioFrom)")
+                        }
+                    }
                 }.buttonStyle(.plain)
                 HStack(spacing: 2) {
                     VJSlider(value: store.layerOpacity(l), range: 0...1, def: 1, path: "L\(l).opacity", height: nil, label: "\(L.name) opacity")
@@ -350,7 +384,7 @@ struct MonitorColumn: View {
                 Text("LIVE").font(.system(size: m.s(11), weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2)
                     .foregroundStyle(theme.accentText).background(RoundedRectangle(cornerRadius: 3).fill(theme.accent)).padding(6)
             }
-            .overlay(alignment: .bottomTrailing) { FPSLabel(meters: store.meters).padding(6) }
+            .overlay(alignment: .bottomTrailing) { FPSLabel(meters: store.meters, perf: store.perf).padding(6) }
             .overlay(alignment: .topTrailing) {
                 Button { store.floatingOutput.toggle() } label: {
                     Image(systemName: "rectangle.on.rectangle").font(.system(size: m.s(12), weight: .bold))
@@ -386,7 +420,7 @@ struct MonitorColumn: View {
             if !portrait { label("Crossfader") }
             HStack(spacing: 6) {
                 Text("A").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
-                VJSlider(value: $store.comp.xf, range: 0...1, def: 0.5, path: "xf", height: m.s(50), label: "Crossfader")
+                VJSlider(value: $store.comp.xf, range: 0...1, def: 0.5, path: "xf", height: m.s(25), label: "Crossfader")
                 Text("B").font(.system(size: m.s(13), weight: .bold)).foregroundStyle(theme.text)
             }
             if !portrait { label("Master") }
@@ -434,10 +468,45 @@ struct HoldPad: View {
 
 struct FPSLabel: View {
     @ObservedObject var meters: LiveMeters
+    @ObservedObject var perf: PerfStats
     @Environment(\.vjTheme) var theme
+    @State private var open = false
     var body: some View {
-        Text("\(Int(meters.fps.rounded())) fps").font(.system(size: 10, design: .monospaced))
-            .padding(.horizontal, 4).padding(.vertical, 1).foregroundStyle(theme.text)
-            .background(RoundedRectangle(cornerRadius: 2).fill(theme.panel2))
+        Group {
+            if open { PerfPanel(perf: perf) }
+            else { Text("\(Int(meters.fps.rounded())) fps").font(.system(size: 10, design: .monospaced)) }
+        }
+        .padding(.horizontal, 4).padding(.vertical, 1).foregroundStyle(theme.text)
+        .background(RoundedRectangle(cornerRadius: 2).fill(theme.panel2.opacity(open ? 0.9 : 1)))
+        .contentShape(Rectangle())
+        .onTapGesture { open.toggle(); perf.active = open }
+        .onDisappear { perf.active = false }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(open ? "Performance panel, tap to close" : "Frame rate, tap for performance details")
+    }
+}
+
+/// Tap the fps readout to see how hard the iPad is working (for testing; costs nothing while closed).
+struct PerfPanel: View {
+    @ObservedObject var perf: PerfStats
+    var body: some View {
+        let s = perf.sample
+        VStack(alignment: .leading, spacing: 1) {
+            row("fps", String(format: "%.0f", s.fps))
+            row("slowest", String(format: "%.1f ms", s.worstMs), warn: s.worstMs > 34)
+            row("GPU", String(format: "%.1f ms", s.gpuMs), warn: s.gpuMs > 14)
+            row("CPU", String(format: "%.0f%%", s.cpu), warn: s.cpu > 150)
+            row("memory", String(format: "%.0f MB", s.memoryMB), warn: s.memoryMB > 1200)
+            row("heat", heat(s.thermal), warn: s.thermal == .serious || s.thermal == .critical)
+        }
+        .font(.system(size: 10, design: .monospaced))
+        .padding(.vertical, 2)
+    }
+    private func row(_ k: String, _ v: String, warn: Bool = false) -> some View {
+        HStack(spacing: 6) { Text(k).opacity(0.7); Spacer(minLength: 4); Text(v).foregroundColor(warn ? .orange : nil) }
+            .frame(width: 118)
+    }
+    private func heat(_ t: ProcessInfo.ThermalState) -> String {
+        switch t { case .nominal: return "normal"; case .fair: return "warm"; case .serious: return "hot"; case .critical: return "critical"; @unknown default: return "?" }
     }
 }

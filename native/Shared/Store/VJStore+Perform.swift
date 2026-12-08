@@ -4,7 +4,7 @@ import Foundation
 /// stepped parameters (Variant, Style, Backdrop, Count…) land on whole numbers; Audio and Mix are left alone.
 extension VJStore {
     static let randomStep: Set<String> = ["Variant", "Style", "Backdrop", "Mode", "Count", "Copies", "Sides", "Segments", "Levels", "Phosphor",
-                                          "Input", "Shape", "Shape A", "Shape B", "Pattern", "Scheme", "Nodes", "Rings", "Moons", "Spokes", "Blocks"]
+                                          "Input", "Shape", "Landscape", "Face", "Shape A", "Shape B", "Pattern", "Scheme", "Nodes", "Rings", "Moons", "Spokes", "Blocks"]
     static let randomKeep: Set<String> = ["Audio", "Mix"]
 
     public func randomize(_ o: ParamOwner, defs: [ParamDef]) {

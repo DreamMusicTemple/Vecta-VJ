@@ -109,6 +109,26 @@ struct LibraryPanel: View {
         switch store.library {
         case .sources:
             target(slotLabel)
+            if query.isEmpty {
+                // Generate: another quick way to make a source (shapes, landscapes, faces)
+                Button { store.showGenerate = true } label: {
+                    HStack(spacing: m.s(10)) {
+                        Image(systemName: "wand.and.stars").font(.system(size: m.s(18), weight: .semibold))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Generate").font(.system(size: m.s(15), weight: .bold))
+                            Text("Shapes, landscapes, faces").font(.system(size: m.s(11))).opacity(0.8)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: m.s(12), weight: .bold))
+                    }
+                    .foregroundStyle(theme.accentText)
+                    .padding(.horizontal, m.s(12)).frame(maxWidth: .infinity, minHeight: m.s(52), alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.accent))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens Generate: build a shape, landscape or face source from a few choices")
+            }
             let gens = genItems
             let live = ["Text / lyrics", "Patch (node routing)", "SVG file (stroke animation, masks)…", "SVG sample (sacred geometry)", "Video, image or GIF file…"].filter { hit($0, "Live & files") }
             let styles = Library.textPresets.filter { hit($0.name, "Text styles") }

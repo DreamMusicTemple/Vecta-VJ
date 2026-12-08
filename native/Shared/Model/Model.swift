@@ -209,6 +209,9 @@ public struct Layer: Codable, Identifiable, Hashable, Sendable {
     public var seq: Bool
     /// Playback speed of every clip on the layer (× each clip's own speed and the master speed).
     public var speed: Float
+    /// Where the layer's audio reactivity comes from: 0 = Vektur VJ's own input (the channel it is on, or the app's
+    /// audio input), 1…8 = a Vektur VJ Send plug-in with that number on another channel of the host.
+    public var audioFrom: Int = 0
 
     public init(index: Int, scenes: Int = Layer.defaultScenes) {
         id = UID.make(); name = "Layer \(index + 1)"; opacity = 1; blend = index == 0 ? 0 : 1
@@ -217,7 +220,7 @@ public struct Layer: Codable, Identifiable, Hashable, Sendable {
 
     public var activeClip: Clip? { active >= 0 && active < clips.count ? clips[active] : nil }
 
-    enum CodingKeys: String, CodingKey { case id, name, opacity, blend, mute, solo, xf, clips, active, fx, auto, seq, speed }
+    enum CodingKeys: String, CodingKey { case id, name, opacity, blend, mute, solo, xf, clips, active, fx, auto, seq, speed, audioFrom }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id) ?? UID.make()
@@ -233,6 +236,7 @@ public struct Layer: Codable, Identifiable, Hashable, Sendable {
         auto = try c.decodeIfPresent(Int.self, forKey: .auto) ?? 0
         seq = try c.decodeIfPresent(Bool.self, forKey: .seq) ?? true
         speed = try c.decodeIfPresent(Float.self, forKey: .speed) ?? 1
+        audioFrom = min(max((try? c.decodeIfPresent(Int.self, forKey: .audioFrom)) ?? 0, 0), 8)
     }
 }
 

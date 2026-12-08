@@ -94,6 +94,9 @@ final class MediaManager: NSObject {
     func restart(clipID: String) { videos[clipID]?.restart() }
 
     /// Drops sources for clips that are no longer in any slot (and pauses those that are not playing).
+    /// Low memory: let Core Video drop the camera / video frame textures it is holding for reuse.
+    func flushCaches() { if let c = cache { CVMetalTextureCacheFlush(c, 0) } }
+
     func retain(liveClipIDs: Set<String>, playing: Set<String>) {
         for k in videos.keys where !liveClipIDs.contains(k) { videos[k]?.stop(); videos[k] = nil }
         for k in images.keys where !liveClipIDs.contains(k) { images[k] = nil }

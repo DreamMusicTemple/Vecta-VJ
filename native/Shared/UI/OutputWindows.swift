@@ -94,6 +94,10 @@ struct FloatingOutput: View {
                 }
                 .padding(16)
                 .transition(.opacity)
+                // a tap anywhere shows a large X in the middle: one more tap closes the full-screen output
+                BigCloseButton { store.outputFullscreen = false; store.floatingOutput = false }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
             }
         }
         .contentShape(Rectangle())
@@ -104,7 +108,7 @@ struct FloatingOutput: View {
             withAnimation { showControls = false }
         }
         .statusBarHidden()
-        .accessibilityLabel("Full-screen output. Tap to show controls.")
+        .accessibilityLabel("Full-screen output. Tap to show the close button.")
     }
 
     private func headerButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -123,6 +127,7 @@ struct FloatingOutput: View {
 /// tap for a hint; resize or full-screen it with the system window controls.
 public struct OutputWindowView: View {
     @ObservedObject var store: VJStore
+    @Environment(\.dismissWindow) private var dismissWindow
     @State private var hint = true
     public init(store: VJStore) { self.store = store }
     public var body: some View {
@@ -136,11 +141,37 @@ public struct OutputWindowView: View {
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.8))
                     .padding(8).background(Capsule().fill(.black.opacity(0.6))).padding(16)
                     .transition(.opacity)
+                BigCloseButton { dismissWindow(id: "output") }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
             }
         }
+        .contentShape(Rectangle())
         .onTapGesture { withAnimation { hint.toggle() } }
-        .task { try? await Task.sleep(nanoseconds: 4_000_000_000); withAnimation { hint = false } }
+        .task(id: hint) {
+            guard hint else { return }
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            withAnimation { hint = false }
+        }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+}
+
+/// The large X shown in the middle of a full-screen output after a tap: closes the output.
+struct BigCloseButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 54, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 128, height: 128)
+                .background(Circle().fill(.black.opacity(0.55)))
+                .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 3))
+                .shadow(color: .black.opacity(0.6), radius: 12)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close the output")
     }
 }

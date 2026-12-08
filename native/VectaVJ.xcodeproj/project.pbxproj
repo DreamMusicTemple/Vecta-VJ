@@ -30,7 +30,9 @@
 		123FDEB1F79636E4B823A9BA = {isa = PBXBuildFile; fileRef = 4A68A54D152BF968F0128D19;};
 		12590C53ED50CBA56FE94CB3 = {isa = PBXBuildFile; fileRef = 69A2FDA85A276BF5BAE99885;};
 		12C1C213E00CFA01F18BA238 = {isa = PBXBuildFile; fileRef = 24397CACABECBBDE7BB68E8B;};
+		14507F0C36995EC5D679F1B7 = {isa = PBXBuildFile; fileRef = E71FA53DA8457180791B3C71;};
 		1655AC00FE941AA0D0B2B055 = {isa = PBXBuildFile; fileRef = 95BF5E7408FDCE88BE6B9752;};
+		1765CEF30BEB33B6D532078F = {isa = PBXBuildFile; fileRef = 433AF667ECE409AA62E641CF;};
 		17DE7D991E07F7848A42D5F2 = {isa = PBXBuildFile; fileRef = C8E196E6F06F697305CD3CDE;};
 		195D3DA4566D5B60103D1F6E = {isa = PBXBuildFile; fileRef = 6036ABF7ED6052B1A3886EC4;};
 		1B96CE0BE03F5FAA698012A5 = {isa = PBXBuildFile; fileRef = 3CA57F05CB840CAD87E9E31E;};
@@ -44,11 +46,13 @@
 		2EAAAA1048523FC9F1321F25 = {isa = PBXBuildFile; fileRef = DF3513EA9C91166D075F20CF;};
 		31535A82B2F568316D1A9155 = {isa = PBXBuildFile; fileRef = 77BDB3D18AEC5E13125B9215;};
 		31CD34998858856C0558E510 = {isa = PBXBuildFile; fileRef = 139DF501E012A260D2085D81;};
+		32925AE1C6B35C2971B4CDCD = {isa = PBXBuildFile; fileRef = 7142EEF5D2358E178BBB043E;};
 		342BC237FD4CC7D18DE4BDB1 = {isa = PBXBuildFile; fileRef = 1065DC69501375CFAD9ABECF;};
 		34F508C496591212CEB532CD = {isa = PBXBuildFile; fileRef = CB1A8474D21547FEEE9A7A67;};
 		39D60E340DAF79914AF18012 = {isa = PBXBuildFile; fileRef = 3E7B277FA8C215D60CE36149;};
 		3B5291ACDDD5345AF7F4AE8D = {isa = PBXBuildFile; fileRef = 6E96DE01A00200471CBF3966;};
 		3DD9DA6B77F0A71FD58E862E = {isa = PBXBuildFile; fileRef = ACDFB91371B6A2F0DE549F63;};
+		3E4E3D726522EADF3CCBFB3E = {isa = PBXBuildFile; fileRef = 42A847F19612825CAD0AD641;};
 		3F0D0D2B05ACB72082FA1139 = {isa = PBXBuildFile; fileRef = F2498D32B938A3BE70193BA2;};
 		4070A51395E47053BF67F55E = {isa = PBXBuildFile; fileRef = 535E931C00B1F20AFDEC0FAD;};
 		4092B1BB3102CDDE2A88536B = {isa = PBXBuildFile; fileRef = 75D7699C8EBE4096DE7BCF35;};
@@ -79,6 +83,7 @@
 		636E9426D5965FAD90F59710 = {isa = PBXBuildFile; fileRef = 694043755032CBE7C58ACE46;};
 		65FBD76B2CC585F3BEB0E29B = {isa = PBXBuildFile; fileRef = FF4A2E1F5D43E84F30FBEF51;};
 		67680F04F2E34D1071B113EE = {isa = PBXBuildFile; fileRef = BCE106D7916DBAC25450CF8E;};
+		6C252925448F709AEC5E88CB = {isa = PBXBuildFile; fileRef = 914474752B9280C07D51EA65;};
 		6F3EEBF1DEA084059A28470E = {isa = PBXBuildFile; fileRef = B8150A39A8A2BC385D68C853;};
 		6FA6DE44DCCA702FAFB32806 = {isa = PBXBuildFile; fileRef = 71692997E911465ACEE512DC;};
 		74B5F59E7F2A83D1DD37044D = {isa = PBXBuildFile; fileRef = F9642397C7E8FFE0C65145EF;};
@@ -88,6 +93,8 @@
 		782558FA7CB210148757FBE6 = {isa = PBXBuildFile; fileRef = F73DD01E12A03DE87B7E6906;};
 		7866EE6D32036E2F802D7380 = {isa = PBXBuildFile; fileRef = 9CC6C5B5A3E15AF81864F442;};
 		7DAE05BF4A86B31D3B6C9CBC = {isa = PBXBuildFile; fileRef = D0049AC4BF1E1A281CCCBD54;};
+		7E81087F3C90B0BD5616BA63 = {isa = PBXBuildFile; fileRef = 7A1F90B66A0A1B039EE9DBD3;};
+		7EB2FC30DF035BD8B6BA34C5 = {isa = PBXBuildFile; fileRef = 541F1F22EB50CDBFEE7E3AB9;};
 		7FDDCC674E0AEEAA7CA5B2FC = {isa = PBXBuildFile; fileRef = 2041F8D91CAE36A06A14A70B;};
 		82B13C5F709DD383410AE79F = {isa = PBXBuildFile; fileRef = FB06C9797F8AAE05B66EC85F;};
 		8487CB1A302B3CF2CCFF02B2 = {isa = PBXBuildFile; fileRef = EA47637D9959E018D0381875;};
@@ -104,6 +111,7 @@
 		96760F83CD0FCB37C03844D4 = {isa = PBXBuildFile; fileRef = 07AAE75EC22BD3A51783F830;};
 		9B2C56FB8B1BA6EFCB83094F = {isa = PBXBuildFile; fileRef = 1ECB062C9D52DB5043F9762D;};
 		9B6BBCE8EB710678D17EF05C = {isa = PBXBuildFile; fileRef = 3FB723E4DB71DD30BF5E0A66;};
+		9B6E95B275D92C8F42667324 = {isa = PBXBuildFile; fileRef = BEDBCB9EDEDEC78CCB14FC7A;};
 		9BD974BFB83AADC4D7047593 = {isa = PBXBuildFile; fileRef = 40ACA1DD3DA90A95842E9FA3;};
 		9D5AFB9DF4FBF91ED24D67C1 = {isa = PBXBuildFile; fileRef = 10091AF3424E9DBA292F6971;};
 		9E72CA4508ABAEF71D09E990 = {isa = PBXBuildFile; fileRef = 94A06BCD2A9F0F0222492A89;};
@@ -124,9 +132,12 @@
 		B0CBC2EA8EC4151B5D887F16 = {isa = PBXBuildFile; fileRef = 49192AEE51CE874CED11DF2E;};
 		B70E8958D3D439DFFD1844D1 = {isa = PBXBuildFile; fileRef = 13128F25CA7DE80B70D6E6DD;};
 		B82CED8CC19D809283019198 = {isa = PBXBuildFile; fileRef = D8EB5D0CED7886ACEC84A74A;};
+		B9901C86F07D2023CC501367 = {isa = PBXBuildFile; fileRef = F9642397C7E8FFE0C65145EF;};
 		BA81563036ACC721C81F935B = {isa = PBXBuildFile; fileRef = C2F6EC52FF2EF817A41C20EF;};
 		BBB31320F3455D3B6AC706B1 = {isa = PBXBuildFile; fileRef = 1CE769EEADDD1D5547E288F9;};
 		BCE94F9C374E77098FCAFEEB = {isa = PBXBuildFile; fileRef = EC146F7DD2DA52BB36ADABD1;};
+		BE5AA6291FA6CD4DCD5E2E04 = {isa = PBXBuildFile; fileRef = 686C89C11C55FA0F1289B5E4;};
+		BEEBC74FFCA3E86CB13C5650 = {isa = PBXBuildFile; fileRef = D2576136D7103C36B6457EF3;};
 		BFB12784CB18B1C2E18F6FA0 = {isa = PBXBuildFile; fileRef = E54C67733E5D857CD24CCF2B;};
 		BFBDDEE6256A16F7C2B28AC2 = {isa = PBXBuildFile; fileRef = D60893F92C715353C4B405F8;};
 		C1BD69D3A2A969EB49BADE13 = {isa = PBXBuildFile; fileRef = 6A89E6988CE81B23D975B7FB;};
@@ -135,12 +146,16 @@
 		C6B8EEF9024A72DCE6C5E107 = {isa = PBXBuildFile; fileRef = 4092208B37CB32C1537D6723;};
 		C851D7B429D4E857F40F0010 = {isa = PBXBuildFile; fileRef = 48F4342AC23D7EADC35701BE;};
 		CBB5DEE28F3EFBB594885C8C = {isa = PBXBuildFile; fileRef = 585146B30F76ABBFCFC53131;};
+		CD1F77D350C828EF8D73D186 = {isa = PBXBuildFile; fileRef = C9D5F9E82A3953A787C9BEC7;};
 		CD2A1727ADD08D86BD783B02 = {isa = PBXBuildFile; fileRef = 439326A1A8A79CBE022C56C3;};
 		CDD596BF202D74E57532F781 = {isa = PBXBuildFile; fileRef = 461EEB1BBC7112EADAE52FB2;};
 		CEF65A2F71A857BC3253AA4C = {isa = PBXBuildFile; fileRef = 0E3DB0EB15088B03FA54099C;};
 		CF1EE745781037488851ABFE = {isa = PBXBuildFile; fileRef = 0AA56C306DFCD97EA4F5B064;};
 		D0ECAC5616C55807FD92E90A = {isa = PBXBuildFile; fileRef = C2EB3208268B5977FA30C00E;};
 		D0FEC774A2EB78E31ED2CFA0 = {isa = PBXBuildFile; fileRef = D7211ABFEC245F9004037E34;};
+		D1E71ED469E1A43F1C80580C = {isa = PBXBuildFile; fileRef = 651370E7733C47358FF8B54C;};
+		D2413AD57A975A72FDA62DAC = {isa = PBXBuildFile; fileRef = CB22CDE563690F1DBE76F321;};
+		D61CA9E382E2C5B6A11D436F = {isa = PBXBuildFile; fileRef = 5A29CD2B0A276751F6B46DA5; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };};
 		D91ED140750A50CFDCE88D7D = {isa = PBXBuildFile; fileRef = 7B7E12AB48A26201209FB209;};
 		DA245D89B225B4072D7A0E80 = {isa = PBXBuildFile; fileRef = ECDB52C3A8492F523B51111F;};
 		DBB28C48FEEDCFE05BD8A8D5 = {isa = PBXBuildFile; fileRef = 0E75325B13E0735140BA8619;};
@@ -149,6 +164,7 @@
 		E0737A35C0D303ABDB75F647 = {isa = PBXBuildFile; fileRef = 20E5DA05D2E85D670BD62552;};
 		E17082B83718738F56A9B9F8 = {isa = PBXBuildFile; fileRef = F4520856CC2203301BEE1301;};
 		E2FA16AAFA619A9C85A12425 = {isa = PBXBuildFile; fileRef = AC173ED454DEF0758D89075B;};
+		E670BDF5B19FD0667134A544 = {isa = PBXBuildFile; fileRef = D60893F92C715353C4B405F8;};
 		EA3C8884A86CC42DCEEBA555 = {isa = PBXBuildFile; fileRef = 4D6A225737D903BA7ACE0EBC;};
 		EA6829039C507B4278081006 = {isa = PBXBuildFile; fileRef = 7DFBC8A6DD4391FA840C296C;};
 		EB7EFCEBB5D8F8DA34BCFEC2 = {isa = PBXBuildFile; fileRef = F924609B6BD6A09F4B9B4EDB;};
@@ -160,6 +176,7 @@
 		F40E374B7110BAB83BA6B4A6 = {isa = PBXBuildFile; fileRef = E2E4CEA3BB223D96FACCD47E;};
 		F485FAD6D24078138C521AED = {isa = PBXBuildFile; fileRef = 4E53E601496B7399C3CBCFA1;};
 		F77D5EF20DABA8B69EFC57DA = {isa = PBXBuildFile; fileRef = 4BB85E9093E0FA190D83A304;};
+		FE40C0D0E62BED2F6200438A = {isa = PBXBuildFile; fileRef = A0F26D4D0B44C5EE5A6BD06C;};
 		FF53974B36EE8D8C7AC7D8F7 = {isa = PBXBuildFile; fileRef = 679C590AFADBDFDA82B0ABFB;};
 /* End PBXBuildFile section */
 
@@ -167,6 +184,7 @@
 		2B0C8C9B0D217458B7EC06FA = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = 3AC9562D378B1ABFE8B7CE1C; remoteInfo = VectaVJKit;};
 		4227FAAF5BF3AA09682725C8 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = 83192176BD3DB7A912F5D668; remoteInfo = VectaVJAU;};
 		52892BD4A6304C83F62DB630 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = 3AC9562D378B1ABFE8B7CE1C; remoteInfo = VectaVJKit;};
+		643DE25B4D05B84BB971EE25 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = 254CBC0AD72EA3CD7CECA8DE; remoteInfo = VectaVJSend;};
 		72D165A51E021FD753B672C1 = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595; proxyType = 1; remoteGlobalIDString = BD03415F51069D7EDF6754F1; remoteInfo = VectaCore;};
 /* End PBXContainerItemProxy section */
 
@@ -177,6 +195,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				EF4186E74BEFF1E8814B49EB,
+				D61CA9E382E2C5B6A11D436F,
 			);
 			isa = PBXCopyFilesBuildPhase;
 			name = "Embed Foundation Extensions";
@@ -210,6 +229,7 @@
 		0E75325B13E0735140BA8619 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Patch.swift; sourceTree = "<group>";};
 		10091AF3424E9DBA292F6971 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-zendots.ttf"; sourceTree = "<group>";};
 		1065DC69501375CFAD9ABECF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>";};
+		10F5A27F16E4F8FBF94DE24A = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VJSendRender.h; sourceTree = "<group>";};
 		13128F25CA7DE80B70D6E6DD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequencer.swift; sourceTree = "<group>";};
 		1349E9232C11C8CA299A52C2 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
 		139DF501E012A260D2085D81 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextLibrary.swift; sourceTree = "<group>";};
@@ -222,9 +242,11 @@
 		20E5DA05D2E85D670BD62552 = {isa = PBXFileReference; lastKnownFileType = text; path = "Oxanium-OFL.txt"; sourceTree = "<group>";};
 		21CDA750350B0924758CF123 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VectaVJAU.appex; sourceTree = BUILT_PRODUCTS_DIR;};
 		22986A2D7E5E83848B823FA5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpectraParams.generated.swift; sourceTree = "<group>";};
+		231576C1CB1B263AEE1A24B7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = vj_sends.h; sourceTree = "<group>";};
 		24397CACABECBBDE7BB68E8B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRecorder.swift; sourceTree = "<group>";};
 		26065F332F980BA4C39849D5 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Frameworks/VectaCore.xcframework; sourceTree = "<group>";};
 		27BBDCBE19E24A323A17F245 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-righteous.ttf"; sourceTree = "<group>";};
+		2BA9C230AACD539D65AE9303 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "VJSend-Bridging-Header.h"; sourceTree = "<group>";};
 		2C21067FFF18C62453F0EC1F = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		2EE679BE86AEC1667D754916 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = spectra.h; sourceTree = "<group>";};
 		317C67AB6F4996CE9F5C6A48 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Shaders.swift"; sourceTree = "<group>";};
@@ -235,6 +257,8 @@
 		3FB723E4DB71DD30BF5E0A66 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Fonts.swift"; sourceTree = "<group>";};
 		4092208B37CB32C1537D6723 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-exo2.ttf"; sourceTree = "<group>";};
 		40ACA1DD3DA90A95842E9FA3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPresets.swift; sourceTree = "<group>";};
+		42A847F19612825CAD0AD641 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeTour.swift; sourceTree = "<group>";};
+		433AF667ECE409AA62E641CF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfStats.swift; sourceTree = "<group>";};
 		439326A1A8A79CBE022C56C3 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		439A82B296AB744670722EF4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumPanel.swift; sourceTree = "<group>";};
 		461EEB1BBC7112EADAE52FB2 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>";};
@@ -248,17 +272,21 @@
 		4E9E8DEBFB945B41C5F1F16B = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-monoton.ttf"; sourceTree = "<group>";};
 		531262F8153B69BEE410F9D8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedFonts.swift; sourceTree = "<group>";};
 		535E931C00B1F20AFDEC0FAD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumSamples.swift; sourceTree = "<group>";};
+		541F1F22EB50CDBFEE7E3AB9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DicePanel.swift; sourceTree = "<group>";};
 		575BBEF87744AC2B64B52034 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Modifiers.swift; sourceTree = "<group>";};
 		584610EBB01BDF84214CAD02 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>";};
 		585146B30F76ABBFCFC53131 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT;};
 		58E272E821AF9BB0E31B9655 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumState.swift; sourceTree = "<group>";};
 		594C1F128856C498B66AF896 = {isa = PBXFileReference; lastKnownFileType = text; path = "ShareTechMono-OFL.txt"; sourceTree = "<group>";};
 		5978F9FF727DFBEE1AAED796 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-tektur.ttf"; sourceTree = "<group>";};
+		5A29CD2B0A276751F6B46DA5 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VectaVJSend.appex; sourceTree = BUILT_PRODUCTS_DIR;};
 		5CFA6D42F47A410B30AD8455 = {isa = PBXFileReference; lastKnownFileType = text; path = "Orbitron-OFL.txt"; sourceTree = "<group>";};
 		6036ABF7ED6052B1A3886EC4 = {isa = PBXFileReference; lastKnownFileType = text; path = "Unbounded-OFL.txt"; sourceTree = "<group>";};
 		6054562311ADD129CE8A1EC1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGParser.swift; sourceTree = "<group>";};
+		651370E7733C47358FF8B54C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>";};
 		663D316BC8A5247E4C8AF9A6 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-chakra.ttf"; sourceTree = "<group>";};
 		679C590AFADBDFDA82B0ABFB = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-bebas.ttf"; sourceTree = "<group>";};
+		686C89C11C55FA0F1289B5E4 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicy.swift; sourceTree = "<group>";};
 		694043755032CBE7C58ACE46 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-unbounded.ttf"; sourceTree = "<group>";};
 		69A2FDA85A276BF5BAE99885 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Presets.swift"; sourceTree = "<group>";};
 		69B30B89A2F161A6CE1AB263 = {isa = PBXFileReference; lastKnownFileType = text; path = "Exo2-OFL.txt"; sourceTree = "<group>";};
@@ -272,6 +300,8 @@
 		73755D0B49BFC5BC29DCACA9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>";};
 		75D7699C8EBE4096DE7BCF35 = {isa = PBXFileReference; lastKnownFileType = text; path = "MajorMonoDisplay-OFL.txt"; sourceTree = "<group>";};
 		77BDB3D18AEC5E13125B9215 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynthVisualLink.swift; sourceTree = "<group>";};
+		7978E7C8859406A54E546AAC = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
+		7A1F90B66A0A1B039EE9DBD3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendAudioUnit.swift; sourceTree = "<group>";};
 		7B7E12AB48A26201209FB209 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-wallpoet.ttf"; sourceTree = "<group>";};
 		7CE394FE8B6DE674B0044BB4 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
 		7DFBC8A6DD4391FA840C296C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Scenes.swift"; sourceTree = "<group>";};
@@ -281,6 +311,7 @@
 		8A8B0A29A8EE76A29F8AB44F = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VDRenderBlockFactory.mm; sourceTree = "<group>";};
 		8BA21CBC2D525E3F3A6942C6 = {isa = PBXFileReference; lastKnownFileType = text; path = "Teko-OFL.txt"; sourceTree = "<group>";};
 		8C77FADC5B500BC055E9A8E8 = {isa = PBXFileReference; lastKnownFileType = text; path = "BebasNeue-OFL.txt"; sourceTree = "<group>";};
+		914474752B9280C07D51EA65 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendReceiver.swift; sourceTree = "<group>";};
 		92621AC7D1D4B695B2741E65 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserGuideView.swift; sourceTree = "<group>";};
 		9326A1E0B87FD84CF49EB266 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Live.swift"; sourceTree = "<group>";};
 		94A06BCD2A9F0F0222492A89 = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>";};
@@ -288,8 +319,10 @@
 		95BF5E7408FDCE88BE6B9752 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalShaderHost.swift; sourceTree = "<group>";};
 		982827FEA39BDF0FD6B4E781 = {isa = PBXFileReference; lastKnownFileType = text; path = "ZenDots-OFL.txt"; sourceTree = "<group>";};
 		98D0EDBFAFA85F70C83AC3D9 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = vecta_dsp.h; sourceTree = "<group>";};
+		9A8E86C6769588E353640F3D = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VJSend.entitlements; sourceTree = "<group>";};
 		9B87C52D20A86DFA8F602A75 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Perform.swift"; sourceTree = "<group>";};
 		9CC6C5B5A3E15AF81864F442 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Banks.swift; sourceTree = "<group>";};
+		A0F26D4D0B44C5EE5A6BD06C = {isa = PBXFileReference; lastKnownFileType = image.png; path = DMTLogo.png; sourceTree = "<group>";};
 		A1FE91BDBA04B8B3666E26BC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.generated.swift; sourceTree = "<group>";};
 		A2D21BC397E340CB39C4EC6F = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT;};
 		A3336B32F49C22362899E612 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = spectra_params.h; sourceTree = "<group>";};
@@ -307,12 +340,16 @@
 		BCE03EEE34D2F8CCD807D57F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaManager.swift; sourceTree = "<group>";};
 		BCE106D7916DBAC25450CF8E = {isa = PBXFileReference; lastKnownFileType = text; path = "Bungee-OFL.txt"; sourceTree = "<group>";};
 		BEACF7DA6F948688A4836E2E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPresets.generated.swift; sourceTree = "<group>";};
+		BEDBCB9EDEDEC78CCB14FC7A = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VJSendRender.mm; sourceTree = "<group>";};
 		C2EB3208268B5977FA30C00E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualLink.swift; sourceTree = "<group>";};
 		C2F6EC52FF2EF817A41C20EF = {isa = PBXFileReference; lastKnownFileType = text; path = "Rajdhani-OFL.txt"; sourceTree = "<group>";};
 		C8E196E6F06F697305CD3CDE = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumParams.generated.swift; sourceTree = "<group>";};
+		C9D5F9E82A3953A787C9BEC7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratePanel.swift; sourceTree = "<group>";};
 		CAE9BA42E1C7B16ACEE5A685 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-vt323.ttf"; sourceTree = "<group>";};
 		CB1A8474D21547FEEE9A7A67 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT;};
+		CB22CDE563690F1DBE76F321 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		D0049AC4BF1E1A281CCCBD54 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>";};
+		D2576136D7103C36B6457EF3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendViewController.swift; sourceTree = "<group>";};
 		D3E84685DB6D6E5A2D4D9235 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+DrumSamples.swift"; sourceTree = "<group>";};
 		D40D9B1E0670034162B2B1AF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputMapView.swift; sourceTree = "<group>";};
 		D60893F92C715353C4B405F8 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT;};
@@ -329,6 +366,7 @@
 		E2E4CEA3BB223D96FACCD47E = {isa = PBXFileReference; lastKnownFileType = text; path = "RussoOne-OFL.txt"; sourceTree = "<group>";};
 		E54C67733E5D857CD24CCF2B = {isa = PBXFileReference; lastKnownFileType = text; path = "ChakraPetch-OFL.txt"; sourceTree = "<group>";};
 		E55FAF754FB9DB2B09F88B47 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-ios.sh"; sourceTree = "<group>";};
+		E71FA53DA8457180791B3C71 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Dice.swift"; sourceTree = "<group>";};
 		E7C380F09A761B6BA428D437 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveViews.swift; sourceTree = "<group>";};
 		E8679F4417D5C286FBDAAAE7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = drums_params.h; sourceTree = "<group>";};
 		EA47637D9959E018D0381875 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-audiowide.ttf"; sourceTree = "<group>";};
@@ -363,6 +401,16 @@
 				34F508C496591212CEB532CD,
 				74B5F59E7F2A83D1DD37044D,
 				6337D6B3566FDD8F0B77D7E9,
+			);
+			isa = PBXFrameworksBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AF74B8026535D9766A9821E = {
+			buildActionMask = 2147483647;
+			files = (
+				32925AE1C6B35C2971B4CDCD,
+				E670BDF5B19FD0667134A544,
+				B9901C86F07D2023CC501367,
 			);
 			isa = PBXFrameworksBuildPhase;
 			runOnlyForDeploymentPostprocessing = 0;
@@ -412,6 +460,7 @@
 				2EE679BE86AEC1667D754916,
 				A3336B32F49C22362899E612,
 				98D0EDBFAFA85F70C83AC3D9,
+				231576C1CB1B263AEE1A24B7,
 			);
 			isa = PBXGroup;
 			path = DSP;
@@ -436,6 +485,7 @@
 			children = (
 				1CE769EEADDD1D5547E288F9,
 				21CDA750350B0924758CF123,
+				5A29CD2B0A276751F6B46DA5,
 				F5F3176FBA984B4FBA48F01F,
 			);
 			isa = PBXGroup;
@@ -447,8 +497,10 @@
 				B460ACA26B83D796BF4C55F8,
 				BCE03EEE34D2F8CCD807D57F,
 				95BF5E7408FDCE88BE6B9752,
+				433AF667ECE409AA62E641CF,
 				3CA57F05CB840CAD87E9E31E,
 				6054562311ADD129CE8A1EC1,
+				914474752B9280C07D51EA65,
 				AB6F0D866F024683410C489E,
 				94A06BCD2A9F0F0222492A89,
 				F4057C794F95F0029BA125EE,
@@ -482,12 +534,28 @@
 				9D10A42589C8F5479091BEBD,
 				267AEBE1BACFD8AB573455B5,
 				070980B76F29D530E39D52B9,
+				9BA56DA1583C29F63756DCAF,
 				9D2374242B0E5BD5EC0D7872,
 				0472EA44FB404EFE483E80E7,
 				A31C0EC790268634488B0081,
 				2AC8BA37DAC32D5437812408,
 			);
 			isa = PBXGroup;
+			sourceTree = "<group>";
+		};
+		9BA56DA1583C29F63756DCAF = {
+			children = (
+				7978E7C8859406A54E546AAC,
+				CB22CDE563690F1DBE76F321,
+				7A1F90B66A0A1B039EE9DBD3,
+				D2576136D7103C36B6457EF3,
+				2BA9C230AACD539D65AE9303,
+				9A8E86C6769588E353640F3D,
+				10F5A27F16E4F8FBF94DE24A,
+				BEDBCB9EDEDEC78CCB14FC7A,
+			);
+			isa = PBXGroup;
+			path = Send;
 			sourceTree = "<group>";
 		};
 		9D10A42589C8F5479091BEBD = {
@@ -564,10 +632,13 @@
 		C6E9172DC58EAD8C09EC2B05 = {
 			children = (
 				B8150A39A8A2BC385D68C853,
+				651370E7733C47358FF8B54C,
 				4A68A54D152BF968F0128D19,
 				AC173ED454DEF0758D89075B,
 				461EEB1BBC7112EADAE52FB2,
+				541F1F22EB50CDBFEE7E3AB9,
 				439A82B296AB744670722EF4,
+				C9D5F9E82A3953A787C9BEC7,
 				BA6617125869B0BE52D56F3C,
 				49192AEE51CE874CED11DF2E,
 				E7C380F09A761B6BA428D437,
@@ -575,6 +646,7 @@
 				E0FB033F4C7E6E39E1F02A8A,
 				B2A684AF9AFED3F6EA92DE68,
 				2041F8D91CAE36A06A14A70B,
+				686C89C11C55FA0F1289B5E4,
 				07AAE75EC22BD3A51783F830,
 				13128F25CA7DE80B70D6E6DD,
 				DF3513EA9C91166D075F20CF,
@@ -582,6 +654,7 @@
 				77BDB3D18AEC5E13125B9215,
 				D0049AC4BF1E1A281CCCBD54,
 				92621AC7D1D4B695B2741E65,
+				42A847F19612825CAD0AD641,
 			);
 			isa = PBXGroup;
 			path = UI;
@@ -618,6 +691,7 @@
 		E69AD45C036AAEF9C294A7E2 = {
 			children = (
 				6F448C357EF867987A6088A3,
+				A0F26D4D0B44C5EE5A6BD06C,
 				B5997D190B2FD83B151D630D,
 				34BD9760F9F1E094AA20E13A,
 			);
@@ -628,6 +702,7 @@
 		FC70A5B82B49F0D4F4807743 = {
 			children = (
 				9CC6C5B5A3E15AF81864F442,
+				E71FA53DA8457180791B3C71,
 				D3E84685DB6D6E5A2D4D9235,
 				6A3D57B835B1BD156A7C1598,
 				3FB723E4DB71DD30BF5E0A66,
@@ -693,12 +768,30 @@
 			dependencies = (
 				8FC459832EE432E22BAC55B0,
 				7EF5E14697C797F417C126F3,
+				FC475FBEC42CA9500129C632,
 			);
 			isa = PBXNativeTarget;
 			name = VectaVJ;
 			productName = VectaVJ;
 			productReference = F5F3176FBA984B4FBA48F01F;
 			productType = "com.apple.product-type.application";
+		};
+		254CBC0AD72EA3CD7CECA8DE = {
+			buildConfigurationList = C36B4B19FF8936D0EF59F4B9;
+			buildPhases = (
+				9415DD3132719184AD721B1C,
+				8AF74B8026535D9766A9821E,
+				8669AC15175A01B436C8F67A,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			isa = PBXNativeTarget;
+			name = VectaVJSend;
+			productName = VectaVJSend;
+			productReference = 5A29CD2B0A276751F6B46DA5;
+			productType = "com.apple.product-type.app-extension";
 		};
 		3AC9562D378B1ABFE8B7CE1C = {
 			buildConfigurationList = 6B406752914902D8BF906DD2;
@@ -757,6 +850,7 @@
 			targets = (
 				1181CE4006D7BF7F30538200,
 				83192176BD3DB7A912F5D668,
+				254CBC0AD72EA3CD7CECA8DE,
 				3AC9562D378B1ABFE8B7CE1C,
 				BD03415F51069D7EDF6754F1,
 			);
@@ -777,6 +871,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				509E836FC04D6C69E64CB7EF,
+				FE40C0D0E62BED2F6200438A,
 				8487CB1A302B3CF2CCFF02B2,
 				FF53974B36EE8D8C7AC7D8F7,
 				4E69E54D257B3A3485B3CDBD,
@@ -830,6 +925,14 @@
 			isa = PBXResourcesBuildPhase;
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8669AC15175A01B436C8F67A = {
+			buildActionMask = 2147483647;
+			files = (
+				D2413AD57A975A72FDA62DAC,
+			);
+			isa = PBXResourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E2163087DECE9390788169A4 = {
 			buildActionMask = 2147483647;
 			files = (
@@ -871,8 +974,10 @@
 				9234407559D661E100CD8D56,
 				A4F8E24CE7FEADB762AED675,
 				1655AC00FE941AA0D0B2B055,
+				1765CEF30BEB33B6D532078F,
 				1B96CE0BE03F5FAA698012A5,
 				A9B53D71EFA77C6FE953F4EE,
+				6C252925448F709AEC5E88CB,
 				AC94AE4BB1B5C1AA13E8735B,
 				9E72CA4508ABAEF71D09E990,
 				0EFDFD232067EC591DA38CD8,
@@ -899,6 +1004,7 @@
 				31CD34998858856C0558E510,
 				D0ECAC5616C55807FD92E90A,
 				7866EE6D32036E2F802D7380,
+				14507F0C36995EC5D679F1B7,
 				5359E8203332E4C85235E79F,
 				86A619DD03BFDC6D0A199B0F,
 				9B6BBCE8EB710678D17EF05C,
@@ -912,10 +1018,13 @@
 				BCE94F9C374E77098FCAFEEB,
 				59A9693676DC2168D320A026,
 				6F3EEBF1DEA084059A28470E,
+				D1E71ED469E1A43F1C80580C,
 				123FDEB1F79636E4B823A9BA,
 				E2FA16AAFA619A9C85A12425,
 				CDD596BF202D74E57532F781,
+				7EB2FC30DF035BD8B6BA34C5,
 				AD9BD6E125343AB2F437F6BA,
+				CD1F77D350C828EF8D73D186,
 				765655FE5BB110CAC5FA94E6,
 				B0CBC2EA8EC4151B5D887F16,
 				94456725F3B91AD718BBDD7B,
@@ -923,6 +1032,7 @@
 				43B347577A99FC6F5950E361,
 				62CC261C5FF34053A85A7928,
 				7FDDCC674E0AEEAA7CA5B2FC,
+				BE5AA6291FA6CD4DCD5E2E04,
 				96760F83CD0FCB37C03844D4,
 				B70E8958D3D439DFFD1844D1,
 				2EAAAA1048523FC9F1321F25,
@@ -930,6 +1040,17 @@
 				31535A82B2F568316D1A9155,
 				7DAE05BF4A86B31D3B6C9CBC,
 				4F773E1A70316B1F56FFAF19,
+				3E4E3D726522EADF3CCBFB3E,
+			);
+			isa = PBXSourcesBuildPhase;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9415DD3132719184AD721B1C = {
+			buildActionMask = 2147483647;
+			files = (
+				7E81087F3C90B0BD5616BA63,
+				BEEBC74FFCA3E86CB13C5650,
+				9B6E95B275D92C8F42667324,
 			);
 			isa = PBXSourcesBuildPhase;
 			runOnlyForDeploymentPostprocessing = 0;
@@ -962,6 +1083,7 @@
 		7EF5E14697C797F417C126F3 = {isa = PBXTargetDependency; target = 83192176BD3DB7A912F5D668; targetProxy = 4227FAAF5BF3AA09682725C8;};
 		8FC459832EE432E22BAC55B0 = {isa = PBXTargetDependency; target = 3AC9562D378B1ABFE8B7CE1C; targetProxy = 52892BD4A6304C83F62DB630;};
 		BDE4B49A5B7F2932BF5E36FD = {isa = PBXTargetDependency; target = 3AC9562D378B1ABFE8B7CE1C; targetProxy = 2B0C8C9B0D217458B7EC06FA;};
+		FC475FBEC42CA9500129C632 = {isa = PBXTargetDependency; target = 254CBC0AD72EA3CD7CECA8DE; targetProxy = 643DE25B4D05B84BB971EE25;};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -974,6 +1096,7 @@
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
 				PRODUCT_NAME = VectaVJ;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
 			isa = XCBuildConfiguration;
@@ -1010,6 +1133,7 @@
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
 				PRODUCT_NAME = VectaVJ;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
 			isa = XCBuildConfiguration;
@@ -1024,6 +1148,7 @@
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
 				PRODUCT_NAME = VectaVJAU;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 				SWIFT_OBJC_BRIDGING_HEADER = "AUv3/VectaVJAU-Bridging-Header.h";
@@ -1086,6 +1211,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -1102,6 +1228,22 @@
 			};
 			isa = XCBuildConfiguration;
 			name = Release;
+		};
+		96D97D04D3DE898F7368E105 = {
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Send/VJSend.entitlements;
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Shared/DSP");
+				INFOPLIST_FILE = Send/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.send;
+				PRODUCT_NAME = VectaVJSend;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_SEND_PROFILE)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Send/VJSend-Bridging-Header.h";
+			};
+			isa = XCBuildConfiguration;
+			name = Debug;
 		};
 		D48F58F8CA231B2301441318 = {
 			buildSettings = {
@@ -1133,6 +1275,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -1141,6 +1284,22 @@
 			};
 			isa = XCBuildConfiguration;
 			name = Debug;
+		};
+		E07D2483BB11E008579DEFB0 = {
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Send/VJSend.entitlements;
+				HEADER_SEARCH_PATHS = ("$(SRCROOT)/Shared/DSP");
+				INFOPLIST_FILE = Send/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.send;
+				PRODUCT_NAME = VectaVJSend;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_SEND_PROFILE)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Send/VJSend-Bridging-Header.h";
+			};
+			isa = XCBuildConfiguration;
+			name = Release;
 		};
 		F15C3D415128E2D9A58D3232 = {
 			buildSettings = {
@@ -1151,6 +1310,7 @@
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
 				PRODUCT_NAME = VectaVJAU;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 				SWIFT_OBJC_BRIDGING_HEADER = "AUv3/VectaVJAU-Bridging-Header.h";
@@ -1201,6 +1361,15 @@
 			buildConfigurations = (
 				D48F58F8CA231B2301441318,
 				6AFE22E70BE079CBB63426F8,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			isa = XCConfigurationList;
+		};
+		C36B4B19FF8936D0EF59F4B9 = {
+			buildConfigurations = (
+				96D97D04D3DE898F7368E105,
+				E07D2483BB11E008579DEFB0,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

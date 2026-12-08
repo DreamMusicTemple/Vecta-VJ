@@ -133,7 +133,14 @@ struct ParamRow: View {
         }
     }
 
-    private func format(_ v: Float) -> String { abs(def.max - def.min) >= 20 ? String(format: "%.0f", v) : String(format: "%.2f", v) }
+    private func format(_ v: Float) -> String {
+        // Generate's selectors show their choice by name (Torus, Ocean, Robot…)
+        if case .clip(let l, let c) = owner, store.comp.layers.indices.contains(l), store.comp.layers[l].clips.indices.contains(c),
+           let g = store.comp.layers[l].clips[c]?.gen, let names = GenerateLibrary.choiceNames[g]?[def.name], !names.isEmpty {
+            return names[min(max(Int(v.rounded()), 0), names.count - 1)]
+        }
+        return abs(def.max - def.min) >= 20 ? String(format: "%.0f", v) : String(format: "%.2f", v)
+    }
 }
 
 struct Chip: View {
@@ -239,6 +246,26 @@ struct SmallButton: View {
     }
 }
 
+/// Half-height SmallButton (+ / − Layer).
+struct MiniButton: View {
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    let title: String
+    var a11y: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.system(size: m.s(10), weight: .semibold))
+                .frame(minWidth: m.s(20), minHeight: m.s(20)).padding(.horizontal, m.s(6))
+                .foregroundStyle(theme.text)
+                .overlay(RoundedRectangle(cornerRadius: 3).stroke(theme.line))
+                .contentShape(Rectangle().inset(by: -m.s(6)))   // the touch area stays comfortable
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(a11y ?? title)
+    }
+}
+
 // MARK: - jog wheel (scratch)
 
 struct JogWheel: View {
@@ -307,6 +334,11 @@ struct MetalMonitor: UIViewRepresentable {
         // battery saving: output 30 fps, monitors 15 fps
         let fps = store.prefs.batterySaver ? (kind == .output ? 30 : 15) : (kind == .output ? 60 : 30)
         if v.preferredFramesPerSecond != fps { v.preferredFramesPerSecond = fps }
+        // Zoomed out, the view is laid out larger than it appears: draw at the size it appears on screen, so a 50 %
+        // zoom doesn't render (and keep in memory) four times the pixels.
+        let screenScale = max(1, v.traitCollection.displayScale)
+        let want = screenScale * min(1, max(0.25, context.environment.vjZoom))
+        if abs(v.contentScaleFactor - want) > 0.01 { v.contentScaleFactor = want }
     }
 
     final class Coordinator: NSObject, MTKViewDelegate {
