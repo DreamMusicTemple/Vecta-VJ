@@ -118,17 +118,28 @@ jobs:
       - name: Check the API key with App Store Connect
         run: python3 tools/ci/asc_check.py "$KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID" com.dreammusictemple.vekturvj
 
+      - name: Set up distribution signing (certificate + App Store profiles via the API; no devices needed)
+        env:
+          BUNDLE_ID: com.dreammusictemple.vekturvj
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography requests 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography requests
+          python3 tools/ci/asc_signing.py setup
+
       - name: Archive (Release)
         working-directory: native
         run: |
           set -o pipefail
+          if [ "$VJ_APP_GROUP_OK" != 1 ]; then   # App Group not assigned to both App IDs yet: sign this build without it
+            for f in App/VectaVJ.entitlements AUv3/VectaVJAU.entitlements; do
+              printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n' > "$f"
+            done
+          fi
           if xcodebuild archive \
             -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/VekturVJ.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" OTHER_CODE_SIGN_FLAGS="--keychain $VJ_KEYCHAIN" \
+            VJ_APP_PROFILE="$VJ_APP_PROFILE" VJ_AU_PROFILE="$VJ_AU_PROFILE" \
             > "$RUNNER_TEMP/archive.log" 2>&1; then
             grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" "$RUNNER_TEMP/archive.log" || true
           else
@@ -152,12 +163,28 @@ jobs:
       - name: Export and upload to App Store Connect
         run: |
           set -o pipefail
-          sed "s/TEAM_ID_PLACEHOLDER/${APPLE_TEAM_ID}/" tools/ci/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.dreammusictemple.vekturvj</key><string>${VJ_APP_PROFILE}</string>
+              <key>com.dreammusictemple.vekturvj.auv3</key><string>${VJ_AU_PROFILE}</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><false/>
+          </dict></plist>
+          EOF
           if ! xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/VekturVJ.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/export.log"; then
             if grep -qi "application record" "$RUNNER_TEMP/export.log"; then
@@ -181,6 +208,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Remove the key
+      - name: Remove the build keychain and the key (the certificate and profiles stay)
         if: always()
-        run: rm -rf "$RUNNER_TEMP/keys"
+        run: |
+          [ -f "$KEY_PATH" ] && python3 tools/ci/asc_signing.py cleanup || true
+          rm -rf "$RUNNER_TEMP/keys"

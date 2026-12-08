@@ -973,6 +973,7 @@
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				PRODUCT_NAME = VectaVJ;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
@@ -1009,6 +1010,7 @@
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_APP_PROFILE)";
 				PRODUCT_NAME = VectaVJ;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
 			};
@@ -1023,6 +1025,7 @@
 				INFOPLIST_FILE = AUv3/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				PRODUCT_NAME = VectaVJAU;
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
@@ -1150,6 +1153,7 @@
 				INFOPLIST_FILE = AUv3/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
 				PRODUCT_BUNDLE_IDENTIFIER = com.dreammusictemple.vekturvj.auv3;
+				PROVISIONING_PROFILE_SPECIFIER = "$(VJ_AU_PROFILE)";
 				PRODUCT_NAME = VectaVJAU;
 				SKIP_INSTALL = YES;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Shared/CBridge";
