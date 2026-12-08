@@ -143,6 +143,7 @@ public struct RootView: View {
         .sheet(isPresented: $store.showSettings) {
             SettingsView().environmentObject(store).environment(\.vjTheme, store.theme)
         }
+        .modifier(PhotosImport(store: store))
         .focusable()
         .focused($keyboardFocus)
         .focusEffectDisabled()

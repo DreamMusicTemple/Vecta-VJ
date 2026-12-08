@@ -100,6 +100,7 @@
 		7FDDCC674E0AEEAA7CA5B2FC = {isa = PBXBuildFile; fileRef = 2041F8D91CAE36A06A14A70B;};
 		82B13C5F709DD383410AE79F = {isa = PBXBuildFile; fileRef = FB06C9797F8AAE05B66EC85F;};
 		8487CB1A302B3CF2CCFF02B2 = {isa = PBXBuildFile; fileRef = EA47637D9959E018D0381875;};
+		84FC28B9B731DBB303641B91 = {isa = PBXBuildFile; fileRef = 5E8E4B2DE189417B6A26A5E0;};
 		86A619DD03BFDC6D0A199B0F = {isa = PBXBuildFile; fileRef = 6A3D57B835B1BD156A7C1598;};
 		86E604BB52F180DEBE160C25 = {isa = PBXBuildFile; fileRef = ACD3D57FE9988CD07B8D1BB0;};
 		88ED4206A101CB28E8656FFC = {isa = PBXBuildFile; fileRef = D584B213C3C745396CDA25D8;};
@@ -287,6 +288,7 @@
 		5978F9FF727DFBEE1AAED796 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-tektur.ttf"; sourceTree = "<group>";};
 		5A29CD2B0A276751F6B46DA5 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VectaVJSend.appex; sourceTree = BUILT_PRODUCTS_DIR;};
 		5CFA6D42F47A410B30AD8455 = {isa = PBXFileReference; lastKnownFileType = text; path = "Orbitron-OFL.txt"; sourceTree = "<group>";};
+		5E8E4B2DE189417B6A26A5E0 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosImport.swift; sourceTree = "<group>";};
 		6036ABF7ED6052B1A3886EC4 = {isa = PBXFileReference; lastKnownFileType = text; path = "Unbounded-OFL.txt"; sourceTree = "<group>";};
 		6054562311ADD129CE8A1EC1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGParser.swift; sourceTree = "<group>";};
 		651370E7733C47358FF8B54C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>";};
@@ -657,6 +659,7 @@
 				D40D9B1E0670034162B2B1AF,
 				E0FB033F4C7E6E39E1F02A8A,
 				B2A684AF9AFED3F6EA92DE68,
+				5E8E4B2DE189417B6A26A5E0,
 				2041F8D91CAE36A06A14A70B,
 				686C89C11C55FA0F1289B5E4,
 				07AAE75EC22BD3A51783F830,
@@ -1052,6 +1055,7 @@
 				8A6968B56463D8504DB9D104,
 				43B347577A99FC6F5950E361,
 				62CC261C5FF34053A85A7928,
+				84FC28B9B731DBB303641B91,
 				7FDDCC674E0AEEAA7CA5B2FC,
 				BE5AA6291FA6CD4DCD5E2E04,
 				96760F83CD0FCB37C03844D4,

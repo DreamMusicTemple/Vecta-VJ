@@ -156,6 +156,7 @@ struct ClipCell: View {
             Button { store.motionEditor = SlotRef(l: l, c: c) } label: {
                 Label(clip.motion?.on == true ? "Motion path… (on)" : "Motion path…", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
             }
+            Button { store.select(l, c, tab: .clip); store.pickPhotos = true } label: { Label("Replace with a photo or video from Photos…", systemImage: "photo.on.rectangle") }
             Button { store.clipRename(l, c) } label: { Label("Rename…", systemImage: "pencil") }
             Button { store.saveClipToBank(clip) } label: { Label("Save to a bank…", systemImage: "tray.and.arrow.down") }
             Button(role: .destructive) { store.clipDelete(l, c) } label: { Label("Delete", systemImage: "trash") }
@@ -163,6 +164,7 @@ struct ClipCell: View {
             if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)”", systemImage: "doc.on.clipboard") } }
             Button { store.select(l, c, tab: .clip); store.library = .sources } label: { Label("Load a source…", systemImage: "sparkles") }
             Button { store.select(l, c, tab: .clip); store.library = .banks } label: { Label("From a bank…", systemImage: "tray.full") }
+            Button { store.select(l, c, tab: .clip); store.pickPhotos = true } label: { Label("Photo or video from Photos…", systemImage: "photo.on.rectangle") }
             Button { store.select(l, c, tab: .clip); store.pickBankFiles = true } label: { Label("Import a file (video, image, GIF)…", systemImage: "square.and.arrow.down") }
         }
     }

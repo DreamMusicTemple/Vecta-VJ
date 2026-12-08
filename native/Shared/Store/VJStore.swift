@@ -239,6 +239,8 @@ public final class VJStore: ObservableObject {
     @Published public var bankPicker: BankPickRequest?
     @Published public var renameRequest: RenameRequest?
     @Published public var pickBankFiles = false
+    /// Shows Apple's photo picker; the chosen photo or video loads into the selected slot (PhotosImport.swift).
+    @Published public var pickPhotos = false
     public private(set) var engine: VJEngine!
 
     /// Standalone-only hooks the app target installs (audio input changes, OSC).
@@ -456,10 +458,10 @@ public final class VJStore: ObservableObject {
     /// ↻: every LFO starts its cycle (and its count) again now.
     public func restartLFOs() { engine.lfoEngine.restart(onLaunch: false, defs: comp.lfos) }
 
-    public func importMedia(_ url: URL) {
+    public func importMedia(_ url: URL, name display: String? = nil) {
         do {
             let name = try MediaManager.importFile(url)
-            load(.media(file: name, name: (url.deletingPathExtension().lastPathComponent).prefix(24).description))
+            load(.media(file: name, name: (display ?? url.deletingPathExtension().lastPathComponent).prefix(24).description))
         } catch { flash("Couldn't import that file") }
     }
 

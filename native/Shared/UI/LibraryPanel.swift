@@ -1,8 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import AVFoundation
-import PhotosUI
-import CoreTransferable
 
 struct LibraryPanel: View {
     @EnvironmentObject var store: VJStore
@@ -12,8 +10,6 @@ struct LibraryPanel: View {
     @State private var importingComp = false
     @State private var importingSVG = false
     @State private var confirmNew = false
-    @State private var pickingPhotos = false
-    @State private var photoItem: PhotosPickerItem?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,20 +39,6 @@ struct LibraryPanel: View {
         .overlay(Rectangle().fill(theme.line).frame(width: 1), alignment: .trailing)
         .fileImporter(isPresented: $importingMedia, allowedContentTypes: [.movie, .video, .image, .gif, .quickTimeMovie, .mpeg4Movie], allowsMultipleSelection: false) { r in
             if case .success(let urls) = r, let u = urls.first { store.importMedia(u) }
-        }
-        // Apple's photo picker: no permission prompt, Vektur VJ only ever sees the item you choose.
-        .photosPicker(isPresented: $pickingPhotos, selection: $photoItem, matching: .any(of: [.images, .videos]), preferredItemEncoding: .compatible)
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            store.flash("Importing from Photos…")
-            Task {
-                let picked = try? await item.loadTransferable(type: PickedMedia.self)
-                await MainActor.run {
-                    if let picked { store.importMedia(picked.url); try? FileManager.default.removeItem(at: picked.url) }
-                    else { store.flash("Couldn't import that item from Photos") }
-                }
-            }
         }
         .confirmationDialog("Start a new empty composition?", isPresented: $confirmNew) {
             Button("New composition", role: .destructive) { store.newComposition() }
@@ -171,7 +153,7 @@ struct LibraryPanel: View {
             if live.contains("Patch (node routing)") { item("Patch (node routing)", icon: "point.3.connected.trianglepath.dotted") { store.newPatchClip() } }
             if live.contains("SVG file (stroke animation, masks)…") { item("SVG file (stroke animation, masks)…", icon: "scribble.variable") { importingSVG = true } }
             if live.contains("SVG sample (sacred geometry)") { item("SVG sample (sacred geometry)", icon: "hexagon") { store.loadSVGSample() } }
-            if live.contains("Photo or video from Photos…") { item("Photo or video from Photos…", icon: "photo.on.rectangle") { pickingPhotos = true } }
+            if live.contains("Photo or video from Photos…") { item("Photo or video from Photos…", icon: "photo.on.rectangle") { store.pickPhotos = true } }
             if live.contains("Video, image or GIF file…") { item("Video, image or GIF file…", icon: "folder") { importingMedia = true } }
             if !styles.isEmpty { SectionLabel(text: "Text styles") }
             ForEach(styles) { p in
@@ -313,17 +295,3 @@ struct LibraryPanel: View {
     }
 }
 
-/// A photo or video handed over by the system photo picker, copied to a temporary file first.
-struct PickedMedia: Transferable {
-    let url: URL
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .movie) { PickedMedia(url: try copy($0.file, ext: "mov")) }
-        FileRepresentation(importedContentType: .image) { PickedMedia(url: try copy($0.file, ext: "jpg")) }
-    }
-    private static func copy(_ src: URL, ext: String) throws -> URL {
-        let e = src.pathExtension.isEmpty ? ext : src.pathExtension
-        let dst = FileManager.default.temporaryDirectory.appendingPathComponent("Photos-\(UUID().uuidString.prefix(8)).\(e)")
-        try FileManager.default.copyItem(at: src, to: dst)
-        return dst
-    }
-}
