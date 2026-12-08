@@ -33,7 +33,7 @@ final class Renderer {
     private(set) var cueDisplay: MTLTexture!
     private var thumbTarget: MTLTexture!
     private var thumbBGRA: MTLTexture!
-    private var uniforms = [Float](repeating: 0, count: 28)
+    private var uniforms = [Float](repeating: 0, count: 36)
     /// Command buffer being encoded for the current frame.
     private var cb: MTLCommandBuffer!
     /// Code Lab shaders (Shadertoy-style GLSL and ISF), translated to Metal and built with Apple's Metal compiler.
@@ -186,7 +186,7 @@ final class Renderer {
         uniforms[0] = Float(dst.width); uniforms[1] = Float(dst.height); uniforms[2] = frame.time; uniforms[3] = clipTime
         uniforms[4] = f.phase; uniforms[5] = f.beat; uniforms[6] = f.low; uniforms[7] = f.mid; uniforms[8] = f.high; uniforms[9] = f.level
         uniforms[10] = head; uniforms[11] = opacity; uniforms[12] = mode
-        for i in 0..<12 { uniforms[13 + i] = i < params.count ? params[i] : 0 }   // up to 12 parameters (13…24)
+        for i in 0..<20 { uniforms[13 + i] = i < params.count ? params[i] : 0 }   // up to 20 parameters (13…32)
         enc.setRenderPipelineState(pso)
         uniforms.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
         if audioBuffers {
@@ -639,7 +639,7 @@ final class Renderer {
         if h > dh { h = dh; w = dh * ta }
         enc.setViewport(MTLViewport(originX: (dw - w) / 2, originY: (dh - h) / 2, width: w, height: h, znear: 0, zfar: 1))
         enc.setRenderPipelineState(pso)
-        var u = [Float](repeating: 0, count: 28); u[0] = Float(w); u[1] = Float(h)
+        var u = [Float](repeating: 0, count: 36); u[0] = Float(w); u[1] = Float(h)
         u.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0) }
         enc.setFragmentTexture(tex, index: 0)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)

@@ -53,6 +53,11 @@ public struct RootView: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
+        .sheet(isPresented: $store.showGenerate) {
+            GeneratePanel().environmentObject(store).environment(\.vjTheme, store.theme)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
         .sheet(isPresented: $store.showAbout) {
             NavigationStack { AboutView() }.environmentObject(store).environment(\.vjTheme, store.theme)
         }

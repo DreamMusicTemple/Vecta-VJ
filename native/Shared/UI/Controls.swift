@@ -133,7 +133,14 @@ struct ParamRow: View {
         }
     }
 
-    private func format(_ v: Float) -> String { abs(def.max - def.min) >= 20 ? String(format: "%.0f", v) : String(format: "%.2f", v) }
+    private func format(_ v: Float) -> String {
+        // Generate's selectors show their choice by name (Torus, Ocean, Robot…)
+        if case .clip(let l, let c) = owner, store.comp.layers.indices.contains(l), store.comp.layers[l].clips.indices.contains(c),
+           let g = store.comp.layers[l].clips[c]?.gen, let names = GenerateLibrary.choiceNames[g]?[def.name], !names.isEmpty {
+            return names[min(max(Int(v.rounded()), 0), names.count - 1)]
+        }
+        return abs(def.max - def.min) >= 20 ? String(format: "%.0f", v) : String(format: "%.2f", v)
+    }
 }
 
 struct Chip: View {

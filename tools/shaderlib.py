@@ -30,6 +30,7 @@ from gens_ufo import UFO_GENS, CAT_UFO
 from gens_geo import GEO_GENS, WORLD_GENS, CAT_GEO, CAT_WORLDS
 from gens_meso import MESO_GENS, CAT_MESO
 from fx_scifi import FX_SCIFI, CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN
+from gens_generate import GENERATE_GENS, CAT_GENERATE
 swift_unicode = lambda s: re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})", r"\\u{\1}", s)  # JSON \u00e9 -> Swift \u{00e9}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -576,7 +577,8 @@ add_family(CAT_UFO, UFO_GENS)
 add_family(CAT_WORLDS, WORLD_GENS)
 add_family(CAT_GEO, GEO_GENS)
 add_family(CAT_MESO, MESO_GENS)
-GEN_FAMILIES = [CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO]
+add_family(CAT_GENERATE, GENERATE_GENS)
+GEN_FAMILIES = [CAT_GENERATE, CAT_FACES, CAT_ALIEN, CAT_UFO, CAT_WORLDS, CAT_GEO, CAT_MESO]
 FX += FX_SCIFI
 SF_CATS = [CAT_SF_WIRE, CAT_SF_FUT, CAT_SF_ALIEN]
 

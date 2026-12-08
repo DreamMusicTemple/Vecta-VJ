@@ -45,17 +45,19 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **Dice** (bottom of the left rail): randomise Sources, Effects, Synth presets, Drum presets or Patch nodes on all layers or the layers you pick. Each die can be rolled again and again; **Undo last roll** goes back one roll.
 - **Zoom** (below the dice): 100 %, 75 % or 50 %. At 50 % the interface shows twice the width and height of controls. A small window (a plug-in window, Split View, Stage Manager) zooms out on its own so no control is cut off.
 - **About**: tap the DMT CYMATICS logo at the top left for contact details, the website and the privacy policy.
+- **Generate** (top of Sources): build a shape, landscape or face source from a few choices — see the Generate chapter.
+- **Full-screen output**: tap the picture to show a large **X** in the middle; tap it to close the output.
 - The **scratch wheel** folds away behind its arrow; **+ Scene** sits above the Layers column; the drum machine has a new layout of its own.
 
 ### Vektur Spectra (synth)
 
-- **Presets**: 16 factory sounds and 16 slots of your own, saved with the set, with export and import of preset files (see the Vektur Spectra chapter).
+- **Presets**: 32 factory sounds and 16 slots of your own, saved with the set, with export and import of preset files (see the Vektur Spectra chapter).
 - **A lighter, faster engine**: the synth uses about half the processing it used to, so more voices, unison and effects fit before an older iPad runs out of headroom.
 - **Tighter timing**: hardware MIDI notes reach the synth without waiting for the screen, and in a plug-in host every note plays on the exact sample the host sent it.
 
 ### Vektur Pulse (drum machine)
 
-- **Presets**: 16 factory kits with their own grooves (house, techno, breaks, hip-hop, trap, drum & bass, dub, electro, afro, dembow, lo-fi, industrial, minimal, downtempo, garage, ritual) and 16 slots of your own.
+- **Presets**: 32 factory kits with their own grooves (house, techno, breaks, hip-hop, trap, drum & bass, dub, electro, afro, dembow, lo-fi, industrial, minimal, downtempo, garage, ritual, disco, synthwave, jungle, footwork, drill, hardstyle, amapiano, Jersey club, baile funk, dubstep, psytrance, trance, IDM, krautrock, gqom, Latin) and 16 slots of your own.
 - **Per-step effects**: every step has its own **Crush**, **Delay** and **Reverb** dials.
 - **Chance**: a probability per step, so grooves vary by themselves.
 - **Samples**: touch and hold a track to import a WAV or FLAC file; the sample's name replaces Kick, Snare… and it is saved in the set.
@@ -509,7 +511,49 @@ Sources → Video or image file, or Camera. On iPad, USB capture cards and webca
 
 A clip made of connected nodes — see *Node patches*.
 
-## 9. Cybernetic & Alien: faces, aliens, UFOs, worlds and vector geometry
+## 9. Generate: shapes, landscapes and faces
+
+*A quick new way to create a source from a few choices.*
+
+There are several ways to choose or create a source in Vektur VJ: pick one of the generators or generator families in **Sources**, load a **preset** or a **bank**, add **text**, a **video, image, GIF or SVG file** or a **camera**, route sources and effects through a **node patch**, write your own in **Code Lab**, or let the **Dice** pick for you. **Generate** offers another, quicker way: choose what you want, set a few controls and create it in the selected slot.
+
+### Using Generate
+
+- Open **Sources** in the left rail and tap **Generate** at the top of the list.
+- Choose **Shapes**, **Landscapes** or **Faces**, then the kind you want.
+- Set the **Colours** (two hues), the **Look**, the **Motion** and the **Effects**, then tap **Create in selected slot**. The new source plays at once; create again to replace it, or pick another slot in the grid first. **Surprise me** picks a random type and settings.
+- Every control stays in the Clip panel afterwards, where it can be driven by an LFO, the audio or MIDI with the **~** button, learned to a MIDI knob, or put on a macro. The type itself (Shape, Landscape, Face) shows by name there, and can be modulated to step through the shapes.
+
+| Type | Choices |
+|---|---|
+| Shapes | Polygon, Star, Prism, Pyramid, Cube, Bipyramid, Sphere, Torus, Vecta Ship, Pixel Invader (an original arcade-style pixel alien) and Arcade Cabinet — 2D and 3D, drawn as glowing vector wireframes. |
+| Landscapes | Synth Grid (a valley with a road through it), Mountains, Ocean and Canyon, flown over under a striped sun and stars. |
+| Faces | Wire Head, Mask, Robot and Alien, drawn with glowing contour lines; robot and alien eyes glow and blink. |
+
+### Controls
+
+| Control | What it does |
+|---|---|
+| Shape · Landscape · Face | Which design. |
+| Sides | Shapes: the number of sides of the polygon, star, prism, pyramid, bipyramid, sphere and torus (3–12). |
+| Geometry · Detail | Shapes: more rings, deeper points, taller prisms or extra copies. Landscapes: how dense the grid is. Faces: how many contour lines. |
+| Hue · Hue 2 | The two colours the lines blend between. |
+| Wireframe | Line thickness (for the pixel invader, from solid pixels to outlines). |
+| Outline | The glow around the lines (faces: the glow around the silhouette). |
+| Warp | Bends the geometry (landscapes: curves the horizon). |
+| Speed | How fast everything moves: spin, flight, surges. |
+| Spin X / Y / Z | Turning speed around each axis (Turn sways the landscape camera). |
+| Move X / Y / Z | Moves the object left–right, up–down and nearer–further (landscapes: strafe and camera height). Put an LFO on them to make it drift. |
+| Break Apart | Pulls the pieces away from each other: edges, pixels, terrain tiles or slices of the head. |
+| Surge | A power surge: a glow that travels along the lines. |
+| Sparks | Sparks thrown off the surge (needs Surge above 0). |
+| Audio | How much the music pulses the size and brightness. |
+| Expression · Blink | Faces: how far the mouth opens (it also moves with the music), and how often the eyes blink. |
+| Sun · Stars · Fog | Landscapes: the size of the sun, how many stars, how quickly the distance fades. |
+
+Generate is a starting point: more types will be added to it over time.
+
+## 10. Cybernetic & Alien: faces, aliens, UFOs, worlds and vector geometry
 
 *Five generator families and the styles they share.*
 
@@ -610,7 +654,7 @@ A family built around one idea: something non-human, watching and thinking. Comb
 
 **DMT Cymatics · Pack 3 · Cybernetic & Alien** has a ready-made look for every family: Neon Mind Mesh, Phosphor Dreamer, Contour Ghost, Chrome Oracle, Duotone Android, Skull Transmission, Morph Machine, Grey Visitor, Alien Choir, Alien Signal, The Watchers, Hive Mind, Third Eye Mandala, Abduction, Synth Fleet, Crystal Mothership, Planet Rise, Stargate, Vector Merkaba, Tesseract CRT, Hyperspace Run, Impossible Object, Male Mesh, Female Hologram, Face to Face, Roswell Archive and Visitor Portrait.
 
-## 10. Maya & Aztec: sun stone, masks, pyramids and friezes
+## 11. Maya & Aztec: sun stone, masks, pyramids and friezes
 
 *The Mesoamerican family, in 2D and 3D.*
 
@@ -630,7 +674,7 @@ The **Maya & Aztec** family sits under its own heading in Sources. Each design c
 
 **DMT Cymatics · Pack 4 · Maya & Aztec**: Sun Stone, Golden Calendar, Neon Calendar, Calendar Explosion, Jade Calendar, Rain God, Gold Idol, Neon Idol, Codex Rain God, Sun Emblem, Triple Skull Sketch, Feather Mask, El Castillo, Serpent Equinox, Neon Temple, Pyramid Sunrise, Codex Pyramid, Temple Frieze and Painted Codex Bands.
 
-## 11. Effects and processors
+## 12. Effects and processors
 
 *Every effect, what it does, and where to put it.*
 
@@ -790,7 +834,7 @@ Effects process the picture that flows into them. Add them from the Effects libr
 | Droste Zoom | Infinite recursive zoom with spiral. |
 | Vortex Tunnel | Swirls the picture into a vortex. |
 
-## 12. Audio reactivity
+## 13. Audio reactivity
 
 *Sources of movement, the ~ button, and building your own modifiers.*
 
@@ -836,7 +880,7 @@ Code → **+ New audio modifier**, or Audio React → Modifiers. Every modifier 
 
 SYNC cycles INT → AUDIO → MIDI (→ HOST in a plug-in). MIDI follows MIDI clock (Start / Stop / Continue / Song Position) from a DAW, drum machine or another app. A song playing on the timeline always takes over (TRACK).
 
-## 13. Code Lab: live-coding sources and effects
+## 14. Code Lab: live-coding sources and effects
 
 *Write GLSL or ISF, see it live, and how it runs on iPad.*
 
@@ -958,7 +1002,7 @@ Four presets in **DMT Cymatics · Pack 2** are built on Code Lab GLSL. Loading o
 | Prism Tunnel | Polygon Tunnel through the **Prism Shift** effect (a spinning glass prism whose facets split on the kick). |
 | Dome Nebula | **Nebula 360**, a seamless 360° nebula, through Fulldome Master — ready for a planetarium dome. |
 
-## 14. Expression language
+## 15. Expression language
 
 *The formula language for Expression modifiers.*
 
@@ -995,7 +1039,7 @@ smoothstep(0.3, 0.8, level) * kick
 noise(time * 2) * (1 - bar)      // wandering, fading out across the bar
 ```
 
-## 15. Node patches
+## 16. Node patches
 
 *Routing sources and effects through a graph.*
 
@@ -1021,7 +1065,7 @@ Sources → **Patch (node routing)** creates a clip that contains a node graph. 
 
 The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix output fed into a Feedback node whose output goes back into the Mix's B input. Raise the Feedback **Fade** for longer trails; modulate it with a Beat envelope for trails that bloom on the beat.
 
-## 16. Recording your performance
+## 17. Recording your performance
 
 *Saving the output and its sound as a video.*
 
@@ -1032,7 +1076,7 @@ The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix o
 
 Recording works in the standalone app. In an AUv3 host, record the host's screen or use the host's own recording.
 
-## 17. Vektur Spectra: the built-in synth
+## 18. Vektur Spectra: the built-in synth
 
 *A playable subtractive synthesiser that drives the visuals.*
 
@@ -1040,7 +1084,7 @@ Recording works in the standalone app. In an AUv3 host, record the host's screen
 
 ### Presets
 
-- Tap **Presets** at the top of the panel. **Factory** holds 16 sounds — Temple Sub, Rubber Acid, Reese Grinder, Velvet Pad, Glass Choir, Nebula Strings, Solar Lead, Sync Screamer, Square Hero, Crystal Pluck, Kalimba Drops, Pyramid Arp, Electric Tines, Dusty Organ, Stargate Drone, Cymatic Sweep — tap one to load it.
+- Tap **Presets** at the top of the panel. **Factory** holds 32 sounds — Temple Sub, Rubber Acid, Reese Grinder, Velvet Pad, Glass Choir, Nebula Strings, Solar Lead, Sync Screamer, Square Hero, Crystal Pluck, Kalimba Drops, Pyramid Arp, Electric Tines, Dusty Organ, Stargate Drone, Cymatic Sweep, Wobble Monolith, Sub Quake, Dark Matter Pad, Shimmer Keys, Analog Brass, Lo-Fi Rhodes, Hoover Rave, Hollow Flute, Chiptune Pulse, Pluto Bell, Metallic Rain, Comb Harp, Ice Arp, Tidal Drone, Laser Zap, Riser Storm — tap one to load it.
 - **Yours** has 16 slots, saved with the set (so they travel with the set file). Tap an empty slot to save the current sound there and name it. Select one of yours to save over it, rename, delete or export it.
 - **Export** writes the selected preset to a file (.spectra.json); **Export all yours** writes all your slots to one file. **Import…** reads such a file into your empty slots.
 - Loading a preset never changes the MIDI channel you play on. The button shows the name of the last preset you loaded.
@@ -1132,7 +1176,7 @@ The synth plays the visuals as well as the sound. Its live signals — amp, filt
 
 In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or keyboard routed to it. With the synth on, notes on its channel play it inside the plug-in and its sound is added to the channel's audio — so one Vektur VJ instance is both your synth and your visuals.
 
-## 18. Vektur Pulse: the drum machine
+## 19. Vektur Pulse: the drum machine
 
 *A six-track drum synth and step sequencer, played from pads, MIDI or patterns.*
 
@@ -1156,7 +1200,7 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 ### Presets
 
 - Tap **PRESETS** at the top of the panel. A drum preset is a whole kit — every track's sound, the master, delay and reverb — with its eight patterns and chain.
-- **Factory** holds 16 kits with grooves: Temple House, Warehouse Techno, Breakbeat Halo, Dusty Boom Bap, Trap Ritual, Liquid D&B, Dub Chamber, Neon Electro, Afro Shuffle, Dembow Heat, Lo-Fi Tape, Iron Foundry, Minimal Click, Downtempo Haze, Two-Step Garage, Cymatic Ritual. Tap one to load it; most chain their main pattern with a variation (turn **CHAIN** off to loop pattern 1).
+- **Factory** holds 32 kits with grooves: Temple House, Warehouse Techno, Breakbeat Halo, Dusty Boom Bap, Trap Ritual, Liquid D&B, Dub Chamber, Neon Electro, Afro Shuffle, Dembow Heat, Lo-Fi Tape, Iron Foundry, Minimal Click, Downtempo Haze, Two-Step Garage, Cymatic Ritual, Disco Inferno, Synthwave Drive, Jungle Pressure, Footwork Frenzy, UK Drill Smoke, Hardstyle Fury, Amapiano Log, Jersey Bounce, Baile Groove, Halftime Dubstep, Psy Spiral, Trance Gate, Glitch Lattice, Motorik Highway, Gqom Shadow, Bossa Pulse. Tap one to load it; most chain their main pattern with a variation (turn **CHAIN** off to loop pattern 1).
 - **Yours** has 16 slots, saved with the set. Tap an empty slot to save the current kit and patterns there; select one of yours to save over it, rename, delete or export it.
 - **Export** writes a .pulse.json file; **Import…** reads one into your empty slots. Loading a kit never changes the drum MIDI channel.
 
@@ -1198,7 +1242,7 @@ In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or 
 - Every drum slider can be mapped with MIDI Learn or the app's macros. Patterns, chains and sounds are saved with the set.
 - The drums run in the synth's audio engine: no extra audio processing while they are off, almost none while they are stopped. While a pattern plays, only the playhead, pad lights and readout redraw, so the visuals keep their frame rate.
 
-## 19. MIDI, OSC, macros and keyboard
+## 20. MIDI, OSC, macros and keyboard
 
 *Hands-on control and automation.*
 
@@ -1270,7 +1314,7 @@ Settings → MIDI → **Load trigger template** maps a complete layout in one ta
 | hold B / hold S | Blackout / strobe |
 | Delete | Clear slot |
 
-## 20. Using Vektur VJ as an AUv3 plug-in
+## 21. Using Vektur VJ as an AUv3 plug-in
 
 *Visuals driven by other apps' audio.*
 
@@ -1282,7 +1326,7 @@ Settings → MIDI → **Load trigger template** maps a complete layout in one ta
 - Your set is saved inside the host project.
 - **Bridge**: running plug-ins also share their analysis with the standalone app — choose Audio input → Vektur VJ plug-in to perform full-screen on a projector while the music runs in your host.
 
-## 21. Banks and your media library
+## 22. Banks and your media library
 
 *Importing, sorting, naming, exporting and sharing your material.*
 
@@ -1318,7 +1362,7 @@ Use **Import files…** (in Banks or Files): pick any mix of files and each is s
 
 **Export bank** writes a single .vjbank file (a ZIP of bank.json plus the media files) to share by AirDrop, Files or email. Importing it on another iPad recreates the bank with all its media.
 
-## 22. Output, performance and files
+## 23. Output, performance and files
 
 *Screens, resolution, saving and sharing.*
 
@@ -1330,7 +1374,7 @@ Use **Import files…** (in Banks or Files): pick any mix of files and each is s
 - **Files**: your set saves automatically. Export a composition to share it or back it up; import opens one. Code shaders, modifiers and macros travel inside the set. Media files stay on this device (in the app's Media library) and come back when you reopen the set.
 - Performance tips: raymarched 3D generators and long effect chains cost the most; watch the fps readout on the Output monitor.
 
-## 23. Advanced Output: projection mapping
+## 24. Advanced Output: projection mapping
 
 *Polygon slices for stages, screens and objects — straight from an SVG.*
 
@@ -1363,7 +1407,7 @@ node tools/svg2slices.js stage.svg stage.xml --width 1920 --height 1080   # --fi
 
 The exported file explains its own layout in a header comment: a Transform element for the whole map, then one Slice element per slice with its Input and Output points.
 
-## 24. Settings
+## 25. Settings
 
 *Everything on the settings page.*
 
@@ -1384,7 +1428,7 @@ The exported file explains its own layout in a header comment: a Transform eleme
 | User guide | This guide. |
 | About | Version, who made Vektur VJ, support email, website and copyright. |
 
-## 25. Troubleshooting
+## 26. Troubleshooting
 
 *Common questions.*
 
@@ -1404,7 +1448,7 @@ The exported file explains its own layout in a header comment: a Transform eleme
 | Sound stopped after a call or a change of headphones | Vektur VJ restarts its audio by itself when the interruption ends or the new device is ready. If it stays silent, tap **PANIC!** or choose the audio input again. |
 | The plug-in shows no picture | Open its window in the host; the plug-in keeps analysing audio while hidden. |
 
-## 26. About
+## 27. About
 
 *Who made Vektur VJ, and how to get in touch.*
 

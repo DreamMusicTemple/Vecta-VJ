@@ -122,6 +122,8 @@ public final class VJStore: ObservableObject {
     @Published public var showSettings = false
     /// Dice window (rail): what to randomise, and the set as it was before the last roll (one level of undo).
     @Published public var showDice = false
+    /// Generate window (top of Sources).
+    @Published public var showGenerate = false
     /// About sheet (DMT CYMATICS logo in the top bar).
     @Published public var showAbout = false
     @Published public var diceUndo: Composition?
