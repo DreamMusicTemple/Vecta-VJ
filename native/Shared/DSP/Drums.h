@@ -404,7 +404,7 @@ struct Drums {
                 const DrumSample *sp = smp[t];
                 const int n = sp ? int(sp->d.size()) : 0;
                 const double hi = std::min(w.s1, double(n)) - 1.0, lo = w.s0;
-                if (n < 2 || hi <= lo || w.spos >= hi || w.spos < lo) {
+                if (n < 2 || hi <= lo || (w.dir > 0 ? w.spos >= hi : w.spos < lo)) {   // past the end it is heading for
                     if (n < 2 || hi <= lo || w.smode == 0 || w.smode == 3) { w.active = false; w.out = 0.0; return 0.0; }
                     if (w.smode == 1) w.spos = w.dir > 0 ? lo + std::fmod(w.spos - lo, hi - lo) : hi - std::fmod(hi - w.spos, hi - lo);
                     else { w.dir = -w.dir; w.spos = w.spos >= hi ? 2.0 * hi - w.spos : 2.0 * lo - w.spos; w.spos = clampd(w.spos, lo, hi - 1e-9); }

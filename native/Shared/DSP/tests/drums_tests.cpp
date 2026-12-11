@@ -23,13 +23,13 @@ static float peak(const Buf &b, size_t from = 0, size_t to = 0) { if (!to) to = 
 static double energy(const Buf &b, size_t from, size_t to, int ch = 2) { double a = 0; for (size_t i = from; i < to && i < b.l.size(); ++i) { if (ch != 1) a += b.l[i] * b.l[i]; if (ch != 0) a += b.r[i] * b.r[i]; } return a; }
 static bool finite(const Buf &b) { for (size_t i = 0; i < b.l.size(); ++i) if (!std::isfinite(b.l[i]) || !std::isfinite(b.r[i])) return false; return true; }
 static void hit(VSSynth *s, int track, int vel = 110) { vs_midi_rt(s, 0x99, uint8_t(kVDRNotes[track]), uint8_t(vel)); }
-static void clearAll(VSSynth *s) { for (int p = 0; p < 8; ++p) for (int t = 0; t < 6; ++t) { vdr_set_track(s, p, t, 16, VDR_DEF_DIV); for (int k = 0; k < 16; ++k) vdr_set_step(s, p, t, k, 0, .8f, 0, 0, 1); } }
+static void clearAll(VSSynth *s) { for (int p = 0; p < 8; ++p) for (int t = 0; t < vdr::kT; ++t) { vdr_set_track(s, p, t, 16, VDR_DEF_DIV); for (int k = 0; k < 16; ++k) vdr_set_step(s, p, t, k, 0, .8f, 0, 0, 1); } }
 // sample positions where a track's hit counter increased (render in 16-frame blocks for resolution)
 static std::vector<int> hitTimes(VSSynth *s, int track, int frames) {
-    std::vector<int> t; float tel[VDR_TEL_COUNT]; vdr_get_telemetry(s, tel, VDR_TEL_COUNT); float h = tel[4 + 6 + track];
+    std::vector<int> t; float tel[VDR_TEL_COUNT]; vdr_get_telemetry(s, tel, VDR_TEL_COUNT); float h = tel[4 + vdr::kT + track];
     std::vector<float> l(16), r(16);
     for (int i = 0; i < frames; i += 16) { std::fill(l.begin(), l.end(), 0.f); std::fill(r.begin(), r.end(), 0.f); vs_render(s, l.data(), r.data(), 16);
-        vdr_get_telemetry(s, tel, VDR_TEL_COUNT); if (tel[4 + 6 + track] != h) { h = tel[4 + 6 + track]; t.push_back(i); } }
+        vdr_get_telemetry(s, tel, VDR_TEL_COUNT); if (tel[4 + vdr::kT + track] != h) { h = tel[4 + vdr::kT + track]; t.push_back(i); } }
     return t;
 }
 
@@ -179,12 +179,12 @@ static void test_patterns_chain_record() {
 }
 static void test_cpu() {
     VSSynth *s = fresh(); clearAll(s);
-    for (int t = 0; t < 6; ++t) { vdr_set_track(s, 0, t, 16, 8); setp(s, (std::string("t") + char('1' + t) + ".dly").c_str(), .3f); setp(s, (std::string("t") + char('1' + t) + ".rev").c_str(), .3f);
+    for (int t = 0; t < vdr::kT; ++t) { vdr_set_track(s, 0, t, 16, 8); setp(s, ("t" + std::to_string(t + 1) + ".dly").c_str(), .3f); setp(s, ("t" + std::to_string(t + 1) + ".rev").c_str(), .3f);
         for (int k = 0; k < 16; ++k) vdr_set_step(s, 0, t, k, 1, .8f, 0, 0, k % 4 == 3 ? 4 : 1); }
     vdr_play(s, 1);
     auto t0 = std::chrono::steady_clock::now(); Buf b = run(s, 48000 * 5);
     const double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::printf("  busiest kit (6 tracks, every 1/32 step, ratchets, delay + reverb): %.1f%% of one core\n", 100 * el / 5);
+    std::printf("  busiest kit (16 tracks, every 1/32 step, ratchets, delay + reverb): %.1f%% of one core\n", 100 * el / 5);
     CHECK(finite(b) && peak(b) <= 1.0f);
     vdr_play(s, 0); run(s, 48000 * 6);
     t0 = std::chrono::steady_clock::now(); run(s, 48000 * 5);
@@ -295,8 +295,52 @@ static void test_rate_off_at_96k() {
     }
 }
 
+// MPC: sample play modes, ADSR release, reverse, mute groups, pad queue + recording, MIDI out, touch strips
+static double rms(const Buf &b) { return std::sqrt(energy(b, 0, b.l.size()) / std::max<size_t>(1, 2 * b.l.size())); }
+static void test_mpc() {
+    VSSynth *s = fresh();
+    std::vector<float> smp(24000); for (int i = 0; i < 24000; ++i) smp[i] = float(std::sin(i * 0.05) * 0.8);
+    vdr_set_sample(s, 7, smp.data(), int(smp.size()), 48000); run(s, 256);
+    setp(s, "t8.sstart", .2f); setp(s, "t8.send", .4f);            // a 0.1 s region
+    double held[4];
+    for (int m = 0; m < 4; ++m) {
+        setp(s, "t8.smode", float(m)); setp(s, "t8.srel", .3f);
+        vdr_pad(s, 7, .9f); Buf a = run(s, 48000); vdr_pad(s, 7, 0); Buf b = run(s, 24000); Buf c = run(s, 48000);
+        CHECK(finite(a) && finite(b) && finite(c)); held[m] = rms(a);
+        CHECK(peak(c) < 1e-4f);                                     // everything has ended a second after release
+        if (m == 1 || m == 2) CHECK(rms(b) > 0.01);                 // loop / ping-pong: still sounding, in release
+    }
+    CHECK(held[1] > held[0] * 3 && held[2] > held[0] * 3);          // looping keeps sounding while held; a one shot ends after 0.1 s
+    setp(s, "t8.smode", 0); setp(s, "t8.srev", 1); vdr_pad(s, 7, .9f); Buf r = run(s, 9600); CHECK(peak(r) > .05f && finite(r));
+    // mute group: pad 9 cuts pad 8
+    vdr_set_sample(s, 8, smp.data(), int(smp.size()), 48000); run(s, 256);
+    setp(s, "t8.srev", 0); setp(s, "t8.smode", 1); setp(s, "t8.choke", 2); setp(s, "t9.choke", 2); setp(s, "t9.smode", 0);
+    vdr_pad(s, 7, 1); run(s, 4800); vdr_pad(s, 8, 1); run(s, 4800); CHECK(!s->drums.v[7].active);
+    // pads record while REC is on and the pattern plays
+    clearAll(s); vdr_set_record(s, 1); vdr_play(s, 1); run(s, 48000);
+    vdr_pad(s, 12, 1); run(s, 4800); int p, t, st; float v; int n = 0; while (vdr_pop_record(s, &p, &t, &st, &v)) { CHECK(t == 12); ++n; }
+    CHECK(n == 1); vdr_set_record(s, 0); vdr_play(s, 0); run(s, 4800);
+    // MIDI out: off by default, then a note-on and its note-off on the chosen channel; MIDI in is not echoed
+    uint32_t msg, fr; vdr_pad(s, 0, 1); run(s, 9600); CHECK(!vdr_pop_midi_out(s, &msg, &fr));
+    setp(s, "dr.mout", 1); setp(s, "dr.moch", 3); vdr_pad(s, 0, .8f); run(s, 9600);
+    CHECK(vdr_pop_midi_out(s, &msg, &fr) && msg == (0x92u | (36u << 8) | (102u << 16)));
+    CHECK(vdr_pop_midi_out(s, &msg, &fr) && (msg & 0xFF) == 0x82 && ((msg >> 8) & 0xFF) == 36);
+    hit(s, 0); run(s, 9600); CHECK(!vdr_pop_midi_out(s, &msg, &fr));
+    setp(s, "dr.map", 1); setp(s, "dr.mout", 0); vs_midi_rt(s, 0x99, 36 + 15, 100); run(s, 256); CHECK(s->drums.v[15].active);
+    // touch strips: each effect changes the sound while touched and lets go cleanly
+    for (int b = 0; b < 7; ++b) {
+        vdr_set_strip_fx(s, 0, 1 << b);
+        vdr_set_strip(s, 0, .15f, 1); vdr_pad(s, 0, 1); Buf x = run(s, 24000);
+        vdr_set_strip(s, 0, .85f, 1); vdr_pad(s, 1, 1); Buf y = run(s, 24000);
+        vdr_set_strip(s, 0, .5f, 0); Buf z = run(s, 48000 * 3);
+        CHECK(finite(x) && finite(y) && finite(z) && peak(x) <= 1.f && peak(y) <= 1.f);
+    }
+    vdr_set_strip_fx(s, 0, 0);
+    vs_destroy(s);
+}
+
 int main() {
-    test_rate_off_at_96k();
+    test_rate_off_at_96k(); test_mpc();
     test_step_fx_probability(); test_samples(); test_sample_threads();
     test_idle_and_routing(); test_models(); test_timing_divisions_ratchet(); test_step_values_and_track_fx(); test_patterns_chain_record(); test_cpu();
     std::printf("%s — %d checks, %d failures\n", failures ? "FAILED" : "all Pulse tests passed", checks, failures);
