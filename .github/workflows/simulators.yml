@@ -9,7 +9,7 @@ name: Simulators
 
 on:
   push:
-    tags: ["sim-*"]     # git tag sim-N && git push origin sim-N (works before this file is on the default branch)
+    branches: ["ci/simulators"]   # push a commit there to run (works before this file is on the default branch)
   workflow_dispatch:
     inputs:
       ui_devices:
