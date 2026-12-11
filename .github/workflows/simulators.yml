@@ -61,6 +61,7 @@ jobs:
           exit $status
       - name: UI tests (launch, panels, rotation, background, stress, launch time)
         if: always()
+        timeout-minutes: 80
         working-directory: native
         run: |
           set +e; status=0
@@ -68,10 +69,21 @@ jobs:
             echo "::group::UI tests · $name"
             xcrun simctl boot "$id" 2>/dev/null
             run_ui() {
-              xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
-                -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
-                -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}$1.xcresult" 2>&1 | tee "$RUNNER_TEMP/ui.log" | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured|VJ-LAUNCH" | tail -60
-              return ${PIPESTATUS[0]}
+              # a watchdog: one iPad's UI tests may take 12 minutes at most, so a hang is reported (with the log tail)
+              # instead of silently using up the whole job
+              ( xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
+                  -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
+                  -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 \
+                  -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}$1.xcresult" > "$RUNNER_TEMP/ui.log" 2>&1; echo $? > "$RUNNER_TEMP/ui.rc" ) &
+              pid=$!; waited=0
+              while kill -0 $pid 2>/dev/null && [ $waited -lt 720 ]; do sleep 10; waited=$((waited+10)); done
+              if kill -0 $pid 2>/dev/null; then
+                echo "::error::UI tests on $name did not finish within 12 minutes; last lines:"; tail -40 "$RUNNER_TEMP/ui.log"
+                pkill -f "xcodebuild test-without-building" ; sleep 5; echo 124 > "$RUNNER_TEMP/ui.rc"
+              fi
+              wait $pid 2>/dev/null
+              grep -E "Test (Case|Suite).*(passed|failed)|error:|measured|VJ-LAUNCH" "$RUNNER_TEMP/ui.log" | tail -60
+              return $(cat "$RUNNER_TEMP/ui.rc")
             }
             run_ui ""; rc=$?
             # Apple's test runner sometimes fails to start on a freshly booted simulator ("never finished bootstrapping"):
