@@ -36,6 +36,10 @@ on:
         description: Skip the engine tests (upload even if a test fails)
         type: boolean
         default: false
+      status_only:
+        description: Only report the newest builds' processing state in App Store Connect (no build, no upload)
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -46,7 +50,7 @@ concurrency:
 jobs:
   test:
     name: Engine tests
-    if: ${{ !inputs.skip_tests }}
+    if: ${{ !inputs.skip_tests && !inputs.status_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,10 +69,30 @@ jobs:
         working-directory: tools/perf
         run: c++ -std=c++17 -O2 -pthread -I../../native/Shared/DSP bench.cpp -o bench && ./bench 2 3
 
+  status:
+    name: Build status in App Store Connect
+    if: ${{ inputs.status_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.VEKTUR_VJ_ASC_KEY_ID || secrets.ASC_KEY_ID || secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.VEKTUR_VJ_ASC_ISSUER_ID || secrets.ASC_ISSUER_ID || secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.VEKTUR_VJ_ASC_PRIVATE_KEY || secrets.ASC_PRIVATE_KEY || secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Newest builds
+        run: |
+          pip install -q pyjwt cryptography requests
+          export ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]') ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" | sed 's/\\n/\
+          /g' | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$RUNNER_TEMP/keys/k.p8"
+          KEY_PATH="$RUNNER_TEMP/keys/k.p8" python3 tools/ci/asc_builds.py | tee -a "$GITHUB_STEP_SUMMARY"
+
   upload:
     name: Archive and upload (iPad)
     needs: test
-    if: ${{ always() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    if: ${{ always() && !inputs.status_only && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: xcode-27
     timeout-minutes: 75
     env:
