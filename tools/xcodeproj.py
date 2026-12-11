@@ -165,9 +165,11 @@ bridge_files = list_files('Shared/CBridge')
 app_files = list_files('App')
 au_files = list_files('AUv3')
 send_files = list_files('Send')
+unit_files = list_files('Tests/Unit')
+ui_files = list_files('Tests/UI')
 tool_files = ['VectaCore/build-ios.sh', 'project.yml']
 
-for f in kit_files + kit_res + bridge_files + app_files + au_files + send_files + tool_files:
+for f in kit_files + kit_res + bridge_files + app_files + au_files + send_files + unit_files + ui_files + tool_files:
     file_ref(f)
 
 SRC_EXT = ('swift', 'metal', 'cpp', 'mm', 'c', 'm')
@@ -186,6 +188,8 @@ P_KIT = product('VectaVJKit', 'wrapper.framework', 'VectaVJKit.framework')
 P_AU = product('VectaVJAU', '"wrapper.app-extension"', 'VectaVJAU.appex')
 P_SEND = product('VectaVJSend', '"wrapper.app-extension"', 'VectaVJSend.appex')
 P_APP = product('VectaVJ', 'wrapper.application', 'VectaVJ.app')
+P_UT = product('VectaVJTests', 'wrapper.cfbundle', 'VectaVJTests.xctest')
+P_UIT = product('VectaVJUITests', 'wrapper.cfbundle', 'VectaVJUITests.xctest')
 
 # ---------------------------------------------------------------- settings
 
@@ -240,6 +244,18 @@ APP = dict(INCLUDES, **{
     'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon',
     'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks")',
 })
+
+# test bundles (simulator only: never part of the archive)
+UNIT = dict(INCLUDES, **{
+    'PRODUCT_NAME': '"$(TARGET_NAME)"', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.tests', 'GENERATE_INFOPLIST_FILE': 'YES',
+    'TEST_HOST': '"$(BUILT_PRODUCTS_DIR)/VectaVJ.app/VectaVJ"', 'BUNDLE_LOADER': '"$(TEST_HOST)"', 'SKIP_INSTALL': 'YES',
+    'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks")',
+})
+UITEST = {
+    'PRODUCT_NAME': '"$(TARGET_NAME)"', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.dreammusictemple.vekturvj.uitests', 'GENERATE_INFOPLIST_FILE': 'YES',
+    'TEST_TARGET_NAME': 'VectaVJ', 'SKIP_INSTALL': 'YES',
+    'LD_RUNPATH_SEARCH_PATHS': '("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks")',
+}
 
 # ---------------------------------------------------------------- targets
 
@@ -314,6 +330,17 @@ app_phases = [
 native_target('VectaVJ', P_APP, 'com.apple.product-type.application', app_phases,
               [dependency(KIT_T, 'VectaVJKit', 'app'), dependency(AU_T, 'VectaVJAU', 'app'), dependency(SEND_T, 'VectaVJSend', 'app')], APP)
 
+UT_T = native_target('VectaVJTests', P_UT, 'com.apple.product-type.bundle.unit-test', [
+    phase('PBXSourcesBuildPhase', 'ut', 'src', [build_file('ut-src', file_refs[f]) for f in sources(unit_files)]),
+    phase('PBXFrameworksBuildPhase', 'ut', 'fw', [build_file('ut-fw', P_KIT)]),
+    phase('PBXResourcesBuildPhase', 'ut', 'res', []),
+], [dependency(APP_T, 'VectaVJ', 'ut')], UNIT)
+UIT_T = native_target('VectaVJUITests', P_UIT, 'com.apple.product-type.bundle.ui-testing', [
+    phase('PBXSourcesBuildPhase', 'uit', 'src', [build_file('uit-src', file_refs[f]) for f in sources(ui_files)]),
+    phase('PBXFrameworksBuildPhase', 'uit', 'fw', []),
+    phase('PBXResourcesBuildPhase', 'uit', 'res', []),
+], [dependency(APP_T, 'VectaVJ', 'uit')], UITEST)
+
 # ---------------------------------------------------------------- project
 
 group_children[MAIN] += [FRAMEWORKS_GROUP, PRODUCTS]
@@ -327,7 +354,7 @@ attrs = '{BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; La
 obj(uid('project'), 'PBXProject', attributes=attrs,
     buildConfigurationList=config_list('project', DEBUG_PROJECT, RELEASE_PROJECT), compatibilityVersion=q('Xcode 14.0'),
     developmentRegion='en', hasScannedForEncodings='0', knownRegions=['en', 'Base'], mainGroup=MAIN,
-    productRefGroup=PRODUCTS, projectDirPath='""', projectRoot='""', targets=[APP_T, AU_T, SEND_T, KIT_T, CORE])
+    productRefGroup=PRODUCTS, projectDirPath='""', projectRoot='""', targets=[APP_T, AU_T, SEND_T, KIT_T, CORE, UT_T, UIT_T])
 
 # ---------------------------------------------------------------- write
 
@@ -384,6 +411,14 @@ scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
       </BuildActionEntries>
    </BuildAction>
    <TestAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv = "YES">
+      <Testables>
+         <TestableReference skipped = "NO" parallelizable = "NO">
+            {ref(UT_T, "VectaVJTests", "VectaVJTests.xctest")}
+         </TestableReference>
+         <TestableReference skipped = "NO" parallelizable = "NO">
+            {ref(UIT_T, "VectaVJUITests", "VectaVJUITests.xctest")}
+         </TestableReference>
+      </Testables>
    </TestAction>
    <LaunchAction buildConfiguration = "Debug" selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle = "0" useCustomWorkingDirectory = "NO" ignoresPersistentStateOnLaunch = "NO" debugDocumentVersioning = "YES" debugServiceExtension = "internal" allowLocationSimulation = "YES">
       <BuildableProductRunnable runnableDebuggingMode = "0">

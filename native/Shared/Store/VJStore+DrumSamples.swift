@@ -186,11 +186,12 @@ public enum SampleTools {
             e[h] = log10(1e-7 + s / Float(hop))
         }
         var flux = [Float](repeating: 0, count: n)
+        flux[0] = max(0, e[0] - log10(Float(1e-7)))   // silence before the sample: a sound that starts at once is a hit
         for h in 1..<n { flux[h] = max(0, e[h] - e[h - 1]) }
         let k = 2.6 - 2.2 * min(max(sensitivity, 0), 1)   // lower threshold multiplier = more hits
         let win = 40, gap = max(1, Int(0.06 * rate) / hop)
         var cands: [(Int, Float)] = []
-        for h in 1..<n - 1 where flux[h] > 0 && flux[h] >= flux[h - 1] && flux[h] >= flux[h + 1] {
+        for h in 0..<n - 1 where flux[h] > 0 && (h == 0 || flux[h] >= flux[h - 1]) && flux[h] >= flux[h + 1] {
             let lo = max(0, h - win), hi = min(n, h + win)
             let mean = flux[lo..<hi].reduce(0, +) / Float(hi - lo)
             if flux[h] > mean * k + 0.08 { cands.append((h, flux[h])) }

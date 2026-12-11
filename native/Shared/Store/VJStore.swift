@@ -283,6 +283,8 @@ public final class VJStore: ObservableObject {
 
     private var saveWork: DispatchWorkItem?
     private let prefsKey: String
+    /// Launched by the UI tests (argument -vj-uitest): a clean start, no welcome screen, nothing written over your session.
+    public static let uiTesting = ProcessInfo.processInfo.arguments.contains("-vj-uitest")
 
     public init(mode: Mode) {
         self.mode = mode
@@ -291,7 +293,8 @@ public final class VJStore: ObservableObject {
         var p = (defaults.data(forKey: prefsKey)).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
         if mode == .plugin { p.audioInput = .host } else if p.audioInput == .host { p.audioInput = .off }
         prefs = p
-        if mode == .standalone, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
+        if VJStore.uiTesting { p = Prefs() }   // UI tests: default settings, no saved session, no welcome
+        if mode == .standalone, !VJStore.uiTesting, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
             comp = c
         } else {
             // a fresh start is a blank composition; the last session (app) or the host project's state (plug-in,
@@ -808,7 +811,7 @@ public final class VJStore: ObservableObject {
         let w = DispatchWorkItem { [weak self] in
             guard let self else { return }
             let data = self.comp.encoded()
-            if self.mode == .standalone, let url = VJStore.autosaveURL { try? data.write(to: url, options: .atomic) }
+            if self.mode == .standalone, !VJStore.uiTesting, let url = VJStore.autosaveURL { try? data.write(to: url, options: .atomic) }
             self.onStateChange?(data)
         }
         saveWork = w

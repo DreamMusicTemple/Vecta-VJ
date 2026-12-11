@@ -1,0 +1,94 @@
+import XCTest
+
+/// Launches the real app in the simulator (clean state: -vj-uitest) and drives it like a user: every panel, the drum
+/// machine's three pages and its pads, rotation, background / foreground, and a sustained burst of rapid interaction.
+/// Each test fails if the app stops running. Screenshots are attached to the result for every device the run covers.
+final class AppUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app = XCUIApplication()
+        app.launchArguments = ["-vj-uitest"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Drums"].waitForExistence(timeout: 30), "the main screen didn't appear")
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+    private func alive(_ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(app.state, .runningForeground, "the app stopped while \(what)", file: file, line: line)
+    }
+    private func tapIfThere(_ e: XCUIElement) { if e.waitForExistence(timeout: 3) && e.isHittable { e.tap() } }
+
+    func testLaunchShowsTheMainScreen() {
+        shot("main-landscape")
+        for b in ["Drums", "Synth"] { XCTAssertTrue(app.buttons[b].exists, "\(b) button missing") }
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2); alive("rotating to portrait"); shot("main-portrait")
+        XCTAssertTrue(app.buttons["Drums"].exists, "the rail is missing in portrait")
+    }
+
+    func testDrumMachinePagesAndPads() {
+        app.buttons["Drums"].tap()
+        XCTAssertTrue(app.buttons["SEQUENCER"].waitForExistence(timeout: 10), "the drum window didn't open")
+        shot("drums-sequencer")
+        for page in ["MPC", "FX", "SEQUENCER"] {
+            tapIfThere(app.buttons[page]); sleep(1); alive("opening \(page)"); shot("drums-\(page.lowercased())")
+        }
+        tapIfThere(app.buttons["MPC"])
+        for i in [1, 5, 9, 13, 16] {
+            let pad = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Pad \(i),")).firstMatch
+            if pad.waitForExistence(timeout: 3) { pad.tap() }
+        }
+        alive("playing pads")
+        tapIfThere(app.buttons["Close the drum machine"])
+        XCTAssertFalse(app.buttons["SEQUENCER"].waitForExistence(timeout: 2), "the drum window didn't close")
+    }
+
+    func testSynthOpensAndCloses() {
+        app.buttons["Synth"].tap(); sleep(2); alive("opening the synth"); shot("synth")
+        app.swipeDown(); sleep(1); alive("closing the synth")
+    }
+
+    func testRotationAndBackgroundForeground() {
+        for o: UIDeviceOrientation in [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft] {
+            XCUIDevice.shared.orientation = o; sleep(1); alive("rotating")
+        }
+        XCUIDevice.shared.press(.home); sleep(3)
+        app.activate(); XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10)); alive("coming back from the background")
+        XCTAssertTrue(app.buttons["Drums"].waitForExistence(timeout: 10))
+    }
+
+    /// Two minutes of rapid, mixed use: panels, pages, pads, rotation. The app must stay up and responsive.
+    func testRapidInteractionStress() {
+        let end = Date().addingTimeInterval(120)
+        var round = 0
+        while Date() < end {
+            round += 1
+            app.buttons["Drums"].tap()
+            if app.buttons["MPC"].waitForExistence(timeout: 5) {
+                app.buttons["MPC"].tap()
+                let pad = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Pad \(round % 16 + 1),")).firstMatch
+                if pad.exists { pad.tap() }
+                tapIfThere(app.buttons[round % 2 == 0 ? "FX" : "SEQUENCER"])
+                tapIfThere(app.buttons["Close the drum machine"])
+            }
+            if round % 5 == 0 { XCUIDevice.shared.orientation = round % 10 == 0 ? .landscapeLeft : .portrait }
+            alive("in round \(round) of the stress test")
+            if app.state != .runningForeground { break }
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        shot("after-stress")
+    }
+
+    func testLaunchTime() {
+        app.terminate()
+        let o = XCTMeasureOptions(); o.iterationCount = 3
+        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: o) {
+            let a = XCUIApplication(); a.launchArguments = ["-vj-uitest"]; a.launch()
+        }
+    }
+}

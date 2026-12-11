@@ -1,0 +1,101 @@
+# Vektur VJ on every iPad simulator the Xcode image provides: unit tests (models, saved-set compatibility, engine,
+# sample tools, store rules, performance metrics) and UI tests (launch, panels, drum pages and pads, rotation,
+# background / foreground, a two-minute rapid-interaction stress run, launch time), plus the unit tests again under
+# Thread Sanitizer. Results, screenshots and any crash reports are uploaded as artifacts.
+#
+# Start it: Actions → "Simulators" → Run workflow. Simulators can't check real audio hardware, MIDI devices, Metal
+# performance or AUv3 hosts: those stay on the real-device checklist.
+name: Simulators
+
+on:
+  push:
+    tags: ["sim-*"]     # git tag sim-N && git push origin sim-N (works before this file is on the default branch)
+  workflow_dispatch:
+    inputs:
+      ui_devices:
+        description: How many iPad models run the UI tests (smallest, largest, then the rest)
+        default: "3"
+
+concurrency:
+  group: simulators-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulators:
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          tools/ci/check_sdk.sh
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then xcodebuild -downloadComponent MetalToolchain; fi
+          command -v rustup >/dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      - name: VectaCore.xcframework
+        working-directory: native/VectaCore
+        run: PATH="$HOME/.cargo/bin:$PATH" ./build-ios.sh
+      - name: iPad simulators on this image
+        run: python3 tools/ci/sim_devices.py "${{ inputs.ui_devices || '3' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build for testing
+        working-directory: native
+        run: |
+          xcodebuild build-for-testing -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Debug \
+            -destination "platform=iOS Simulator,id=$(head -1 $RUNNER_TEMP/ipads.txt | cut -d' ' -f1)" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*(concurren|Sendable|deprecated)|TEST BUILD (SUCCEEDED|FAILED)" | sort -u | head -80
+          grep -q "TEST BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+      - name: Errors
+        if: failure()
+        run: python3 tools/ci/annotate.py "$RUNNER_TEMP/build.log" 0 20
+      - name: Unit tests on every iPad
+        working-directory: native
+        run: |
+          set +e; status=0
+          while read id name; do
+            echo "::group::Unit tests · $name"
+            xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
+              -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJTests -test-timeouts-enabled YES \
+              -resultBundlePath "$RUNNER_TEMP/results/unit-${name// /_}.xcresult" 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured" | tail -60
+            [ "${PIPESTATUS[0]}" = "0" ] || status=1
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/ipads.txt"
+          exit $status
+      - name: UI tests (launch, panels, rotation, background, stress, launch time)
+        if: always()
+        working-directory: native
+        run: |
+          set +e; status=0
+          while read id name; do
+            echo "::group::UI tests · $name"
+            xcrun simctl boot "$id" 2>/dev/null
+            xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
+              -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
+              -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}.xcresult" 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured" | tail -60
+            [ "${PIPESTATUS[0]}" = "0" ] || status=1
+            xcrun simctl shutdown "$id" 2>/dev/null
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/ui-ipads.txt"
+          exit $status
+      - name: Unit tests under Thread Sanitizer
+        if: always()
+        working-directory: native
+        run: |
+          id=$(head -1 $RUNNER_TEMP/ipads.txt | cut -d' ' -f1)
+          xcodebuild test -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Debug -enableThreadSanitizer YES \
+            -destination "platform=iOS Simulator,id=$id" -derivedDataPath "$RUNNER_TEMP/dd-tsan" -only-testing:VectaVJTests \
+            -skip-testing:VectaVJTests/AudioTests/testEngineRenderCostIsSmall -skip-testing:VectaVJTests/StoreTests/testLoadingTheDemoIsFast \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -resultBundlePath "$RUNNER_TEMP/results/unit-tsan.xcresult" 2>&1 \
+            | grep -E "Test (Case|Suite).*(passed|failed)|ThreadSanitizer|SUMMARY|error:" | sort -u | tail -60
+          exit ${PIPESTATUS[0]}
+      - name: Summary, screenshots and crash reports
+        if: always()
+        run: |
+          python3 tools/ci/sim_report.py "$RUNNER_TEMP/results" "$RUNNER_TEMP/report" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/report/crashes"
+          find ~/Library/Logs/DiagnosticReports -name 'VectaVJ*' -newer "$RUNNER_TEMP/ipads.txt" -exec cp {} "$RUNNER_TEMP/report/crashes/" \; 2>/dev/null || true
+          ls "$RUNNER_TEMP/report/crashes" | sed 's/^/crash report: /' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-report
+          path: ${{ runner.temp }}/report
+          retention-days: 14

@@ -281,6 +281,7 @@ struct WaveformEditor: View {
         if let p = Self.peakCache[f.key] { return p }
         guard let mono = DrumSampleDecoder.mono(for: f) else { return nil }
         let p = SampleTools.peaks(mono.frames, bins: 720)
+        if Self.peakCache.count >= 48 { Self.peakCache.removeAll() }   // bounded: a few KB per sample
         Self.peakCache[f.key] = p
         return p
     }

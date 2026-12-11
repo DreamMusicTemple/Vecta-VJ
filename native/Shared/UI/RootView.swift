@@ -153,6 +153,7 @@ public struct RootView: View {
             store.engine.start(); keyboardFocus = true
             // welcome screen at launch (standalone app; Settings → Welcome & tour switches it off)
             // only once per launch: the view can appear again (resizing, zoom), which must not bring back a skipped welcome
+            if VJStore.uiTesting { store.welcomeOffered = true }
             if !store.welcomeOffered {
                 store.welcomeOffered = true
                 if store.mode == .standalone && store.prefs.tourAtLaunch && store.tourStep == nil { store.showWelcome = true }
