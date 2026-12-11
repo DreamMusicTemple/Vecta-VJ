@@ -59,7 +59,8 @@ final class AppUITests: XCTestCase {
         app.buttons["Synth"].tap(); sleep(2); alive("opening the synth"); shot("synth")
         XCTAssertTrue(app.descendants(matching: .any)["Resize the synth window"].waitForExistence(timeout: 5), "the synth window has no resize handle")
         let handle = app.descendants(matching: .any)["Resize the synth window"]
-        handle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.7)))
+        handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.7)))
         sleep(1); alive("resizing the synth window"); shot("synth-resized")
         tapIfThere(app.buttons["Close"]); sleep(1); alive("closing the synth")
     }

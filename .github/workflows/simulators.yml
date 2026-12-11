@@ -37,6 +37,7 @@ jobs:
       - name: iPad simulators on this image
         run: python3 tools/ci/sim_devices.py "${{ inputs.ui_devices || '6' }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build for testing
+        id: build
         working-directory: native
         run: |
           xcodebuild build-for-testing -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Debug \
@@ -60,7 +61,7 @@ jobs:
           done < "$RUNNER_TEMP/ipads.txt"
           exit $status
       - name: UI tests (launch, panels, rotation, background, stress, launch time)
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 80
         working-directory: native
         run: |
@@ -97,7 +98,7 @@ jobs:
           done < "$RUNNER_TEMP/ui-ipads.txt"
           exit $status
       - name: Unit tests under Thread Sanitizer
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: native
         run: |
           id=$(head -1 $RUNNER_TEMP/ipads.txt | cut -d' ' -f1)
