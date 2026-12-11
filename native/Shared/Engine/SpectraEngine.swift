@@ -64,7 +64,7 @@ public final class SpectraEngine: @unchecked Sendable {
     public func drumPlay(_ on: Bool) { vdr_play(ptr, on ? 1 : 0) }
     public func drumRecord(_ on: Bool) { vdr_set_record(ptr, on ? 1 : 0) }
     public func drumTelemetry() -> [Float] {
-        var t = [Float](repeating: 0, count: 4 + 3 * 6)
+        var t = [Float](repeating: 0, count: 4 + 3 * DrumParams.tracks)
         t.withUnsafeMutableBufferPointer { vdr_get_telemetry(ptr, $0.baseAddress, Int32($0.count)) }
         return t
     }
@@ -72,6 +72,23 @@ public final class SpectraEngine: @unchecked Sendable {
     public func popDrumRecord() -> (Int, Int, Int, Float)? {
         var p: Int32 = 0, t: Int32 = 0, s: Int32 = 0, v: Float = 0
         return vdr_pop_record(ptr, &p, &t, &s, &v) != 0 ? (Int(p), Int(t), Int(s), v) : nil
+    }
+    /// An MPC pad on the screen: velocity 0…1 plays it (recorded while REC is on, sent to MIDI out), 0 releases it.
+    public func drumPad(_ t: Int, velocity: Float) { vdr_pad(ptr, Int32(t), velocity) }
+    /// Touch strip i (0…2): position 0…1 and touched; `mask`: its performance effects (TouchStrips.fx bits).
+    public func setStrip(_ i: Int, value: Float, touched: Bool) { vdr_set_strip(ptr, Int32(i), value, touched ? 1 : 0) }
+    public func setStripFx(_ i: Int, mask: Int) { vdr_set_strip_fx(ptr, Int32(i), Int32(mask)) }
+    /// MIDI out of pad and sequencer hits (standalone app; the plug-in sends them from its render block): status, data1, data2.
+    public func popMidiOut() -> (UInt8, UInt8, UInt8)? {
+        var m: UInt32 = 0, f: UInt32 = 0
+        guard vdr_pop_midi_out(ptr, &m, &f) != 0 else { return nil }
+        return (UInt8(m & 0xFF), UInt8((m >> 8) & 0xFF), UInt8((m >> 16) & 0xFF))
+    }
+    /// Each track's sample playhead, 0…1 of the whole sample (−1 while silent).
+    public func samplePositions() -> [Float] {
+        var t = [Float](repeating: -1, count: DrumParams.tracks)
+        t.withUnsafeMutableBufferPointer { vdr_get_sample_positions(ptr, $0.baseAddress, Int32($0.count)) }
+        return t
     }
     public var enabled: Bool {
         get { vs_enabled(ptr) != 0 }

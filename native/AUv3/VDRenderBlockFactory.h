@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)init NS_UNAVAILABLE;
 /// Set in allocateRenderResources (before rendering starts).
 @property (nonatomic, copy, nullable) AUHostMusicalContextBlock musicalContext;
+/// The host's MIDI output (the MPC pads' and drum sequencer's MIDI out), set in allocateRenderResources.
+@property (nonatomic, copy, nullable) AUMIDIOutputEventBlock midiOut;
 - (AUInternalRenderBlock)makeRenderBlock;
 @end
 

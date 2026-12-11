@@ -1207,6 +1207,23 @@ void vdr_get_telemetry(const VSSynth *s, float *out, int n) {
     if (!s || !out) return;
     for (int i = 0; i < n && i < VDR_TEL_COUNT; ++i) out[i] = s->drums.tel[i].load(std::memory_order_relaxed);
 }
+void vdr_pad(VSSynth *s, int track, float velocity) { if (s) s->drums.pad(track, velocity); }
+void vdr_set_strip(VSSynth *s, int strip, float value, int touched) {
+    if (!s || strip < 0 || strip > 2) return;
+    s->drums.stripVal[strip].store(value, std::memory_order_relaxed); s->drums.stripOn[strip].store(touched ? 1 : 0, std::memory_order_relaxed);
+}
+void vdr_set_strip_fx(VSSynth *s, int strip, int mask) { if (s && strip >= 0 && strip <= 2) s->drums.stripMask[strip].store(mask & 127, std::memory_order_relaxed); }
+int vdr_pop_midi_out(VSSynth *s, uint32_t *message, uint32_t *frame) {
+    if (!s) return 0;
+    uint32_t m = 0, f = 0;
+    if (!s->drums.moPop(m, f)) return 0;
+    if (message) *message = m; if (frame) *frame = f;
+    return 1;
+}
+void vdr_get_sample_positions(const VSSynth *s, float *out, int n) {
+    if (!s || !out) return;
+    for (int t = 0; t < n && t < vdr::kT; ++t) out[t] = s->drums.spos[t].load(std::memory_order_relaxed);
+}
 int vdr_pop_record(VSSynth *s, int *p, int *t, int *st, float *vel) {
     if (!s) return 0;
     auto &d = s->drums;

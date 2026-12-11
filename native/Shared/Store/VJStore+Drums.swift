@@ -6,14 +6,18 @@ public final class DrumLive: ObservableObject {
     @Published public private(set) var playing: Float = 0          // 0 stopped, 0.5 waiting for the beat, 1 playing
     @Published public private(set) var pattern = 0
     @Published public private(set) var chainPos = 0
-    @Published public private(set) var steps: [Int] = Array(repeating: -1, count: 6)
-    @Published public private(set) var lit: [Bool] = Array(repeating: false, count: 6)
+    @Published public private(set) var steps: [Int] = Array(repeating: -1, count: DrumParams.tracks)
+    @Published public private(set) var lit: [Bool] = Array(repeating: false, count: DrumParams.tracks)
+    /// Hit counters per track (any source: screen, MIDI, sequencer): the pads' clip links watch these.
+    public private(set) var hits: [Float] = Array(repeating: 0, count: DrumParams.tracks)
     func update(_ t: [Float]) {
-        guard t.count >= 22 else { return }
+        let T = DrumParams.tracks
+        guard t.count >= 4 + 3 * T else { return }
         if playing != t[0] { playing = t[0] }
         let p = Int(t[1]), c = Int(t[2]); if pattern != p { pattern = p }; if chainPos != c { chainPos = c }
-        let st = (0..<6).map { t[0] == 1 ? Int(t[4 + $0]) : -1 }; if st != steps { steps = st }
-        let l = (0..<6).map { t[16 + $0] > 0.08 }; if l != lit { lit = l }
+        let st = (0..<T).map { t[0] == 1 ? Int(t[4 + $0]) : -1 }; if st != steps { steps = st }
+        let l = (0..<T).map { t[4 + 2 * T + $0] > 0.08 }; if l != lit { lit = l }
+        hits = (0..<T).map { t[4 + T + $0] }
     }
 }
 
@@ -46,6 +50,7 @@ extension VJStore {
         for i in 0..<8 where a == nil || a!.pats[i] != d.pats[i] { spectra.setDrumPattern(i, d.pats[i]) }
         if a == nil || a!.chain != d.chain || a!.chainOn != d.chainOn { spectra.setDrumChain(d.chain, on: d.chainOn) }
         if a == nil || a!.sel != d.sel { spectra.selectDrumPattern(d.sel) }
+        if a == nil || a!.strips != d.strips { syncStrips(d.strips) }
         if a?.on != d.on { spectra.drumsEnabled = d.on; onSynthPower?(comp.synth.on) }   // the shared audio node follows synth || drums
         appliedDrums = d
         syncDrumSamples()
@@ -53,10 +58,12 @@ extension VJStore {
     /// Once per frame while the drums are on: LEDs for the panel, and steps written by recording.
     func drumFrame(_ tel: [Float]) {
         drumLive.update(tel)
+        padHits(drumLive.hits)
+        drainMidiOut()
         var any = false
         while let r = spectra.popDrumRecord() {
             let (p, t, s, v) = r
-            guard (0..<8).contains(p), (0..<6).contains(t), (0..<16).contains(s) else { continue }
+            guard (0..<8).contains(p), (0..<DrumParams.tracks).contains(t), (0..<16).contains(s) else { continue }
             comp.drums.pats[p].tr[t].s[s] = DrumStep(vel: v)
             any = true
         }
@@ -67,8 +74,15 @@ extension VJStore {
     var drumStatusChannel: UInt8 { let ch = Int(comp.drums.value("dr.ch").rounded()); return UInt8(ch > 0 ? ch - 1 : 9) }
     /// A pad: goes through the synth's MIDI queue like any note on the drum channel (records while REC is lit).
     public func drumHit(_ track: Int, velocity: Int) {
-        guard comp.drums.on, (0..<6).contains(track) else { return }
-        spectra.midi(0x90 | drumStatusChannel, UInt8(DrumParams.notes[track]), UInt8(clamping: min(127, max(1, velocity))))
+        guard (0..<DrumParams.tracks).contains(track) else { return }
+        if !comp.drums.on { setDrumsOn(true) }
+        spectra.drumPad(track, velocity: Float(min(127, max(1, velocity))) / 127)
+    }
+    /// A pad let go on the screen: looping and held samples release; a "Hold clip" pad stops its clip.
+    public func drumRelease(_ track: Int) {
+        guard (0..<DrumParams.tracks).contains(track) else { return }
+        spectra.drumPad(track, velocity: 0)
+        padReleased(track)
     }
     public func drumPlay(_ on: Bool) { if on && !comp.drums.on { setDrumsOn(true) }; spectra.drumPlay(on) }
     public func setDrumRecord(_ on: Bool) { drumRec = on; spectra.drumRecord(on) }

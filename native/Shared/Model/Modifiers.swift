@@ -92,7 +92,7 @@ public final class Expr: @unchecked Sendable {
         case num(Double), variable(String)
         case unary(String, Node), binary(String, Node, Node), ternary(Node, Node, Node), call(String, [Node])
     }
-    static let variables: Set<String> = ["low", "mid", "high", "level", "kick", "beat", "onset", "lfo", "lfo1", "lfo2", "lfo3", "lfo4", "pitch", "phase", "bar", "beats", "bars", "bpm", "time", "pi"]
+    static let variables: Set<String> = ["low", "mid", "high", "level", "kick", "beat", "onset", "lfo", "lfo1", "lfo2", "lfo3", "lfo4", "strip1", "strip2", "strip3", "pitch", "phase", "bar", "beats", "bars", "bpm", "time", "pi"]
     static let arity: [String: Int] = [
         "sin": 1, "cos": 1, "tan": 1, "abs": 1, "floor": 1, "ceil": 1, "fract": 1, "sqrt": 1, "exp": 1, "log": 1, "sign": 1,
         "min": 2, "max": 2, "pow": 2, "mod": 2, "step": 2, "clamp": 3, "mix": 3, "smoothstep": 3,
@@ -240,7 +240,7 @@ public final class ModifierEngine {
         let beats = Double(Swift.max(0, f.phase))
         let vars: Expr.Vars = [
             "low": Double(f.low), "mid": Double(f.mid), "high": Double(f.high), "level": Double(f.level), "kick": Double(f.beat), "beat": Double(f.beat),
-            "onset": Double(f.onset), "lfo": Double(f.lfo), "lfo1": Double(f.lfo), "lfo2": Double(f.lfo2), "lfo3": Double(f.lfo3), "lfo4": Double(f.lfo4), "pitch": Double(f.pitchN), "phase": Expr.fract(beats), "bar": Expr.fract(beats / 4),
+            "onset": Double(f.onset), "lfo": Double(f.lfo), "lfo1": Double(f.lfo), "lfo2": Double(f.lfo2), "lfo3": Double(f.lfo3), "lfo4": Double(f.lfo4), "strip1": Double(f.strip1), "strip2": Double(f.strip2), "strip3": Double(f.strip3), "pitch": Double(f.pitchN), "phase": Expr.fract(beats), "bar": Expr.fract(beats / 4),
             "beats": beats, "bars": beats / 4, "bpm": Double(bpm), "time": time,
         ]
         var out: [String: Float] = [:]

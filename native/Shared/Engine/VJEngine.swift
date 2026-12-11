@@ -160,6 +160,7 @@ public final class VJEngine {
         }
         // custom modifiers (envelopes, LFOs, step sequencers, pitch, expressions) → f.custom[id]
         lfoEngine.update(store.comp.lfos, features: &f)
+        f.strip1 = store.strips.mod(0); f.strip2 = store.strips.mod(1); f.strip3 = store.strips.mod(2)
         modifierEngine.update(store.comp.modifiers, features: &f, dt: realDt, bpm: f.bpm, time: now)
         // Visual Link (Vektur Spectra): synth signals, centroid / flux, route offsets → f.synth, f.link
         visualLink.update(&f, synth: store.comp.synth, tel: store.comp.synth.on ? store.spectra.telemetry() : nil, drums: drumTel, dt: Float(min(0.1, realDt)))

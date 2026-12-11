@@ -1,7 +1,7 @@
 import Foundation
 
 /// Vektur Pulse in the set (same JSON as the web build's `drums`): power, sound parameters by key, 8 patterns of
-/// 6 tracks × 16 steps, the chain and the selected pattern. A step is `[velocity, pan, pitch, ratchet]` or null.
+/// 16 tracks × 16 steps (older 6-track sets open with tracks 7–16 empty), the chain and the selected pattern. A step is `[velocity, pan, pitch, ratchet]` or null.
 public struct DrumStep: Codable, Hashable, Sendable {
     public var vel: Float = 0.8, pan: Float = 0, pitch: Int = 0, rat: Int = 1
     /// The step's own effects: crush 0…1 (0 off, 1 = 2 bits), delay and reverb sends 0…1 (added to the track's), and
@@ -44,16 +44,16 @@ public struct DrumTrackSeq: Codable, Hashable, Sendable {
 
 public struct DrumPattern: Codable, Hashable, Sendable {
     public var bars = 1
-    public var tr: [DrumTrackSeq] = Array(repeating: DrumTrackSeq(), count: 6)
+    public var tr: [DrumTrackSeq] = Array(repeating: DrumTrackSeq(), count: DrumParams.tracks)
     public init() {}
-    public init(bars: Int, tr: [DrumTrackSeq]) { self.bars = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1); self.tr = (0..<6).map { $0 < tr.count ? tr[$0] : DrumTrackSeq() } }
+    public init(bars: Int, tr: [DrumTrackSeq]) { self.bars = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1); self.tr = (0..<DrumParams.tracks).map { $0 < tr.count ? tr[$0] : DrumTrackSeq() } }
     enum CodingKeys: String, CodingKey { case bars, tr }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         let b = (try? c.decodeIfPresent(Int.self, forKey: .bars)) ?? 1
         bars = b >= 4 ? 4 : (b >= 2 ? 2 : 1)
         let t = (try? c.decodeIfPresent([DrumTrackSeq].self, forKey: .tr)) ?? []
-        tr = (0..<6).map { $0 < t.count ? t[$0] : DrumTrackSeq() }
+        tr = (0..<DrumParams.tracks).map { $0 < t.count ? t[$0] : DrumTrackSeq() }
     }
     /// Pattern 1 of a new set: a simple groove, so PLAY makes sound straight away (same as the web build).
     public static var starter: DrumPattern {
@@ -78,10 +78,16 @@ public struct DrumState: Codable, Hashable, Sendable {
     public var user: [DrumPreset?] = Array(repeating: nil, count: SoundPresetSlots.count)
     public var preset = ""
     /// Each track's imported sample: a key into the set's `drumSamples` (nil = the track's drum model plays).
-    public var smp: [String?] = Array(repeating: nil, count: 6)
+    public var smp: [String?] = Array(repeating: nil, count: DrumParams.tracks)
+    /// What each MPC pad does to the visuals when it plays (pad N = track N).
+    public var padClips: [PadClip] = Array(repeating: PadClip(), count: DrumParams.tracks)
+    /// The three touch strips: which performance effects each one plays (bit mask, see TouchStrips.fx).
+    public var strips: [Int] = TouchStrips.defaults
+    /// Transient markers per sample (sample key → positions 0…1), kept for slicing a break onto the pads.
+    public var marks: [String: [Float]] = [:]
     public init() {}
     public func value(_ key: String) -> Float { p[key] ?? DrumParams.byKey[key]?.def ?? 0 }
-    enum CodingKeys: String, CodingKey { case on, p, pats, chain, chainOn, sel, user, preset, smp }
+    enum CodingKeys: String, CodingKey { case on, p, pats, chain, chainOn, sel, user, preset, smp, padClips, strips, marks }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         on = (try? c.decodeIfPresent(Bool.self, forKey: .on)) ?? false
@@ -94,6 +100,46 @@ public struct DrumState: Codable, Hashable, Sendable {
         user = SoundPresetSlots.fit((try? c.decodeIfPresent([DrumPreset?].self, forKey: .user)) ?? [])
         preset = String(((try? c.decodeIfPresent(String.self, forKey: .preset)) ?? "").prefix(60))
         let sm = (try? c.decodeIfPresent([String?].self, forKey: .smp)) ?? []
-        smp = (0..<6).map { $0 < sm.count ? sm[$0] : nil }
+        smp = (0..<DrumParams.tracks).map { $0 < sm.count ? sm[$0] : nil }
+        let pc = (try? c.decodeIfPresent([PadClip].self, forKey: .padClips)) ?? []
+        padClips = (0..<DrumParams.tracks).map { $0 < pc.count ? pc[$0] : PadClip() }
+        let st = (try? c.decodeIfPresent([Int].self, forKey: .strips)) ?? TouchStrips.defaults
+        strips = (0..<3).map { $0 < st.count ? st[$0] & 127 : TouchStrips.defaults[$0] }
+        marks = (try? c.decodeIfPresent([String: [Float]].self, forKey: .marks)) ?? [:]
     }
+}
+
+/// An MPC pad's link to the visuals: when the pad plays (touch, MIDI or the sequencer), it can launch a clip.
+public struct PadClip: Codable, Hashable, Sendable {
+    /// "off", "launch" (start the clip), "oneshot" (start it, stop it when the pad's sound ends), "hold" (plays while
+    /// the pad is held on screen), "random" (a random clip of the layer), "next" (the layer's clips in turn).
+    public var mode = "off"
+    public var layer = 0
+    public var slot = 0
+    public init(mode: String = "off", layer: Int = 0, slot: Int = 0) { self.mode = mode; self.layer = layer; self.slot = slot }
+    public static let modes: [(String, String)] = [("off", "Nothing"), ("launch", "Launch clip"), ("oneshot", "One-shot clip"),
+                                                   ("hold", "Hold clip"), ("random", "Random clip of layer"), ("next", "Next clip of layer")]
+    enum CodingKeys: String, CodingKey { case mode, layer, slot }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? "off"
+        layer = max(0, (try? c.decodeIfPresent(Int.self, forKey: .layer)) ?? 0)
+        slot = max(0, (try? c.decodeIfPresent(Int.self, forKey: .slot)) ?? 0)
+    }
+}
+
+/// The three touch strips below the pads: each plays any of seven performance effects on the drum machine / pads,
+/// and is also a modulation source (Strip 1–3) for any visual parameter.
+public enum TouchStrips {
+    public static let fx: [(bit: Int, name: String, hint: String)] = [
+        (1, "Stutter", "Repeats the beat from your touch: further right, shorter repeats (1 beat … 1/8)."),
+        (2, "Delay", "Throws the pads into the tempo delay: further right, more."),
+        (4, "Reverb", "Throws the pads into the reverb: further right, more."),
+        (8, "Filter", "Left of centre: low-pass, closing as you go left. Right: high-pass. Centre: open."),
+        (16, "Pitch", "Left: down to −12 semitones. Right: up to +12. Centre: no change."),
+        (32, "Gate", "Chops the sound in time: further right, faster (1/8 … 1/64)."),
+        (64, "Bit crush", "Fewer bits and a lower sample rate as you go right."),
+    ]
+    /// Strip 1 filter, strip 2 stutter, strip 3 delay + reverb.
+    public static let defaults = [8, 1, 6]
 }

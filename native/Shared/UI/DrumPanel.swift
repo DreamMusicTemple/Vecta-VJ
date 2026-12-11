@@ -23,21 +23,30 @@ struct DrumPanel: View {
     @State private var pickSample = false
     @State private var sampleTrack = 0
     @State private var tab: PulseTab = .pads
+    @State private var page: PulsePage = .seq
+    /// Lanes 1–8 or 9–16 in the sequencer (the grid shows eight at a time, like an MPC's pad banks).
+    @State private var bank = 0
 
     enum PulseTab: String, CaseIterable { case pads = "PADS", sound = "SOUND", step = "STEP", fx = "FX & MIX" }
+    /// One page at a time: the step sequencer or the MPC pads (both play the same 16 sounds), or the effects.
+    enum PulsePage: String, CaseIterable { case seq = "SEQUENCER", mpc = "MPC", fx = "FX" }
 
     private var d: DrumState { store.comp.drums }
     private var pat: DrumPattern { d.pats[d.sel] }
     static let modelShort = ["KICK", "SNARE", "C.HAT", "O.HAT", "CLAP", "TOM", "RIM", "BELL"]
     /// One colour per lane, used for its steps, pad and label.
-    static let laneColors: [Color] = [Color(hex: 0xFF3D7F), Color(hex: 0xFFB547), Color(hex: 0x3DF5D2), Color(hex: 0x7C93FF), Color(hex: 0xC6F432), Color(hex: 0xB56BFF)]
+    static let laneColors: [Color] = [Color(hex: 0xFF3D7F), Color(hex: 0xFFB547), Color(hex: 0x3DF5D2), Color(hex: 0x7C93FF), Color(hex: 0xC6F432), Color(hex: 0xB56BFF),
+                                      Color(hex: 0xFF7A3D), Color(hex: 0x3DB8FF), Color(hex: 0xF5E23D), Color(hex: 0x5CFF8A), Color(hex: 0xFF5CE1), Color(hex: 0x9EA7FF),
+                                      Color(hex: 0x3DFFF0), Color(hex: 0xFFA0A0), Color(hex: 0xD2FF7A), Color(hex: 0xC9A2FF)]
+    private var lanes8: Range<Int> { bank * 8 ..< bank * 8 + 8 }
 
     private func trackName(_ t: Int) -> String {
         if let n = store.drumSampleName(t) { return String(n.uppercased().prefix(10)) }
         return Self.modelShort[min(7, max(0, Int(d.value("t\(t + 1).model").rounded())))]
     }
     @ViewBuilder private func sampleMenu(_ t: Int) -> some View {
-        Button { sampleTrack = t; pickSample = true } label: { Label("Import sample (WAV or FLAC)…", systemImage: "waveform") }
+        Button { sampleTrack = t; pickSample = true } label: { Label("Import a sample (WAV, AIFF, FLAC, MP3, M4A)…", systemImage: "waveform") }
+        Button { trk = t; page = .mpc } label: { Label("Edit on the MPC page…", systemImage: "square.grid.4x3.fill") }
         if store.drumSampleName(t) != nil {
             Button(role: .destructive) { store.removeDrumSample(t) } label: { Label("Remove sample — back to \(DrumParams.models[min(7, max(0, Int(d.value("t\(t + 1).model").rounded())))])", systemImage: "trash") }
         }
@@ -46,26 +55,35 @@ struct DrumPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            pageBar
             ScrollView {
                 VStack(alignment: .leading, spacing: m.s(10)) {
-                    patternBar
-                    lanes
-                    tabBar
-                    Group {
-                        switch tab {
-                        case .pads: pads
-                        case .sound: sound
-                        case .step: stepEditor
-                        case .fx: fxMix
+                    switch page {
+                    case .seq:
+                        patternBar
+                        lanes
+                        tabBar
+                        Group {
+                            switch tab {
+                            case .pads: pads
+                            case .sound: sound
+                            case .step: stepEditor
+                            case .fx: fxMix
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    case .mpc:
+                        MPCPage(live: live, pad: $trk)
+                    case .fx:
+                        PulseFXPage(live: live, mixAndEffects: AnyView(fxMix))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(m.s(12))
             }
+            TouchStripsBar(strips: store.strips)
         }
         .background(theme.bg)
-        .fileImporter(isPresented: $pickSample, allowedContentTypes: [.wav] + ["flac", "wave"].compactMap { UTType(filenameExtension: $0) }, allowsMultipleSelection: false) { r in
+        .fileImporter(isPresented: $pickSample, allowedContentTypes: SampleTools.importTypes.compactMap { UTType(filenameExtension: $0) }, allowsMultipleSelection: false) { r in
             if case .success(let urls) = r, let u = urls.first { store.importDrumSample(sampleTrack, from: u) }
         }
         .sheet(isPresented: $showPresets) {
@@ -104,6 +122,25 @@ struct DrumPanel: View {
         .overlay(Rectangle().fill(theme.line).frame(height: 1), alignment: .bottom)
     }
 
+    // ---------------------------------------------------------------- pages
+    private var pageBar: some View {
+        HStack(spacing: m.s(6)) {
+            ForEach(PulsePage.allCases, id: \.self) { p in
+                Button { page = p } label: {
+                    Text(p.rawValue).font(.system(size: m.s(12), weight: .heavy)).kerning(1.4)
+                        .frame(maxWidth: .infinity, minHeight: m.s(38))
+                        .foregroundStyle(page == p ? theme.accentText : theme.text)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(page == p ? theme.accent : theme.panel2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(page == p ? .isSelected : [])
+                .accessibilityHint(p == .seq ? "The step sequencer" : (p == .mpc ? "The 16 MPC pads, sample editor and library" : "Effects and touch strips"))
+            }
+        }
+        .padding(.horizontal, m.s(12)).padding(.vertical, m.s(6))
+        .background(theme.panel)
+    }
+
     // ---------------------------------------------------------------- pattern bar
     private var patternBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -132,23 +169,25 @@ struct DrumPanel: View {
         VStack(alignment: .leading, spacing: m.s(4)) {
             HStack {
                 label("LANES · PATTERN \(d.sel + 1)")
+                pill("1–8", on: bank == 0) { bank = 0 }.accessibilityLabel("Lanes 1 to 8")
+                pill("9–16", on: bank == 1) { bank = 1 }.accessibilityLabel("Lanes 9 to 16")
                 Spacer()
                 Text(edit ? "Tap a step to edit it" : "Tap: on / off · drag: paint · hold: edit").font(.system(size: m.s(10))).foregroundStyle(theme.muted)
                 pill("EDIT", on: edit) { edit.toggle() }
                     .accessibilityHint("On: tapping a step selects it for editing instead of switching it on or off")
             }
             HStack(alignment: .top, spacing: m.s(6)) {
-                VStack(spacing: m.s(4)) { ForEach(0..<6, id: \.self) { t in laneHead(t).frame(height: rowH) } }
+                VStack(spacing: m.s(4)) { ForEach(lanes8, id: \.self) { t in laneHead(t).frame(height: rowH) } }
                     .frame(width: m.s(124))
-                PulseGrid(pattern: pat, mutes: (0..<6).map { d.value("t\($0 + 1).mute") > 0.5 }, selected: step >= 0 ? (trk, step) : nil,
-                          edit: edit, rowH: rowH, gap: m.s(4),
+                PulseGrid(pattern: pat, mutes: (0..<DrumParams.tracks).map { d.value("t\($0 + 1).mute") > 0.5 }, selected: step >= 0 ? (trk, step) : nil,
+                          edit: edit, base: bank * 8, rows: 8, rowH: rowH, gap: m.s(4),
                           onToggle: { t, s in store.toggleDrumStep(t, s); trk = t; if store.comp.drums.pats[d.sel].tr[t].s[s] != nil { step = s } },
                           onPaint: { t, s, on in store.setDrumStepOn(t, s, on) },
                           onSelect: { t, s in trk = t; step = s; tab = .step })
-                    .overlay { PulsePlayhead(live: live, pattern: pat, rowH: rowH, gap: m.s(4)).allowsHitTesting(false) }
-                    .frame(height: rowH * 6 + m.s(4) * 5)
+                    .overlay { PulsePlayhead(live: live, pattern: pat, base: bank * 8, rows: 8, rowH: rowH, gap: m.s(4)).allowsHitTesting(false) }
+                    .frame(height: rowH * 8 + m.s(4) * 7)
                     .frame(minWidth: m.s(16 * 22))
-                VStack(spacing: m.s(4)) { ForEach(0..<6, id: \.self) { t in laneTail(t).frame(height: rowH) } }
+                VStack(spacing: m.s(4)) { ForEach(lanes8, id: \.self) { t in laneTail(t).frame(height: rowH) } }
             }
         }
         .padding(m.s(10))
@@ -232,15 +271,15 @@ struct DrumPanel: View {
     private var pads: some View {
         VStack(alignment: .leading, spacing: m.s(6)) {
             HStack(spacing: m.s(8)) {
-                ForEach(0..<6, id: \.self) { t in
-                    PulsePad(live: live, track: t, name: trackName(t), color: Self.laneColors[t], selected: t == trk) { vel in
+                ForEach(lanes8, id: \.self) { t in
+                    PulsePad(live: live, track: t, name: trackName(t), color: Self.laneColors[t], selected: t == trk, hit: { vel in
                         store.drumHit(t, velocity: vel); if trk != t { trk = t }
-                    }
+                    }, release: { store.drumRelease(t) })
                     .frame(height: m.s(118))
                     .contextMenu { sampleMenu(t) }
                 }
             }
-            Text("Higher on a pad plays harder. With REC on while the pattern plays, hits are written to the nearest step. MIDI notes 36, 38, 42, 46, 39, 45 on the drum channel play the pads too.")
+            Text("Pads \(bank * 8 + 1)–\(bank * 8 + 8) (switch with 1–8 / 9–16 above; all 16 are on the MPC page). Higher on a pad plays harder. With REC on while the pattern plays, hits are written to the nearest step. MIDI notes on the drum channel play the pads too (FX page → Pad notes).")
                 .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -325,6 +364,26 @@ struct DrumPanel: View {
                 }
                 .accessibilityLabel("Drum MIDI channel")
             }
+            label("PAD NOTES & MIDI OUT")
+            HStack(spacing: m.s(8)) {
+                pill("GM DRUMS", on: d.value("dr.map") < 0.5) { store.setDrum("dr.map", 0) }
+                    .accessibilityHint("Pads 1–6 on 36, 38, 42, 46, 39, 45 and the rest of the General MIDI drum notes")
+                pill("CHROMATIC C1", on: d.value("dr.map") >= 0.5) { store.setDrum("dr.map", 1) }
+                    .accessibilityHint("Pads 1–16 on notes 36–51, like an MPC")
+                divider
+                pill("MIDI OUT", on: d.value("dr.mout") > 0.5) { store.setDrum("dr.mout", d.value("dr.mout") > 0.5 ? 0 : 1) }
+                    .accessibilityHint("Pad hits and sequencer steps are sent as MIDI notes")
+                Menu {
+                    ForEach(1...16, id: \.self) { c in Button("Channel \(c)") { store.setDrum("dr.moch", Float(c)) } }
+                } label: {
+                    Text("OUT CH \(Int(d.value("dr.moch")))")
+                        .font(.system(size: m.s(11), weight: .bold)).foregroundStyle(theme.text)
+                        .padding(.horizontal, m.s(10)).frame(height: m.s(32)).background(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
+                }
+                .accessibilityLabel("MIDI out channel")
+            }
+            Text(store.mode == .plugin ? "MIDI out goes to the host as \"Vektur VJ Pads\": route it to another instrument there." : "MIDI out appears as \"Vektur VJ Pads\" for other apps and DAWs, and goes to every connected MIDI device.")
+                .font(.system(size: m.s(11))).foregroundStyle(theme.muted)
         }
     }
 
@@ -475,6 +534,8 @@ private struct PulseGrid: View {
     let mutes: [Bool]
     let selected: (Int, Int)?
     let edit: Bool
+    var base = 0
+    var rows = 8
     let rowH: CGFloat
     let gap: CGFloat
     let onToggle: (Int, Int) -> Void
@@ -492,12 +553,12 @@ private struct PulseGrid: View {
         return CGRect(x: x, y: CGFloat(t) * (rowH + gap), width: cw, height: rowH)
     }
     private func cell(at p: CGPoint, width: CGFloat) -> (Int, Int)? {
-        let t = Int(p.y / (rowH + gap))
-        guard p.y >= 0, (0..<6).contains(t) else { return nil }
+        let row = Int(p.y / (rowH + gap)), t = base + row
+        guard p.y >= 0, (0..<rows).contains(row), pattern.tr.indices.contains(t) else { return nil }
         // nearest step by its centre, so touches in the gaps still land
         var best = 0, bestD = CGFloat.greatestFiniteMagnitude
         for s in 0..<16 {
-            let d = abs(Self.cellRect(t, s, width: width, rowH: rowH, gap: gap).midX - p.x)
+            let d = abs(Self.cellRect(row, s, width: width, rowH: rowH, gap: gap).midX - p.x)
             if d < bestD { bestD = d; best = s }
         }
         return best < pattern.tr[t].len ? (t, best) : nil
@@ -507,10 +568,10 @@ private struct PulseGrid: View {
         GeometryReader { g in
             let w = g.size.width
             Canvas { ctx, _ in
-                for t in 0..<6 {
-                    let tr = pattern.tr[t], col = DrumPanel.laneColors[t], dim = mutes[t] ? 0.35 : 1.0
+                for t in base..<min(base + rows, pattern.tr.count) {
+                    let tr = pattern.tr[t], col = DrumPanel.laneColors[t % DrumPanel.laneColors.count], dim = mutes[t] ? 0.35 : 1.0
                     for s in 0..<16 {
-                        let r = Self.cellRect(t, s, width: w, rowH: rowH, gap: gap)
+                        let r = Self.cellRect(t - base, s, width: w, rowH: rowH, gap: gap)
                         let beyond = s >= tr.len
                         let bg = RoundedRectangle(cornerRadius: min(8, r.width * 0.25)).path(in: r)
                         ctx.fill(bg, with: .color(((s / 4) % 2 == 0 ? theme.panel2 : theme.bg).opacity(beyond ? 0.35 : 1)))
@@ -567,7 +628,7 @@ private struct PulseGrid: View {
         .accessibilityChildren {
             // VoiceOver: one button per step (the grid itself is a single drawing)
             VStack {
-                ForEach(0..<6, id: \.self) { t in
+                ForEach(base..<min(base + rows, pattern.tr.count), id: \.self) { t in
                     HStack {
                         ForEach(0..<pattern.tr[t].len, id: \.self) { s in
                             Button("Lane \(t + 1) step \(s + 1)") { onToggle(t, s) }
@@ -585,16 +646,18 @@ private struct PulsePlayhead: View {
     @Environment(\.vjTheme) var theme
     @ObservedObject var live: DrumLive
     let pattern: DrumPattern
+    var base = 0
+    var rows = 8
     let rowH: CGFloat
     let gap: CGFloat
     var body: some View {
         GeometryReader { g in
             Canvas { ctx, _ in
                 guard live.playing == 1 else { return }
-                for t in 0..<6 {
+                for t in base..<min(base + rows, live.steps.count) {
                     let s = live.steps[t]
                     guard (0..<16).contains(s) else { continue }
-                    let r = PulseGrid.cellRect(t, s, width: g.size.width, rowH: rowH, gap: gap)
+                    let r = PulseGrid.cellRect(t - base, s, width: g.size.width, rowH: rowH, gap: gap)
                     let p = RoundedRectangle(cornerRadius: min(8, r.width * 0.25)).path(in: r.insetBy(dx: -1, dy: -1))
                     ctx.fill(p, with: .color(DrumPanel.laneColors[t].opacity(pattern.tr[t].s[s] != nil ? 0.28 : 0.12)))
                     ctx.stroke(p, with: .color(live.lit[t] ? DrumPanel.laneColors[t] : theme.text.opacity(0.6)), lineWidth: live.lit[t] ? 2.5 : 1.5)
@@ -606,7 +669,8 @@ private struct PulsePlayhead: View {
 }
 
 /// A performance pad in its lane's colour. It lights while its sound plays; higher on the pad plays harder.
-private struct PulsePad: View {
+/// Letting go releases it (looping and held samples, "Hold clip" links).
+struct PulsePad: View {
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     @ObservedObject var live: DrumLive
@@ -615,6 +679,7 @@ private struct PulsePad: View {
     let color: Color
     let selected: Bool
     let hit: (Int) -> Void
+    var release: () -> Void = {}
     @State private var down = false
     var body: some View {
         let lit = live.lit[track]
@@ -637,7 +702,7 @@ private struct PulsePad: View {
                     down = true
                     hit(Int(50 + 77 * min(max(1 - e.startLocation.y / max(1, g.size.height), 0), 1)))
                 }
-                .onEnded { _ in down = false })
+                .onEnded { _ in down = false; release() })
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Pad \(track + 1), \(name)")
@@ -647,7 +712,7 @@ private struct PulsePad: View {
 }
 
 /// A labelled parameter bar: name and value above, the app's slider below (double-tap resets, MIDI learn works).
-private struct PulseBar: View {
+struct PulseBar: View {
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     let title: String

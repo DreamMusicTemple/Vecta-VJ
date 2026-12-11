@@ -1,5 +1,6 @@
 #import "VDRenderBlockFactory.h"
 #include "vecta_dsp.h"
+#include "spectra.h"
 
 @implementation VDRenderBlockFactory {
     VDKernel *_kernel;
@@ -57,6 +58,16 @@
 
         // Pass the audio through unchanged and copy a mono mix into the analysis ring
         vd_kernel_render(kernel, input, outputData, frameCount);
+
+        // MIDI out of the pads / sequencer (when the drum machine's MIDI out is on): to the host, at its frame
+        AUMIDIOutputEventBlock mo = weakSelf->_midiOut;
+        VSSynth *syn = vd_kernel_synth(kernel);
+        uint32_t msg = 0, fr = 0;
+        while (syn && vdr_pop_midi_out(syn, &msg, &fr)) {
+            if (!mo) continue;   // no host output: drop (the queue never backs up)
+            const uint8_t bytes[3] = { (uint8_t)(msg & 0xFF), (uint8_t)((msg >> 8) & 0x7F), (uint8_t)((msg >> 16) & 0x7F) };
+            mo(blockStart + (AUEventSampleTime)(fr < frameCount ? fr : frameCount - 1), 0, 3, bytes);
+        }
         return noErr;
     };
 }

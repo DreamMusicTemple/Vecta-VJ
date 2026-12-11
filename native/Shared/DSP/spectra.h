@@ -90,6 +90,18 @@ void vdr_play(VSSynth *s, int play);         /* play starts on the next beat */
 void vdr_set_record(VSSynth *s, int on);
 void vdr_get_telemetry(const VSSynth *s, float *out, int n);
 int vdr_pop_record(VSSynth *s, int *pattern, int *track, int *step, float *velocity);   /* steps written by recording */
+/* MPC pads on the screen: velocity 0…1 plays track `track` (recorded while REC is on, and sent as MIDI out);
+   0 releases it (looping and held samples go to their release). */
+void vdr_pad(VSSynth *s, int track, float velocity);
+/* touch strips 0…2: value 0…1, touched, and the performance effects each plays (bit mask: 1 stutter, 2 delay throw,
+   4 reverb throw, 8 filter, 16 pitch, 32 gate, 64 bit crush). */
+void vdr_set_strip(VSSynth *s, int strip, float value, int touched);
+void vdr_set_strip_fx(VSSynth *s, int strip, int mask);
+/* MIDI out of pad and sequencer hits (when "MIDI out" is on): status | data1 << 8 | data2 << 16, and the frame in
+   the block it was played in. Drained by the app's MIDI output or the plug-in's render block. */
+int vdr_pop_midi_out(VSSynth *s, uint32_t *message, uint32_t *frame);
+/* playback position of each track's sample, 0…1 of the whole sample (-1 while silent), for the waveform display */
+void vdr_get_sample_positions(const VSSynth *s, float *out, int n);
 int vs_active_voices(const VSSynth *s);
 /// Output peak since the last call.
 float vs_peak(VSSynth *s);

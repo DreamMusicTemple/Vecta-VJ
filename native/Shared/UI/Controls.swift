@@ -452,7 +452,7 @@ struct ModSourceMenu: View {
     let current: Modulation?
 
     static let audioNames: [ModSource: String] = [.low: "Bass", .mid: "Mid", .high: "High", .level: "Level", .beat: "Beat",
-        .lfo: "LFO 1", .lfo2: "LFO 2", .lfo3: "LFO 3", .lfo4: "LFO 4", .centroid: "Brightness", .flux: "Change", .pitch: "Pitch"]
+        .lfo: "LFO 1", .lfo2: "LFO 2", .lfo3: "LFO 3", .lfo4: "LFO 4", .strip1: "Touch strip 1", .strip2: "Touch strip 2", .strip3: "Touch strip 3", .centroid: "Brightness", .flux: "Change", .pitch: "Pitch"]
     static let synthGroups: [(String, [String])] = [("Envelopes", ["aenv", "fenv", "menv"]), ("LFOs", ["lfo1", "lfo2", "lfo3"]),
         ("Notes", ["note", "vel", "gate", "on", "off"]), ("Filter & sound", ["cutoff", "res", "morph", "level", "voices"]),
         ("Pads & macros", ["x", "y", "ax", "ay", "m1", "m2", "m3", "m4"])]
@@ -470,14 +470,17 @@ struct ModSourceMenu: View {
         Section("Audio") {
             ForEach([ModSource.low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .centroid, .flux, .pitch], id: \.self) { s in item(Self.audioNames[s] ?? s.label, s) }
         }
+        Section("Touch strips (MPC)") {
+            ForEach([ModSource.strip1, .strip2, .strip3], id: \.self) { s in item(Self.audioNames[s] ?? s.label, s) }
+        }
         Menu(store.comp.synth.on ? "Synth" : "Synth (off)") {
             ForEach(Self.synthGroups, id: \.0) { g in
                 Menu(g.0) { ForEach(g.1, id: \.self) { k in item(synthName(k), .synth, k) } }
             }
         }
         Menu(store.comp.drums.on ? "Drums" : "Drums (off)") {
-            ForEach(0..<6, id: \.self) { t in
-                item("Track \(t + 1) · \(DrumParams.models[min(7, max(0, Int(store.comp.drums.value("t\(t + 1).model").rounded())))])", .synth, "k\(t + 1)")
+            ForEach(0..<DrumParams.tracks, id: \.self) { t in
+                item("Pad \(t + 1) · \(store.drumSampleName(t) ?? DrumParams.models[min(7, max(0, Int(store.comp.drums.value("t\(t + 1).model").rounded())))])", .synth, "k\(t + 1)")
             }
             item("Kit level", .synth, "kl")
         }

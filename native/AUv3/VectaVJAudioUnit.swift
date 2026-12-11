@@ -48,6 +48,8 @@ public final class VectaVJAudioUnit: AUAudioUnit {
     public override var channelCapabilities: [NSNumber]? { [-1, -1] } // any channel count, in == out
     public override var latency: TimeInterval { 0 }
     public override var tailTime: TimeInterval { 0 }
+    /// The MPC pads and drum sequencer can play other instruments in the host (drum machine → MIDI out).
+    public override var midiOutputNames: [String] { ["Vektur VJ Pads"] }
     public override var supportsUserPresets: Bool { false }
     public override var internalRenderBlock: AUInternalRenderBlock { renderBlockCache }
 
@@ -58,10 +60,12 @@ public final class VectaVJAudioUnit: AUAudioUnit {
         try super.allocateRenderResources()
         kernel.prepare(sampleRate: outputBus.format.sampleRate, channels: inputBus.format.channelCount, maxFrames: maximumFramesToRender)
         factory.musicalContext = musicalContextBlock
+        factory.midiOut = midiOutputEventBlock
     }
 
     public override func deallocateRenderResources() {
         factory.musicalContext = nil
+        factory.midiOut = nil
         super.deallocateRenderResources()
     }
 

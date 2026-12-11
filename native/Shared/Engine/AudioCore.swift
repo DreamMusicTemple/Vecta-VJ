@@ -7,6 +7,8 @@ public struct AudioFeatures: Sendable {
     public var beat: Float = 0, lfo: Float = 0.5, onset: Float = 0
     /// LFOs 2–4 (LFO 1 is `lfo`), filled by LFOEngine each frame.
     public var lfo2: Float = 0.5, lfo3: Float = 0.5, lfo4: Float = 0.5
+    /// Touch strips 1–3 (0 while untouched), set by the engine each frame.
+    public var strip1: Float = 0, strip2: Float = 0, strip3: Float = 0
     public var bpm: Float = 120, phase: Float = 0
     public var beatCount: UInt32 = 0
     public var spectrum = [Float](repeating: 0, count: 64)
@@ -34,6 +36,9 @@ public struct AudioFeatures: Sendable {
         case .lfo2: return lfo2
         case .lfo3: return lfo3
         case .lfo4: return lfo4
+        case .strip1: return strip1
+        case .strip2: return strip2
+        case .strip3: return strip3
         case .pitch: return pitchN
         case .centroid: return centroid
         case .flux: return flux

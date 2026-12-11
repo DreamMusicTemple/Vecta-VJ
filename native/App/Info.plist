@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Vektur VJ uses cameras and USB capture devices as live video sources.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Vektur VJ uses Bluetooth only to connect Bluetooth MIDI keyboards and pad controllers you choose in Settings → Bluetooth MIDI.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Vektur VJ listens to audio to make visuals react to the music.</string>
 	<key>NSLocalNetworkUsageDescription</key>

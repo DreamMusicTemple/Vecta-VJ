@@ -168,6 +168,11 @@ public final class VJStore: ObservableObject {
     @Published public var pickAudioFile = false
     public var onAudioFile: ((URL) -> Void)?
     public let meters = LiveMeters()
+    /// The three touch strips (MPC page): position and touch, for the strips' own view and as visual modulation sources.
+    public let strips = StripState()
+    var lastPadHits: [Float] = []
+    /// Standalone app: sends the drum machine's MIDI out (set by the app, which owns the CoreMIDI output).
+    public var onMidiOut: ((UInt8, UInt8, UInt8) -> Void)?
     /// Performance panel (tap the fps readout on the Output monitor).
     public let perf = PerfStats()
 

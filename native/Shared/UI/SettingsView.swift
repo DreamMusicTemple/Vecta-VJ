@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @State private var showBluetooth = false
     @EnvironmentObject var store: VJStore
     @Environment(\.vjTheme) var theme
     @Environment(\.dismiss) private var dismiss
@@ -99,6 +100,8 @@ struct SettingsView: View {
                         if store.mode == .standalone {
                             Chip(title: "Enable MIDI Input", on: store.prefs.midiInput) { store.prefs.midiInput.toggle() }
                                 .accessibilityHint("Listen to MIDI devices, network sessions and virtual ports")
+                            Chip(title: "Bluetooth MIDI…") { showBluetooth = true }
+                                .accessibilityHint("Find and connect Bluetooth MIDI keyboards and pad controllers, or make this iPad a Bluetooth MIDI device")
                         }
                         Chip(title: "Enable MIDI Learn", on: store.prefs.midiLearnEnabled) { store.prefs.midiLearnEnabled.toggle() }
                             .accessibilityHint("Allows mapping MIDI controls to parameters; off locks your mappings")
@@ -121,8 +124,9 @@ struct SettingsView: View {
                             .background(RoundedRectangle(cornerRadius: 8).fill(theme.panel2))
                     }
                     .buttonStyle(.plain)
-                    Text(store.mode == .plugin ? "In the plug-in, MIDI comes from the host (route a controller to Vektur VJ in AUM or Loopy Pro)." : "All connected MIDI devices, network sessions and virtual ports are listened to.")
+                    Text(store.mode == .plugin ? "In the plug-in, MIDI comes from the host (route a controller to Vektur VJ in AUM or Loopy Pro). The MPC pads' MIDI out goes to the host as \"Vektur VJ Pads\"." : "All connected MIDI devices (USB, Bluetooth), network sessions and virtual ports are listened to. The MPC pads' MIDI out appears as \"Vektur VJ Pads\" and goes to every connected device.")
                         .font(.system(size: 12)).foregroundStyle(theme.muted)
+                        .sheet(isPresented: $showBluetooth) { BluetoothMIDISheet() }
 
                     if store.mode == .standalone {
                         SectionLabel(text: "OSC")

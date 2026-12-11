@@ -56,9 +56,9 @@ public struct DrumPreset: Codable, Hashable, Sendable {
     public var chain: [Int]
     public var chainOn: Bool
     /// The tracks' samples (keys into the set's drumSamples); none for the factory kits, so loading one goes back to the models.
-    public var smp: [String?] = Array(repeating: nil, count: 6)
-    public init(name: String, cat: String = "", p: [String: Float], pats: [DrumPattern], chain: [Int], chainOn: Bool, smp: [String?] = Array(repeating: nil, count: 6)) {
-        self.smp = (0..<6).map { $0 < smp.count ? smp[$0] : nil }
+    public var smp: [String?] = Array(repeating: nil, count: DrumParams.tracks)
+    public init(name: String, cat: String = "", p: [String: Float], pats: [DrumPattern], chain: [Int], chainOn: Bool, smp: [String?] = Array(repeating: nil, count: DrumParams.tracks)) {
+        self.smp = (0..<DrumParams.tracks).map { $0 < smp.count ? smp[$0] : nil }
         self.name = String(name.prefix(60)); self.cat = String(cat.prefix(30)); self.p = PresetClean.drums(p)
         self.pats = Array(pats.prefix(8)); if self.pats.isEmpty { self.pats = [DrumPattern()] }
         self.chain = Array(chain.prefix(16).map { min(7, max(0, $0)) }); self.chainOn = chainOn

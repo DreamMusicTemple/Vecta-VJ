@@ -7,6 +7,8 @@ public enum ModSource: String, Codable, CaseIterable, Sendable {
     case none, low, mid, high, level, beat, lfo, pitch
     /// LFOs 2–4 of the set (`.lfo` is LFO 1; see LFO.swift).
     case lfo2, lfo3, lfo4
+    /// The three touch strips below the MPC pads (their position while touched, 0 otherwise).
+    case strip1, strip2, strip3
     /// Spectral centroid (brightness) and spectral flux (change) of the analysed audio.
     case centroid, flux
     /// A custom modifier from the set (`Modulation.mod` holds its id).
@@ -26,6 +28,9 @@ public enum ModSource: String, Codable, CaseIterable, Sendable {
         case .lfo2: return "LFO2"
         case .lfo3: return "LFO3"
         case .lfo4: return "LFO4"
+        case .strip1: return "STRP1"
+        case .strip2: return "STRP2"
+        case .strip3: return "STRP3"
         case .pitch: return "PITCH"
         case .centroid: return "BRITE"
         case .flux: return "FLUX"
@@ -34,7 +39,7 @@ public enum ModSource: String, Codable, CaseIterable, Sendable {
         }
     }
     /// Built-in sources in ~ button order (custom modifiers follow them, see VJStore.nextModulation).
-    public static let builtIns: [ModSource] = [.none, .low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .centroid, .flux, .pitch]
+    public static let builtIns: [ModSource] = [.none, .low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .strip1, .strip2, .strip3, .centroid, .flux, .pitch]
     public var next: ModSource {
         let all = ModSource.builtIns
         return all[((all.firstIndex(of: self) ?? 0) + 1) % all.count]

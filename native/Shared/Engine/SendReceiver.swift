@@ -76,7 +76,7 @@ final class SendReceiver {
             vc_analyzer_process(a, dt, &raw[i])
             var f = AudioCore.convert(raw[i])
             // one clock for the whole set: the Send gives the sound, the set gives tempo, beat and phase
-            f.beat = main.beat; f.lfo = main.lfo; f.lfo2 = main.lfo2; f.lfo3 = main.lfo3; f.lfo4 = main.lfo4; f.bpm = main.bpm; f.phase = main.phase; f.beatCount = main.beatCount
+            f.beat = main.beat; f.lfo = main.lfo; f.lfo2 = main.lfo2; f.lfo3 = main.lfo3; f.lfo4 = main.lfo4; f.strip1 = main.strip1; f.strip2 = main.strip2; f.strip3 = main.strip3; f.bpm = main.bpm; f.phase = main.phase; f.beatCount = main.beatCount
             f.custom = main.custom; f.synth = main.synth; f.link = main.link
             var sum: Float = 0, w: Float = 0
             for (k, v) in f.spectrum.enumerated() { sum += v; w += v * Float(k) }

@@ -39,7 +39,7 @@ ch("Welcome to Vektur VJ", "What the app is for and what it can do.",
      "Use 152 generators (cymatics, sacred geometry, 3D, tunnels, landscapes, space, nature, op-art, audio scopes, illustrated icons and Maya & Aztec art) and 99 effects and processors, including 360° and fulldome (planetarium) tools.",
      "Play the **Cybernetic & Alien** families: wireframe and chrome faces, the Alien Intelligence family, UFOs and spacecraft, alien worlds and 1980s vector geometry, with sci-fi effects to match.",
      "Play **Vektur Spectra**, the built-in synth: everything you play drives the visuals.",
-     "Program **Vektur Pulse**, the six-track drum machine with colour-coded pads, a paintable step grid and eight chainable patterns.",
+     "Program **Vektur Pulse**, the 16-track drum machine with colour-coded lanes, a paintable step grid and eight chainable patterns — and play the same 16 sounds on **MPC pads** with samples, slicing, GENERATE and three touch strips.",
      "Play the **Maya & Aztec** family: a carved sun-stone calendar, rain-god and codex masks, a stepped pyramid and temple friezes, in 2D and 3D.",
      "Play the **illustrated icon** families — Nature & Animals, Robots & Mechs, Retro Future & Studio, Ancient Egypt and Aztec Icons — each drawing in six styles (cartoon, illustrated, wireframe, neon, gold, woodcut), alone or as a sticker sheet.",
      "Load SVG vector files and animate their strokes along their paths, or use them as masks.",
@@ -57,6 +57,15 @@ ch("Welcome to Vektur VJ", "What the app is for and what it can do.",
 
 # ------------------------------------------------------------------------------------------------ what's new
 ch("What's new", "The latest additions to the synth, the drum machine and Settings.",
+   H("MPC pads and a 16-track drum machine"),
+   L("**16 tracks**: Vektur Pulse grows from 6 to 16 tracks, each a drum model or a sample. Older sets open with their 6 tracks unchanged.",
+     "**MPC page** (Drums → MPC): 16 pads with a sample editor — start / end, one shot / loop / ping-pong / hold, ADSR, tune, fine, pan, reverse, mute groups, normalise, crop.",
+     "**Sample library** with banks (folders) shared by the app and the plug-in; import files or whole folders.",
+     "**Detect hits** in a drum break, move / add / delete the markers, and **slice** it onto the pads.",
+     "**GENERATE** from Vektur Vortex: describe a sound (or pick one of 53 types) and it is made on the iPad and put on a pad.",
+     "**Touch strips**: three strips below the pads play stutter, delay, reverb, filter, pitch, gate and bit crush — and move any visual parameter (Touch strip 1–3 in the ~ menu).",
+     "**Pads launch clips**: launch, one-shot, hold, random or next clip of a layer. **Record** pad hits into patterns, **MIDI in** to the pads and **MIDI out** of pads and steps.",
+     "**Bluetooth MIDI** in Settings: connect Bluetooth keyboards and pad controllers, or make the iPad a Bluetooth MIDI device."),
    H("Interface"),
    L("**Welcome screen and guided tour**: a four-step tour builds a set with Starfield, Polygon Tunnel, Spirograph and a Text layer, showing how to change shapes, add LFO modulation and style text. Skip it at any point; **Don't show this at start-up** (or Settings → Welcome & guided tour) decides whether it appears when the app opens. Your own set is kept and offered back at the end.",
      "**Dice** (bottom of the left rail): randomise Sources, Effects, Synth presets, Drum presets or Patch nodes on all layers or the layers you pick. Each die can be rolled again and again; **Undo last roll** goes back one roll.",
@@ -927,14 +936,17 @@ ch("Vektur Spectra: the built-in synth", "A playable subtractive synthesiser tha
    P("In AUM, Loopy Pro and other hosts, Vektur VJ receives MIDI from a MIDI track or keyboard routed to it. With the synth on, notes on its channel "
      "play it inside the plug-in and its sound is added to the channel's audio — so one Vektur VJ instance is both your synth and your visuals."))
 
-ch("Vektur Pulse: the drum machine", "A six-track drum synth and step sequencer, played from pads, MIDI or patterns.",
-   P("**Vektur Pulse** is a drum machine built into Vektur VJ: six synthesised drum tracks, a 16-step sequencer with eight patterns, and performance pads you can play and record. "
+ch("Vektur Pulse: the drum machine", "A 16-track drum synth and sampler with a step sequencer, played from pads, MIDI or patterns.",
+   P("**Vektur Pulse** is a drum machine built into Vektur VJ: 16 tracks — each a synthesised drum or a sample — a 16-step sequencer with eight patterns, and performance pads you can play and record. "
+     "The panel has three pages at the top: **SEQUENCER** (lanes and steps), **MPC** (16 pads, the sample editor and library — see the next chapter) and **FX** (effects and the touch strips). "
+     "Both pages play the same 16 sounds: pad 1 is lane 1, and so on. "
      "It runs in the same audio engine as Vektur Spectra and follows the set's tempo (or the host's, in the plug-in), so it is always in time with the scenes. "
      "Everything it plays drives the visuals like any other audio, and each track is a Visual link signal of its own. Open it with **Drums** in the left rail; it docks at the bottom like the synth."),
    H("Playing it"),
    L("Tap **ON** at the top of the panel (or **PLAY**, which switches it on). **PLAY** starts on the next beat; **STOP** stops. Pattern 1 of a new set holds a simple groove to start from.",
-     "**Pads** (the **PADS** tab): six pads, one per lane, in the lane's colour. Higher on a pad plays harder. They play instantly, whether or not the pattern is running.",
-     "**MIDI**: notes on the drum channel (default 10; **MIDI CH** in Effects, or *any*) play the pads — 36 kick, 38 snare, 42 closed hat, 46 open hat, 39 clap, 45 tom. "
+     "**Pads** (the **PADS** tab): eight pads at a time, one per lane, in the lane's colour (**1–8 / 9–16** switches). Higher on a pad plays harder. They play instantly, whether or not the pattern is running. All 16 are on the MPC page.",
+     "**MIDI**: notes on the drum channel (default 10; **MIDI CH** in Effects, or *any*) play the pads — 36 kick, 38 snare, 42 closed hat, 46 open hat, 39 clap, 45 tom for pads 1–6, then 37, 40, 41, 43, 44, 47, 48, 49, 50, 51 for pads 7–16 "
+     "(FX page → **Pad notes**: **GM DRUMS**, or **CHROMATIC C1** for 36–51 in pad order, like an MPC). "
      "These notes play the drums instead of launching clips or playing the synth.",
      "**Recording**: light **REC** and play the pads (or a MIDI controller) while the pattern runs. Each hit is written to the nearest step of its track with the velocity you played, "
      "and it isn't played twice when the playhead reaches it a moment later."),
@@ -950,7 +962,7 @@ ch("Vektur Pulse: the drum machine", "A six-track drum synth and step sequencer,
      "**Yours** has 16 slots, saved with the set. Tap an empty slot to save the current kit and patterns there; select one of yours to save over it, rename, delete or export it.",
      "**Export** writes a .pulse.json file; **Import…** reads one into your empty slots. Loading a kit never changes the drum MIDI channel."),
    H("Sequencer"),
-   L("Six lanes, one per track, each in its own colour: tap a step to switch it on or off, or drag along the grid to paint steps on (or off, when the first step you touch was on). "
+   L("Sixteen lanes, one per track, each in its own colour, shown eight at a time (**1–8 / 9–16** above the grid): tap a step to switch it on or off, or drag along the grid to paint steps on (or off, when the first step you touch was on). "
      "A step's dot grows with its velocity and fades with its chance; ticks under it show ratchets; a small white dot means it has a pitch or effects of its own. The outlined step is the playhead.",
      "**Per-step values**: hold a step (or turn **EDIT** on and tap it) to select it, then set its **Velocity**, **Pan**, **Pitch** (±12 semitones) and **Ratchet** "
      "(×1–×4: the step repeats that many times within its length, slightly softer each time) in the **STEP** tab.",
@@ -980,10 +992,69 @@ ch("Vektur Pulse: the drum machine", "A six-track drum synth and step sequencer,
      "**Reverb**: **Size** and **Damping**.",
      "**Warmth** saturates the whole kit for weight and glue; **Level** sets its volume. A limiter keeps it from clipping."),
    H("Visuals, saving and performance"),
-   L("Every drum track is a Visual link signal and a choice on every parameter's **~** button while the drums are on (**DR1–DR6**, plus **DRLV** for the kit's level): "
+   L("Every drum track is a Visual link signal and a choice on every parameter's **~** button (**Drums → Pad 1–16**, shown as **DR1–DR16**, plus **DRLV** for the kit's level): "
      "for example, the kick can pulse a shape's scale and the snare can flash the glow.",
      "Every drum slider can be mapped with MIDI Learn or the app's macros. Patterns, chains and sounds are saved with the set.",
      "The drums run in the synth's audio engine: no extra audio processing while they are off, almost none while they are stopped. While a pattern plays, only the playhead, pad lights and readout redraw, so the visuals keep their frame rate."),
+)
+
+ch("MPC pads, samples and touch strips", "Sixteen pads with a sampler, a sample library, GENERATE, slicing, clip triggers, MIDI and performance effects.",
+   P("Open **Drums** in the left rail and tap **MPC** at the top. The page shows the selected pad's sample at the top, the 16 pads below it "
+     "(MPC layout: pads 1–4 along the bottom, 13–16 along the top) and the pad's settings beside them. The pads play the same 16 sounds as the sequencer's lanes, "
+     "so anything you set here plays in your patterns too, and the sequencer and the MPC page are never on screen at the same time."),
+   H("Playing and recording the pads"),
+   L("Tap a pad to play it; higher on the pad plays harder. Several pads can be played at once with several fingers. A pad lights while it sounds.",
+     "**Recording**: light **REC** (at the top of the panel), start the pattern with **PLAY** and play the pads: every hit, on up to 16 pads at once or in any order, is written into the "
+     "selected pattern at the nearest step, with its velocity. Switch to SEQUENCER to see and edit what you recorded.",
+     "**MIDI in**: a MIDI controller, a DAW's MIDI track or hardware plays the pads on the drum channel (FX page → **MIDI CH**). Notes follow **Pad notes**: GM drums or chromatic C1 (36–51). "
+     "In the plug-in, route MIDI to Vektur VJ in your host; in the app, any connected device works — USB, Bluetooth (Settings → **Bluetooth MIDI**), network sessions and other apps.",
+     "**MIDI out**: switch on **MIDI OUT** (FX page) and every pad hit and every sequencer step is sent as a MIDI note on the **OUT CH** channel, to play another instrument or record into a DAW. "
+     "In the app it appears as **Vektur VJ Pads** for other apps and goes to every connected MIDI device; in the plug-in it goes to the host as **Vektur VJ Pads**. "
+     "Pads played from MIDI in are not sent back out, so nothing loops."),
+   H("Giving a pad a sample"),
+   L("**Library…** opens the sample library (below). **Import…** opens a single sound file: WAV, AIFF, FLAC, MP3, M4A or CAF (up to 20 MB; the first 30 seconds are used, mixed to mono). "
+     "**Generate…** makes a new sound (see GENERATE). Touch and hold a pad for the same choices.",
+     "**Remove sample** goes back to the pad's drum model (Kick, Snare… — chosen with the model buttons when no sample is loaded).",
+     "Samples are stored inside the set, so a set always opens with its sounds on any device. The pad shows the sample's name; **✂︎** means it plays only part of it."),
+   H("The sample editor"),
+   L("The waveform shows the selected pad's sample. Drag **S** (start) and **E** (end) to choose the part that plays; outside it is darkened. A line shows where it is playing.",
+     "**Play**: **One shot** plays start → end however briefly you tap. **Loop** repeats it while the pad is held (a sequencer step holds it for the step's length). "
+     "**Ping-pong** plays it forwards and backwards while held. **Hold** plays once but stops when you let go. **Reverse** plays it backwards.",
+     "**Envelope (ADSR)**: **Attack** fades it in, **Decay** falls to the **Sustain** level, and **Release** fades it out after you let go (loop, ping-pong and hold).",
+     "**Sound**: **Tune** (±24 semitones) and **Fine** (±100 cents) pitch it; **Level**, **Pan**; **Tone** is a low-pass filter; **Drum decay** fades a one shot (all the way up = to the end).",
+     "**Mute group**: pads in the same group cut each other off (an open and a closed hat, say). **Effects**: delay and reverb sends, **Bits** and **Rate** (crush).",
+     "**Normalise** raises the sample so its loudest point is just below full scale. **Crop to start…end** keeps only the chosen part. Both make a new copy, so other pads using the original keep it."),
+   H("Transients and slicing a break"),
+   L("Load a drum break (or any rhythmic loop) on a pad and tap **Detect hits**: markers appear on each hit (up to 16). **Sensitivity** higher finds more, lower only the strongest.",
+     "In the waveform, **drag** a marker to move it, **double-tap** to add one, **touch and hold** a marker to delete it. **Clear markers** removes them all.",
+     "**Slice to pads →** then puts each part (from one marker to the next) on its own pad, starting at the pad you choose, as a one shot. "
+     "The slices share the one sample, so a 16-slice break costs no more space than the break itself. Play the pads to rearrange the beat, or record a new pattern from them."),
+   H("The sample library"),
+   L("The library keeps sounds in **banks** (folders), shared between the app and the plug-in. Tap a bank to open it, tap a sound to put it on the selected pad (it plays at once).",
+     "**Import** (top right) adds sound files, or whole folders: each folder becomes a bank of its own. Touch and hold a bank to import straight into it. **New bank** makes an empty one.",
+     "**In this set** lists the sounds already in the set; **Generated** holds sounds you saved from GENERATE. Swipe a sound to delete it from the library (pads that use it keep their copy). Search finds a sound by name."),
+   H("GENERATE: new sounds from a description"),
+   L("**Generate…** (on the MPC page, or a pad's menu) makes a sound on the iPad with Vektur Vortex's sound designer: type what you want — *punchy kick*, *glass shatter*, *laser zap*, "
+     "*808 sub drop* — or pick a **Sound type** (drums, impacts, foley, water, vehicles, animals, voices, sci-fi and synth sounds).",
+     "Set the **Length**, **Brightness**, **Attack**, **Decay**, **Pitch**, **Variation**, reverb and **Reverse**, choose the **Pad**, and tap **GENERATE**: the sound goes straight onto the pad and plays. "
+     "**AGAIN** makes a variation (a new seed); **Save to library** keeps it in the Generated bank. The same description and seed always give the same sound.",
+     "Everything is synthesised from oscillators, noise, filters and resonators: no recordings, no network and no AI model."),
+   H("Pads and the visuals"),
+   L("Under **VISUALS**, choose what the pad does to the picture when it plays — from a touch, MIDI or the sequencer: "
+     "**Launch clip** starts a clip; **One-shot clip** starts it and stops it when the pad's sound ends; **Hold clip** plays it while you hold the pad on screen; "
+     "**Random clip of layer** starts a different random clip each time; **Next clip of layer** steps through the layer's clips. Pick the layer (and the clip) below.",
+     "Every pad is also a modulation source: **Drums → Pad 1–16** in any **~** menu."),
+   H("Touch strips"),
+   L("Three strips run along the bottom of the drum machine, on every page. Slide a finger along a strip to play its effects; let go and the sound returns to normal.",
+     "On the **FX** page, tick any of seven effects for each strip: **Stutter** (repeats the beat from the moment you touch: further right, shorter repeats, 1 beat down to 1/8), "
+     "**Delay** and **Reverb** (throw the drums into the delay or reverb), **Filter** (left of centre a low-pass that closes as you go left, right of centre a high-pass), "
+     "**Pitch** (−12 to +12 semitones, centre = none), **Gate** (chops the sound in time, faster to the right) and **Bit crush** (fewer bits and a lower rate to the right). "
+     "A strip can play several at once — stutter and filter, say. They work on the drum machine and the pads.",
+     "**Strips move visuals too**: choose **Touch strip 1–3** from any **~** menu (on any clip, effect or layer slider that has one). The parameter follows the strip while you touch it and rests at its own value when you let go — "
+     "so one finger can filter the drums and sweep a visual at the same time."),
+   H("The FX page"),
+   L("**Touch strips**: the effects each strip plays. **Drum & pad effects**: mix, delay, reverb, hat choke, the MIDI channel, **Pad notes** and **MIDI out**. "
+     "**Sends per pad**: every pad's delay and reverb sends side by side."),
 )
 
 ch("MIDI, OSC, macros and keyboard", "Hands-on control and automation.",

@@ -32,7 +32,7 @@ def q(v):
 
 FILETYPES = {
     'swift': 'sourcecode.swift', 'metal': 'sourcecode.metal', 'cpp': 'sourcecode.cpp.cpp', 'mm': 'sourcecode.cpp.objcpp',
-    'h': 'sourcecode.c.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml', 'png': 'image.png',
+    'h': 'sourcecode.c.h', 'hpp': 'sourcecode.cpp.h', 'ttf': 'file', 'txt': 'text', 'js': 'sourcecode.javascript', 'xcprivacy': 'text.xml', 'png': 'image.png',
     'plist': 'text.plist.xml', 'entitlements': 'text.plist.entitlements', 'xcassets': 'folder.assetcatalog',
     'modulemap': 'sourcecode.module-map', 'xcframework': 'wrapper.xcframework', 'sh': 'text.script.sh',
 }
@@ -279,7 +279,7 @@ APP_T = uid('target', 'VectaVJ')
 kit_phases = [
     phase('PBXSourcesBuildPhase', 'kit', 'src', [build_file('kit-src', file_refs[f]) for f in sources(kit_files)]),
     phase('PBXFrameworksBuildPhase', 'kit', 'fw', [build_file('kit-fw', XCFW)] + [build_file('kit-fw', sdk_framework(n)) for n in
-                                                     ('JavaScriptCore', 'CoreMIDI', 'Metal', 'MetalKit', 'AVFoundation', 'CoreText')]),
+                                                     ('JavaScriptCore', 'CoreMIDI', 'Metal', 'MetalKit', 'AVFoundation', 'CoreText', 'CoreAudioKit')]),
     phase('PBXResourcesBuildPhase', 'kit', 'res', [build_file('kit-res', file_refs[f]) for f in resources(kit_res)]),
 ]
 native_target('VectaVJKit', P_KIT, 'com.apple.product-type.framework', kit_phases, [dependency(CORE, 'VectaCore', 'kit')], KIT)

@@ -34,7 +34,7 @@ public struct VisualLink: Codable, Hashable, Sendable {
         .init(key: "m1", name: "Macro Morph", short: "MORPH"), .init(key: "m2", name: "Macro Space", short: "SPACE"),
         .init(key: "m3", name: "Macro Energy", short: "ENRGY"), .init(key: "m4", name: "Macro Movement", short: "MOVE")]
     /// Vektur Pulse: each drum track's envelope (a pulse on every hit) and the kit's level.
-    public static let drumSignals: [Signal] = (1...6).map { .init(key: "k\($0)", name: "Drum track \($0)", short: "DR\($0)") } + [.init(key: "kl", name: "Drum kit level", short: "DRLV")]
+    public static let drumSignals: [Signal] = (1...DrumParams.tracks).map { .init(key: "k\($0)", name: "Drum track \($0)", short: "DR\($0)") } + [.init(key: "kl", name: "Drum kit level", short: "DRLV")]
     /// Audio signals (any input: mic, track, host audio, the synth itself).
     public static let audioSignals: [Signal] = [
         .init(key: "low", name: "Bass", short: "LOW"), .init(key: "mid", name: "Mid", short: "MID"), .init(key: "high", name: "High", short: "HI"),
@@ -111,7 +111,8 @@ public final class VisualLinkRuntime {
         sg["on"] = onPulse; sg["off"] = offPulse
         sg["x"] = synth.value("xy.x"); sg["y"] = synth.value("xy.y")
         sg["ax"] = synth.value("abcd.x"); sg["ay"] = synth.value("abcd.y")
-        for i in 0..<6 { sg["k\(i + 1)"] = drums.map { $0.count > 16 + i ? $0[16 + i] : 0 } ?? 0 }   // Vektur Pulse: each track's envelope
+        let envAt = 4 + 2 * DrumParams.tracks
+        for i in 0..<DrumParams.tracks { sg["k\(i + 1)"] = drums.map { $0.count > envAt + i ? $0[envAt + i] : 0 } ?? 0 }   // Vektur Pulse: each track's envelope
         sg["kl"] = drums.map { $0.count > 3 ? $0[3] : 0 } ?? 0
         for i in 1...4 { sg["m\(i)"] = synth.value("mac\(i).val") }
         f.synth = sg
