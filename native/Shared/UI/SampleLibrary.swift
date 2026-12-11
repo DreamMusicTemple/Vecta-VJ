@@ -144,9 +144,16 @@ struct SampleLibrarySheet: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [.folder] + SampleTools.importTypes.compactMap { UTType(filenameExtension: $0) },
                           allowsMultipleSelection: true) { r in
                 if case .success(let urls) = r {
-                    let n = SampleLibrary.importItems(urls, into: importBank)
-                    store.flash(n == 0 ? "No sound files found there" : "\(n) sound\(n == 1 ? "" : "s") added to the library")
-                    reload()
+                    // a folder can hold hundreds of files: copy them off the main thread
+                    let bank = importBank
+                    store.flash("Importing…")
+                    Task.detached(priority: .userInitiated) {
+                        let n = SampleLibrary.importItems(urls, into: bank)
+                        await MainActor.run {
+                            store.flash(n == 0 ? "No sound files found there" : "\(n) sound\(n == 1 ? "" : "s") added to the library")
+                            reload()
+                        }
+                    }
                 }
             }
             .alert("New bank", isPresented: $newBank) {

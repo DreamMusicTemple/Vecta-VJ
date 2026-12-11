@@ -487,11 +487,23 @@ public final class VJStore: ObservableObject {
     /// ↻: every LFO starts its cycle (and its count) again now.
     public func restartLFOs() { engine.lfoEngine.restart(onLaunch: false, defs: comp.lfos) }
 
-    public func importMedia(_ url: URL, name display: String? = nil) {
-        do {
-            let name = try MediaManager.importFile(url)
-            load(.media(file: name, name: (display ?? url.deletingPathExtension().lastPathComponent).prefix(24).description))
-        } catch { flash("Couldn't import that file") }
+    /// Copies the file into the media library off the main thread (a long video can take seconds), then loads it into
+    /// the slot that was selected when the import started. `removeAfter`: delete `url` once copied (a temporary file).
+    public func importMedia(_ url: URL, name display: String? = nil, removeAfter: Bool = false) {
+        let target = sel, title = (display ?? url.deletingPathExtension().lastPathComponent).prefix(24).description
+        flash("Importing “\(title)”…")
+        Task.detached(priority: .userInitiated) {
+            let name = try? MediaManager.importFile(url)
+            if removeAfter { try? FileManager.default.removeItem(at: url) }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                guard let name else { self.flash("Couldn't import that file"); return }
+                let keep = self.sel
+                self.sel = target
+                self.load(.media(file: name, name: title))
+                if keep != target { self.sel = keep }
+            }
+        }
     }
 
     public func requestThumbnail(_ id: String) { if thumbs[id] == nil { engine.requestThumbnail(id) } }

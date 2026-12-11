@@ -92,10 +92,16 @@ final class AppModel {
         applySystemSettings()
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { AppModel.shared.audio.enterBackground(keepRunning: AppModel.shared.store.prefs.backgroundAudio) }
+            MainActor.assumeIsolated {
+                AppModel.shared.store.engine.setPaused(true)
+                AppModel.shared.audio.enterBackground(keepRunning: AppModel.shared.store.prefs.backgroundAudio)
+            }
         }
         nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { AppModel.shared.audio.enterForeground() }
+            MainActor.assumeIsolated {
+                AppModel.shared.store.engine.setPaused(false)
+                AppModel.shared.audio.enterForeground()
+            }
         }
 
         // Vektur VJ starts silent: only a live input chosen last time (microphone, plug-in bridge) comes back by itself.

@@ -14,7 +14,7 @@ on:
     inputs:
       ui_devices:
         description: How many iPad models run the UI tests (smallest, largest, then the rest)
-        default: "3"
+        default: "6"
 
 concurrency:
   group: simulators-${{ github.ref }}
@@ -35,7 +35,7 @@ jobs:
         working-directory: native/VectaCore
         run: PATH="$HOME/.cargo/bin:$PATH" ./build-ios.sh
       - name: iPad simulators on this image
-        run: python3 tools/ci/sim_devices.py "${{ inputs.ui_devices || '3' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/ci/sim_devices.py "${{ inputs.ui_devices || '6' }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build for testing
         working-directory: native
         run: |
@@ -67,10 +67,19 @@ jobs:
           while read id name; do
             echo "::group::UI tests · $name"
             xcrun simctl boot "$id" 2>/dev/null
-            xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
-              -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
-              -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}.xcresult" 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured" | tail -60
-            [ "${PIPESTATUS[0]}" = "0" ] || status=1
+            run_ui() {
+              xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
+                -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
+                -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}$1.xcresult" 2>&1 | tee "$RUNNER_TEMP/ui.log" | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured|VJ-LAUNCH" | tail -60
+              return ${PIPESTATUS[0]}
+            }
+            run_ui ""; rc=$?
+            # Apple's test runner sometimes fails to start on a freshly booted simulator ("never finished bootstrapping"):
+            # that is the tool, not the app, so retry once (both results are kept and reported)
+            if [ $rc != 0 ] && grep -q "never finished bootstrapping\|Early unexpected exit" "$RUNNER_TEMP/ui.log"; then
+              echo "test runner failed to start: retrying once"; xcrun simctl shutdown "$id"; xcrun simctl boot "$id"; sleep 20; run_ui "-retry"; rc=$?
+            fi
+            [ $rc = 0 ] || status=1
             xcrun simctl shutdown "$id" 2>/dev/null
             echo "::endgroup::"
           done < "$RUNNER_TEMP/ui-ipads.txt"

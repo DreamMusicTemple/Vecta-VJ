@@ -23,8 +23,7 @@ struct PhotosImport: ViewModifier {
                     let media = try? await picked.loadTransferable(type: PickedMedia.self)
                     await MainActor.run {
                         guard let media else { store.flash("Couldn't import that item from Photos"); return }
-                        store.importMedia(media.url, name: media.isVideo ? "Photos video" : "Photos image")
-                        try? FileManager.default.removeItem(at: media.url)
+                        store.importMedia(media.url, name: media.isVideo ? "Photos video" : "Photos image", removeAfter: true)
                     }
                 }
             }

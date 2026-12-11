@@ -24,6 +24,13 @@ final class AppUITests: XCTestCase {
     private func tapIfThere(_ e: XCUIElement) { if e.waitForExistence(timeout: 3) && e.isHittable { e.tap() } }
 
     func testLaunchShowsTheMainScreen() {
+        // a cold launch timed from launch() to the interface answering (printed for the run summary)
+        app.terminate()
+        let t0 = Date(); app.launch()
+        XCTAssertTrue(app.buttons["Drums"].waitForExistence(timeout: 30))
+        let secs = Date().timeIntervalSince(t0)
+        print(String(format: "VJ-LAUNCH-SECONDS %.2f", secs))
+        XCTAssertLessThan(secs, 10, "launch took \(secs) s")
         shot("main-landscape")
         for b in ["Drums", "Synth"] { XCTAssertTrue(app.buttons[b].exists, "\(b) button missing") }
         XCUIDevice.shared.orientation = .portrait

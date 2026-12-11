@@ -3,7 +3,8 @@ import UIKit
 
 /// The DMT CYMATICS logo (Resources/DMTLogo.png, the same artwork as Vektur Drum), decoded once and shared.
 enum DMTBrand {
-    static let logo: UIImage? = UIImage(named: "DMTLogo", in: Bundle(for: VJStore.self), with: nil)
+    // a loose PNG in the framework: loaded directly (UIImage(named:in:) first searches for an asset catalog and logs a miss)
+    static let logo: UIImage? = Bundle(for: VJStore.self).path(forResource: "DMTLogo", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
 }
 
 /// Top-left of the top bar: the DMT CYMATICS logo. Tapping it opens About.

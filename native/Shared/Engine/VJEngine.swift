@@ -26,6 +26,7 @@ public final class VJEngine {
     private var lastBeatCount: UInt32 = 0
     private var warpEnv: Double = 0
     private var fisheyeEnv = 0.0, explodeEnv = 0.0
+    private var lastBPMWrite: CFTimeInterval = 0
     private var lastPushedBPM: Float = -1
     private var lastSync: TempoSync?
     private var frameCount = 0
@@ -48,6 +49,9 @@ public final class VJEngine {
         media = renderer.map { MediaManager(device: $0.device, camerasAllowed: camerasAllowed) }
         renderer?.warmUp()
         // iOS asks for memory back (likely inside a DAW, where plug-ins get less): drop every target not drawn this frame
+        thermalObserver = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.thermalChanged() }
+        }
         memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.renderer?.trim(idleFrames: 1)
@@ -70,7 +74,20 @@ public final class VJEngine {
 
     /// Battery saving mode: the visuals run at 30 fps instead of 60 (and the Metal views follow, see MetalView).
     public private(set) var batterySaver = false
-    private var frameRange: CAFrameRateRange { batterySaver ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) }
+    private var frameRange: CAFrameRateRange { batterySaver || thermalHot ? CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) }
+    /// The iPad reports it is hot (thermal state serious or critical): the visuals drop to 30 fps until it cools, so
+    /// the system doesn't throttle the CPU the audio runs on. Sound is unchanged.
+    public private(set) var thermalHot = false
+    private var thermalObserver: NSObjectProtocol?
+    private func thermalChanged() {
+        let s = ProcessInfo.processInfo.thermalState, hot = s == .serious || s == .critical
+        guard hot != thermalHot else { return }
+        thermalHot = hot
+        link?.preferredFrameRateRange = frameRange
+        store.flash(hot ? "The iPad is hot: visuals run at 30 fps until it cools (the sound is unchanged)" : "Cooled down: visuals back to 60 fps")
+    }
+    /// The app is in the background: no drawing at all (iOS doesn't allow GPU work there); audio carries on.
+    public func setPaused(_ p: Bool) { link?.isPaused = p }
     public func setBatterySaver(_ on: Bool) { batterySaver = on; link?.preferredFrameRateRange = frameRange }
 
     public func stop() { link?.invalidate(); link = nil; stopBackground() }
@@ -173,9 +190,10 @@ public final class VJEngine {
         let wantedSends = Set(store.comp.layers.map(\.audioFrom).filter { $0 > 0 })
         sends.tick(wanted: wantedSends, dt: Float(min(0.1, realDt)), main: f, gain: store.prefs.gain, sensitivity: store.prefs.sensitivity)
         if sends.live != store.sendsLive { store.sendsLive = sends.live }
-        if abs(f.bpm - store.comp.bpm) > 0.05 {
+        // a detected / followed tempo is written to the set at most twice a second: each write re-checks every view
+        if abs(f.bpm - store.comp.bpm) > 0.05, now - lastBPMWrite > 0.5 || abs(f.bpm - store.comp.bpm) > 2 {
             let b = (f.bpm * 10).rounded() / 10
-            store.comp.bpm = b; lastPushedBPM = b
+            store.comp.bpm = b; lastPushedBPM = b; lastBPMWrite = now
         }
         if f.beatCount != lastBeatCount { lastBeatCount = f.beatCount; store.onBeat(Int(f.beatCount)) }
         fpsAccum += dt; fpsFrames += 1
