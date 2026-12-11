@@ -12,8 +12,14 @@ struct SoundGenSheet: View {
     @State private var prompt = ""
     @State private var kind = -1
     @State private var seconds: Float = 1.0
-    @State private var bright: Float = 0.5, transient: Float = 0.5, decay: Float = 0.5, pitch: Float = 0, variation: Float = 0.5, wet: Float = 0.2
-    @State private var autoWet = true, reverse = false
+    @State private var bright: Float = 0.5
+    @State private var transient: Float = 0.5
+    @State private var decay: Float = 0.5
+    @State private var pitch: Float = 0
+    @State private var variation: Float = 0.5
+    @State private var wet: Float = 0.2
+    @State private var autoWet = true
+    @State private var reverse = false
     @State private var seed: UInt32 = 1
     @State private var busy = false
     @State private var info = ""
