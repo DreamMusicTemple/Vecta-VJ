@@ -65,7 +65,11 @@ ch("What's new", "The latest additions to the synth, the drum machine and Settin
      "**GENERATE** from Vektur Vortex: describe a sound (or pick one of 53 types) and it is made on the iPad and put on a pad.",
      "**Touch strips**: three strips below the pads play stutter, delay, reverb, filter, pitch, gate and bit crush — and move any visual parameter (Touch strip 1–3 in the ~ menu).",
      "**Pads launch clips**: launch, one-shot, hold, random or next clip of a layer. **Record** pad hits into patterns, **MIDI in** to the pads and **MIDI out** of pads and steps.",
-     "**Bluetooth MIDI** in Settings: connect Bluetooth keyboards and pad controllers, or make the iPad a Bluetooth MIDI device."),
+     "**Bluetooth MIDI** in Settings: connect Bluetooth keyboards and pad controllers, or make the iPad a Bluetooth MIDI device.",
+     "**Floating drum window**: move it anywhere and resize it from its bottom-right corner; it opens larger.",
+     "**Clips on pads**: drag up to 16 clips onto each pad and choose how a hit picks one (in order, random, shuffle, by velocity, all at once) and how it plays (launch, one shot, hold).",
+     "**FISH-EYE** and **EXPLODE**: two new hold pads next to PULSATE and WARP.",
+     "The bottom row of cards now reaches the bottom of the screen, giving the clip grid a little more room."),
    H("Interface"),
    L("**Welcome screen and guided tour**: a four-step tour builds a set with Starfield, Polygon Tunnel, Spirograph and a Text layer, showing how to change shapes, add LFO modulation and style text. Skip it at any point; **Don't show this at start-up** (or Settings → Welcome & guided tour) decides whether it appears when the app opens. Your own set is kept and offered back at the end.",
      "**Dice** (bottom of the left rail): randomise Sources, Effects, Synth presets, Drum presets or Patch nodes on all layers or the layers you pick. Each die can be rolled again and again; **Undo last roll** goes back one roll.",
@@ -165,7 +169,9 @@ ch("The interface", "Every area of the screen, from top to bottom.",
      "**Crossfader**: blends layers set to side A with layers set to side B.",
      "**Master**: overall brightness.",
      "**STROBE** (hold), **FREEZE** (toggle), **REVERSE** (hold), **BLACKOUT** (hold), **PULSATE** (hold: the output zooms in 20% and back out every quarter beat), "
-     "**WARP** (hold: the output melts into a random psychedelic warp with chromatic aberration — a different warp on every press) — performance pads."),
+     "**WARP** (hold: the output melts into a random psychedelic warp with chromatic aberration — a different warp on every press), "
+     "**FISH-EYE** (hold: the picture bulges through a lens, its edges curving away into the dark) and **EXPLODE** (hold: the picture shatters into tiles that fly outwards and spin, "
+     "and snaps back together when you let go — a different burst on every press) — performance pads."),
    H("Inspector"),
    P("The bottom panel. Tabs: **Clip** (the selected clip's source, text style, code, patch and its effects), **Layer** (opacity, blend, "
      "crossfader side, autopilot and layer effects), **Master** (composition, output resolution, macros, master effects) and **Audio React** "
@@ -1039,11 +1045,17 @@ ch("MPC pads, samples and touch strips", "Sixteen pads with a sampler, a sample 
      "Set the **Length**, **Brightness**, **Attack**, **Decay**, **Pitch**, **Variation**, reverb and **Reverse**, choose the **Pad**, and tap **GENERATE**: the sound goes straight onto the pad and plays. "
      "**AGAIN** makes a variation (a new seed); **Save to library** keeps it in the Generated bank. The same description and seed always give the same sound.",
      "Everything is synthesised from oscillators, noise, filters and resonators: no recordings, no network and no AI model."),
-   H("Pads and the visuals"),
-   L("Under **VISUALS**, choose what the pad does to the picture when it plays — from a touch, MIDI or the sequencer: "
-     "**Launch clip** starts a clip; **One-shot clip** starts it and stops it when the pad's sound ends; **Hold clip** plays it while you hold the pad on screen; "
-     "**Random clip of layer** starts a different random clip each time; **Next clip of layer** steps through the layer's clips. Pick the layer (and the clip) below.",
+   H("Pads and the visuals: up to 16 clips per pad"),
+   L("**Drag a clip** from the grid onto a pad (the drum window floats over the grid, so both are in reach): it joins the pad's list. A pad holds up to 16 clips; a small badge shows how many. "
+     "The pad's **VISUALS** section lists them (tap one to remove it), and **Add the selected clip** adds the clip selected in the grid.",
+     "**Which clip** a hit plays: **In order** (the next one each time, round and round), **Random**, **Shuffle** (random, but every clip plays once before any repeats), "
+     "**By velocity** (soft hits play the first clips, hard hits the last), **All at once** (every clip, each on its own layer), or ignore the list and use **Random of a layer** / **Next of a layer**.",
+     "**How it plays**: **Launch** starts the clip from the beginning; **One shot** stops it again when the pad's sound ends; **Hold** plays it while you hold the pad on screen; **Off** leaves the visuals alone.",
+     "Hits from MIDI and the sequencer launch clips too, so a recorded drum pattern can play the visuals.",
      "Every pad is also a modulation source: **Drums → Pad 1–16** in any **~** menu."),
+   H("The drum window"),
+   L("The drum machine opens as a large floating window over the interface. Drag the bar at its top to move it anywhere; drag the round handle at its bottom-right corner to make it wider, narrower, taller or shorter. "
+     "It remembers its place and size. The interface behind keeps working, so you can drag clips onto pads and watch the output while you play."),
    H("Touch strips"),
    L("Three strips run along the bottom of the drum machine, on every page. Slide a finger along a strip to play its effects; let go and the sound returns to normal.",
      "On the **FX** page, tick any of seven effects for each strip: **Stutter** (repeats the beat from the moment you touch: further right, shorter repeats, 1 beat down to 1/8), "
