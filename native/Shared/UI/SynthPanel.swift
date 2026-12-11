@@ -66,7 +66,7 @@ struct SynthPanel: View {
                 }
             SmallButton(title: "Panic") { store.spectra.panic() }
             SmallButton(title: "Init") { store.resetSynthSound() }
-            SmallButton(title: "Close") { dismiss() }
+            SmallButton(title: "Close") { store.showSynth = false }
         }
     }
 

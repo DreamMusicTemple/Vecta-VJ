@@ -5,11 +5,33 @@ import SwiftUI
 /// left it. The interface behind stays live, so clips can be dragged from the grid onto the MPC pads.
 struct FloatingDrums: View {
     @EnvironmentObject var store: VJStore
+    var body: some View { FloatingWindow(key: "drums", title: "drum machine") { DrumPanel(live: store.drumLive) } }
+}
+
+/// The synth as the same kind of floating, resizable window.
+struct FloatingSynth: View {
+    var body: some View { FloatingWindow(key: "synth", title: "synth", defaultHeight: 0.8) { SynthPanel() } }
+}
+
+/// A floating window over the interface: drag its top bar to move it, drag the round handle at the bottom-right to
+/// resize it; it remembers its place and size under `key`.
+struct FloatingWindow<Content: View>: View {
+    @EnvironmentObject var store: VJStore
     @Environment(\.vjTheme) var theme
-    @AppStorage("drums.window.x") private var sx: Double = -1
-    @AppStorage("drums.window.y") private var sy: Double = -1
-    @AppStorage("drums.window.w") private var sw: Double = -1
-    @AppStorage("drums.window.h") private var sh: Double = -1
+    let key: String
+    let title: String
+    var defaultHeight: CGFloat = 0.86
+    @ViewBuilder let content: Content
+    @AppStorage private var sx: Double
+    @AppStorage private var sy: Double
+    @AppStorage private var sw: Double
+    @AppStorage private var sh: Double
+
+    init(key: String, title: String, defaultHeight: CGFloat = 0.86, @ViewBuilder content: () -> Content) {
+        self.key = key; self.title = title; self.defaultHeight = defaultHeight; self.content = content()
+        _sx = AppStorage(wrappedValue: -1, "\(key).window.x"); _sy = AppStorage(wrappedValue: -1, "\(key).window.y")
+        _sw = AppStorage(wrappedValue: -1, "\(key).window.w"); _sh = AppStorage(wrappedValue: -1, "\(key).window.h")
+    }
     @State private var moveStart: CGPoint?
     @State private var sizeStart: CGSize?
     @State private var live: (origin: CGPoint, size: CGSize)?
@@ -34,8 +56,8 @@ struct FloatingDrums: View {
                         live = (clamp(o, f.size, g.size), f.size)
                     }
                     .onEnded { _ in commit(); moveStart = nil })
-                .accessibilityLabel("Move the drum machine window")
-                DrumPanel(live: store.drumLive)
+                .accessibilityLabel("Move the \(title) window")
+                content
             }
             .frame(width: f.size.width, height: f.size.height)
             .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -50,7 +72,7 @@ struct FloatingDrums: View {
     /// The window's frame: the saved one (kept on screen), or large and centred the first time.
     private func frame(in b: CGSize) -> (origin: CGPoint, size: CGSize) {
         if let l = live { return l }
-        var size = sw > 0 ? CGSize(width: sw, height: sh) : CGSize(width: b.width * 0.94, height: b.height * 0.86)
+        var size = sw > 0 ? CGSize(width: sw, height: sh) : CGSize(width: b.width * 0.94, height: b.height * defaultHeight)
         size.width = min(max(size.width, min(Self.minSize.width, b.width)), b.width)
         size.height = min(max(size.height, min(Self.minSize.height, b.height)), b.height)
         let o = sx >= 0 ? CGPoint(x: sx, y: sy) : CGPoint(x: (b.width - size.width) / 2, y: (b.height - size.height) / 2)
@@ -79,7 +101,7 @@ struct FloatingDrums: View {
                     live = (f.origin, CGSize(width: w, height: h))
                 }
                 .onEnded { _ in commit(); sizeStart = nil })
-            .accessibilityLabel("Resize the drum machine window")
+            .accessibilityLabel("Resize the \(title) window").accessibilityAddTraits(.isButton)
             .accessibilityHint("Drag to make it wider or narrower, taller or shorter")
     }
 }

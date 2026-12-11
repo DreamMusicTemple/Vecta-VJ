@@ -50,7 +50,7 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **Touch strips**: three strips below the pads play stutter, delay, reverb, filter, pitch, gate and bit crush — and move any visual parameter (Touch strip 1–3 in the ~ menu).
 - **Pads launch clips**: launch, one-shot, hold, random or next clip of a layer. **Record** pad hits into patterns, **MIDI in** to the pads and **MIDI out** of pads and steps.
 - **Bluetooth MIDI** in Settings: connect Bluetooth keyboards and pad controllers, or make the iPad a Bluetooth MIDI device.
-- **Floating drum window**: move it anywhere and resize it from its bottom-right corner; it opens larger.
+- **Floating drum and synth windows**: move them anywhere and resize them from the bottom-right corner; they open larger.
 - **Clips on pads**: drag up to 16 clips onto each pad and choose how a hit picks one (in order, random, shuffle, by velocity, all at once) and how it plays (launch, one shot, hold).
 - **FISH-EYE** and **EXPLODE**: two new hold pads next to PULSATE and WARP.
 - The bottom row of cards now reaches the bottom of the screen, giving the clip grid a little more room.

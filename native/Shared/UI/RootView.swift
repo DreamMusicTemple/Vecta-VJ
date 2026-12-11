@@ -64,6 +64,7 @@ public struct RootView: View {
         .sheet(isPresented: $store.showAbout) {
             NavigationStack { AboutView() }.environmentObject(store).environment(\.vjTheme, store.theme)
         }
+        .overlay { if store.showSynth { FloatingSynth().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .overlay { if store.showDrums { FloatingDrums().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .overlay { if store.floatingOutput { FloatingOutput().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .environment(\.vjTheme, store.theme)
@@ -86,11 +87,7 @@ public struct RootView: View {
         // Code Lab, modifier editor and patch editor open docked (half height) so the output and clip grid stay
         // usable while you edit; drag them up for full screen.
 
-        .sheet(isPresented: $store.showSynth) {
-            SynthPanel().environmentObject(store).environment(\.vjTheme, store.theme)
-                .presentationDetents([.fraction(0.6), .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.6)))
-        }
+
         .sheet(item: $store.shaderEditor) { t in
             CodeLabView(target: t).environmentObject(store).environment(\.vjTheme, store.theme)
                 .presentationDetents([.fraction(0.55), .large])
