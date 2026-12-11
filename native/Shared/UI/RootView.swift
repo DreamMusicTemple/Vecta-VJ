@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 public struct RootView: View {
     @ObservedObject var store: VJStore
     @FocusState private var keyboardFocus: Bool
+    @State private var launchSeconds: Double?
     @State private var renameText = ""
 
     public init(store: VJStore) { self.store = store }
@@ -146,7 +147,15 @@ public struct RootView: View {
         .focusEffectDisabled()
         .onKeyPress(phases: .down) { handleKey($0, down: true) }
         .onKeyPress(phases: .up) { handleKey($0, down: false) }
+        .overlay(alignment: .topLeading) {
+            // UI tests read the in-app launch time (process start → first appearance) from this invisible marker
+            if VJStore.uiTesting, let t = launchSeconds {
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement().accessibilityIdentifier("vj-launch-seconds").accessibilityLabel(String(format: "%.3f", t))
+            }
+        }
         .onAppear {
+            if launchSeconds == nil { launchSeconds = LaunchClock.secondsSinceProcessStart() }
             store.engine.start(); keyboardFocus = true
             // welcome screen at launch (standalone app; Settings → Welcome & tour switches it off)
             // only once per launch: the view can appear again (resizing, zoom), which must not bring back a skipped welcome
@@ -476,3 +485,16 @@ struct Rail: View {
 
 /// A finished recording, offered to share or save (Photos, AirDrop, Files…).
 private struct RecordingItem: Identifiable { let url: URL; var id: String { url.path } }
+
+/// Seconds from the kernel starting this process to now: the honest in-app launch time (pre-main, app setup and the
+/// first SwiftUI pass), independent of test-harness overhead.
+enum LaunchClock {
+    static func secondsSinceProcessStart() -> Double? {
+        var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0 else { return nil }
+        let st = info.kp_proc.p_un.__p_starttime
+        let start = Double(st.tv_sec) + Double(st.tv_usec) / 1e6
+        return Date().timeIntervalSince1970 - start
+    }
+}

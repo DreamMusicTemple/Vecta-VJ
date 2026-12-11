@@ -137,9 +137,10 @@ struct SoundGenSheet: View {
                 }
                 vsg_free(a)
             }
+            let finalResult = result
             await MainActor.run {
                 busy = false
-                guard let res = result else { store.flash("Nothing was generated: try another description"); return }
+                guard let res = finalResult else { store.flash("Nothing was generated: try another description"); return }
                 info = res.2; last = (res.0, res.1)
                 store.importDrumSample(target, data: res.0, fileName: res.1, ext: "wav")
                 store.drumHit(target, velocity: 110)

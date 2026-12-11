@@ -29,8 +29,15 @@ final class AppUITests: XCTestCase {
         let t0 = Date(); app.launch()
         XCTAssertTrue(app.buttons["Drums"].waitForExistence(timeout: 30))
         let secs = Date().timeIntervalSince(t0)
-        print(String(format: "VJ-LAUNCH-SECONDS %.2f", secs))
-        XCTAssertLessThan(secs, 10, "launch took \(secs) s")
+        // two numbers: the wall time through the test harness (includes XCUITest's install/attach and accessibility
+        // snapshot overhead, which on a busy CI simulator host dominates) and the app's own process-start → first
+        // appearance time, which is what a user feels and what is held to a budget
+        let marker = app.descendants(matching: .any)["vj-launch-seconds"]
+        XCTAssertTrue(marker.waitForExistence(timeout: 5), "the app didn't report its launch time")
+        let inApp = Double(marker.label) ?? .infinity
+        print(String(format: "VJ-LAUNCH-SECONDS harness %.2f app %.3f", secs, inApp))
+        XCTAssertLessThan(inApp, 4, "the app took \(inApp) s from process start to its first screen")
+        XCTAssertLessThan(secs, 30, "launch through the harness took \(secs) s")
         shot("main-landscape")
         for b in ["Drums", "Synth"] { XCTAssertTrue(app.buttons[b].exists, "\(b) button missing") }
         XCUIDevice.shared.orientation = .portrait

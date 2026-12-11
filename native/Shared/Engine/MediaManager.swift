@@ -330,9 +330,10 @@ final class VideoSource: NSObject {
                let t = try? await track.load(.preferredTransform), !t.isIdentity {
                 upright = try? await AVVideoComposition.videoComposition(withPropertiesOf: item.asset)
             }
-            await MainActor.run {
+            let finalUpright = upright
+            await MainActor.run { [weak self] in
                 self?.canReverse = reverse
-                if let upright { item.videoComposition = upright }
+                if let finalUpright { item.videoComposition = finalUpright }
             }
         }
     }

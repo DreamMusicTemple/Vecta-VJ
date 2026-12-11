@@ -23,7 +23,7 @@ concurrency:
 jobs:
   simulators:
     runs-on: xcode-27
-    timeout-minutes: 150
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -62,7 +62,7 @@ jobs:
           exit $status
       - name: UI tests (launch, panels, rotation, background, stress, launch time)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 80
+        timeout-minutes: 110
         working-directory: native
         run: |
           set +e; status=0
@@ -76,10 +76,23 @@ jobs:
                   -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJUITests -test-timeouts-enabled YES \
                   -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 \
                   -resultBundlePath "$RUNNER_TEMP/results/ui-${name// /_}$1.xcresult" > "$RUNNER_TEMP/ui.log" 2>&1; echo $? > "$RUNNER_TEMP/ui.rc" ) &
-              pid=$!; waited=0
-              while kill -0 $pid 2>/dev/null && [ $waited -lt 720 ]; do sleep 10; waited=$((waited+10)); done
+              pid=$!; waited=0; done_at=0
+              while kill -0 $pid 2>/dev/null && [ $waited -lt 900 ]; do
+                sleep 10; waited=$((waited+10))
+                # xcodebuild on this image can hang after the suite has finished (writing the result bundle):
+                # once the suite has reported, allow it a minute and then take the suite's own verdict
+                if grep -q "^Test Suite 'All tests' \(passed\|failed\)" "$RUNNER_TEMP/ui.log"; then
+                  [ $done_at = 0 ] && done_at=$waited
+                  if [ $((waited-done_at)) -ge 60 ]; then
+                    pkill -f "xcodebuild test-without-building"; sleep 5
+                    if grep -q "^Test Suite 'All tests' passed" "$RUNNER_TEMP/ui.log"; then echo 0; else echo 1; fi > "$RUNNER_TEMP/ui.rc"
+                    echo "(xcodebuild did not exit after the suite finished; stopped it and kept the suite's result)"
+                    break
+                  fi
+                fi
+              done
               if kill -0 $pid 2>/dev/null; then
-                echo "::error::UI tests on $name did not finish within 12 minutes; last lines:"; tail -40 "$RUNNER_TEMP/ui.log"
+                echo "::error::UI tests on $name did not finish within 15 minutes; last lines:"; tail -40 "$RUNNER_TEMP/ui.log"
                 pkill -f "xcodebuild test-without-building" ; sleep 5; echo 124 > "$RUNNER_TEMP/ui.rc"
               fi
               wait $pid 2>/dev/null
