@@ -58,6 +58,15 @@ struct MPCPage: View {
                             store.drumHit(t, velocity: vel); if pad != t { pad = t }
                         }, release: { store.drumRelease(t) })
                         .aspectRatio(1, contentMode: .fit)
+                        .overlay(alignment: .topTrailing) {
+                            let n = d.padClips[t].clips.count
+                            if n > 0 && d.padClips[t].play != "off" {
+                                Text("\(n)▶︎").font(.system(size: m.s(10), weight: .black)).foregroundStyle(Color.black)
+                                    .padding(.horizontal, 5).padding(.vertical, 2).background(Capsule().fill(DrumPanel.laneColors[t])).padding(6)
+                                    .accessibilityLabel("\(n) clips")
+                            }
+                        }
+                        .modifier(PadClipDrop(pad: t) { pad = t })
                         .contextMenu {
                             Button { pad = t; showLibrary = true } label: { Label("Sample library…", systemImage: "books.vertical") }
                             Button { pad = t; pickFile = true } label: { Label("Import a sound file…", systemImage: "square.and.arrow.down") }
@@ -184,38 +193,69 @@ struct MPCPage: View {
         let pc = d.padClips[pad]
         let layers = store.comp.layers
         return VStack(alignment: .leading, spacing: m.s(6)) {
-            Text("When this pad plays (touch, MIDI or the sequencer):").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
-            FlowChips {
-                ForEach(PadClip.modes, id: \.0) { md in
-                    Chip(title: md.1, on: pc.mode == md.0) { var n = pc; n.mode = md.0; store.setPadClip(pad, n) }
-                }
-            }
-            if pc.mode != "off" {
-                HStack(spacing: m.s(10)) {
-                    Menu {
-                        ForEach(layers.indices, id: \.self) { l in Button("Layer \(l + 1) · \(layers[l].name)") { var n = pc; n.layer = l; store.setPadClip(pad, n) } }
-                    } label: { Text("Layer \(pc.layer + 1)").font(.system(size: m.s(13), weight: .semibold)) }
-                    if pc.mode == "launch" || pc.mode == "oneshot" || pc.mode == "hold", layers.indices.contains(pc.layer) {
-                        Menu {
-                            ForEach(layers[pc.layer].clips.indices, id: \.self) { c in
-                                if let cl = layers[pc.layer].clips[c] { Button("Slot \(c + 1) · \(cl.name)") { var n = pc; n.slot = c; store.setPadClip(pad, n) } }
+            Text("Drag clips from the grid onto any pad (up to 16 per pad). When the pad plays — touch, MIDI or the sequencer — one of them is launched by the rule below.")
+                .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            if !pc.usesLayer {
+                if pc.clips.isEmpty {
+                    Text("No clips on this pad yet.").font(.system(size: m.s(12), weight: .semibold)).foregroundStyle(theme.muted)
+                } else {
+                    FlowChips {
+                        ForEach(Array(pc.clips.enumerated()), id: \.offset) { i, r in
+                            Button { store.removeClipFromPad(pad, at: i) } label: {
+                                HStack(spacing: 4) {
+                                    Text("\(i + 1)").font(.system(size: m.s(10), weight: .bold, design: .monospaced)).foregroundStyle(theme.muted)
+                                    Text(store.clip(r.l, r.c)?.name ?? "missing").font(.system(size: m.s(12), weight: .semibold)).lineLimit(1)
+                                    Image(systemName: "xmark").font(.system(size: m.s(9), weight: .bold)).foregroundStyle(theme.muted)
+                                }
+                                .padding(.horizontal, m.s(8)).frame(minHeight: m.s(32))
+                                .foregroundStyle(theme.text)
+                                .background(Capsule().fill(theme.panel2)).overlay(Capsule().stroke(col.opacity(0.7)))
                             }
-                        } label: {
-                            Text(store.clip(pc.layer, pc.slot).map { "Slot \(pc.slot + 1) · \($0.name)" } ?? "Choose a clip").font(.system(size: m.s(13), weight: .semibold))
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clip \(i + 1), \(store.clip(r.l, r.c)?.name ?? "missing"). Tap to remove it from the pad")
                         }
                     }
                 }
-                Text(clipHint(pc.mode)).font(.system(size: m.s(11))).foregroundStyle(theme.muted)
+                if let sel = store.selectedClip, store.clip(store.sel.l, store.sel.c) != nil {
+                    Chip(title: "Add the selected clip (“\(sel.name)”)") { store.addClipToPad(pad, store.sel) }
+                }
             }
+            Text("WHICH CLIP").font(.system(size: m.s(9), weight: .heavy)).kerning(1.2).foregroundStyle(theme.muted)
+            FlowChips {
+                ForEach(PadClip.picks, id: \.0) { p in
+                    Chip(title: p.1, on: pc.pick == p.0) { var n = pc; n.pick = p.0; if n.play == "off" { n.play = "launch" }; store.setPadClip(pad, n) }
+                }
+            }
+            if pc.usesLayer {
+                Menu {
+                    ForEach(layers.indices, id: \.self) { l in Button("Layer \(l + 1) · \(layers[l].name)") { var n = pc; n.layer = l; store.setPadClip(pad, n) } }
+                } label: { Text("Layer \(pc.layer + 1)").font(.system(size: m.s(13), weight: .semibold)) }
+            }
+            Text("HOW IT PLAYS").font(.system(size: m.s(9), weight: .heavy)).kerning(1.2).foregroundStyle(theme.muted)
+            FlowChips {
+                ForEach(PadClip.plays, id: \.0) { p in
+                    Chip(title: p.1, on: pc.play == p.0) { var n = pc; n.play = p.0; store.setPadClip(pad, n) }
+                }
+            }
+            Text(clipHint(pc)).font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
-    private func clipHint(_ mode: String) -> String {
-        switch mode {
-        case "oneshot": return "The clip plays for as long as the pad's sound lasts, then stops."
-        case "hold": return "The clip plays while you hold the pad on the screen (from MIDI or the sequencer it just starts)."
-        case "random": return "Each hit starts a different random clip of the layer."
-        case "next": return "Each hit starts the layer's next clip, round and round."
-        default: return "Each hit starts the clip (from the beginning)."
+    private func clipHint(_ pc: PadClip) -> String {
+        let pick: String
+        switch pc.pick {
+        case "random": pick = "Each hit picks one of the pad's clips at random."
+        case "shuffle": pick = "Each hit picks a random clip, and every clip plays once before any repeats."
+        case "velocity": pick = "Soft hits play the first clips in the list, hard hits the last (the list is split evenly across velocity)."
+        case "all": pick = "Each hit launches every clip on the pad at once (clips on the same layer replace each other)."
+        case "layerRandom": pick = "Each hit starts a different random clip of the layer."
+        case "layerNext": pick = "Each hit starts the layer's next clip, round and round."
+        default: pick = "Each hit plays the next clip in the list, round and round."
+        }
+        switch pc.play {
+        case "oneshot": return pick + " The clip stops when the pad's sound ends."
+        case "hold": return pick + " The clip plays while you hold the pad on the screen (from MIDI or the sequencer it just starts)."
+        case "launch": return pick + " The clip starts from the beginning and keeps playing."
+        default: return "Off: the pad doesn't touch the visuals."
         }
     }
 }
@@ -324,5 +364,22 @@ private struct PadPlayhead: View {
                 ctx.stroke(l, with: .color(color), lineWidth: 1)
             }
         }
+    }
+}
+
+/// A pad that accepts clips dragged from the grid (they join its clip list).
+struct PadClipDrop: ViewModifier {
+    @EnvironmentObject var store: VJStore
+    let pad: Int
+    var onDrop: () -> Void = {}
+    @State private var targeted = false
+    func body(content: Content) -> some View {
+        content
+            .dropDestination(for: String.self) { items, _ in
+                guard let s = items.first, let ref = VJStore.slot(fromDragPayload: s) else { return false }
+                store.addClipToPad(pad, ref); onDrop()
+                return true
+            } isTargeted: { targeted = $0 }
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white, style: StrokeStyle(lineWidth: 3, dash: [6, 3])).opacity(targeted ? 1 : 0))
     }
 }

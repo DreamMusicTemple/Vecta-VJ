@@ -13,6 +13,10 @@ public struct Pads: Equatable, Sendable {
     public var pulsate = false
     public var warp = false { didSet { if warp && !oldValue { warpSeed = Float.random(in: 0..<1); warpStart = Date().timeIntervalSinceReferenceDate } } }
     public var warpSeed: Float = 0, warpStart: Double = 0
+    /// Fish-eye: a lens bulge (eased in and out). Explode: the picture shatters into flying tiles (new pattern per press).
+    public var fisheye = false
+    public var explode = false { didSet { if explode && !oldValue { explodeSeed = Float.random(in: 0..<1) } } }
+    public var explodeSeed: Float = 0
 }
 
 /// Which parameter set a slider edits.
@@ -171,6 +175,7 @@ public final class VJStore: ObservableObject {
     /// The three touch strips (MPC page): position and touch, for the strips' own view and as visual modulation sources.
     public let strips = StripState()
     var lastPadHits: [Float] = []
+    var padRuntime = PadRuntime()
     /// Standalone app: sends the drum machine's MIDI out (set by the app, which owns the CoreMIDI output).
     public var onMidiOut: ((UInt8, UInt8, UInt8) -> Void)?
     /// Performance panel (tap the fps readout on the Output monitor).

@@ -15,6 +15,13 @@ public final class StripState: ObservableObject {
     public func mod(_ i: Int) -> Float { (0..<3).contains(i) && touched[i] ? value[i] : 0 }
 }
 
+/// Per-pad playback state for the clip rules (not saved).
+struct PadRuntime {
+    var cursor: [Int: Int] = [:]
+    var bag: [Int: [Int]] = [:]
+    var started: [Int: [SlotRef]] = [:]
+}
+
 /// The MPC side of the drum machine: pads launching clips, touch strips, MIDI out.
 extension VJStore {
     // MARK: touch strips
@@ -39,46 +46,83 @@ extension VJStore {
         guard comp.drums.padClips.indices.contains(t) else { return }
         comp.drums.padClips[t] = pc
         appliedDrums?.padClips = comp.drums.padClips
+        padRuntime.cursor[t] = nil; padRuntime.bag[t] = nil
     }
-    /// Once per frame: pads that played since the last frame (screen, MIDI or the sequencer) run their clip link.
+    /// A clip dragged onto pad t (or added from its menu): joins the pad's list (up to 16); the pad starts launching if it was off.
+    public func addClipToPad(_ t: Int, _ ref: SlotRef) {
+        guard comp.drums.padClips.indices.contains(t), clip(ref.l, ref.c) != nil else { return }
+        var pc = comp.drums.padClips[t]
+        let r = PadClip.Ref(l: ref.l, c: ref.c)
+        guard !pc.clips.contains(r) else { flash("That clip is already on pad \(t + 1)"); return }
+        guard pc.clips.count < PadClip.maxClips else { flash("Pad \(t + 1) holds 16 clips already"); return }
+        pc.clips.append(r)
+        if pc.play == "off" { pc.play = "launch" }
+        if pc.usesLayer { pc.pick = "order" }
+        setPadClip(t, pc)
+        flash("Pad \(t + 1): \(pc.clips.count) clip\(pc.clips.count == 1 ? "" : "s") — “\(clip(ref.l, ref.c)?.name ?? "clip")” added")
+    }
+    public func removeClipFromPad(_ t: Int, at i: Int) {
+        guard comp.drums.padClips.indices.contains(t), comp.drums.padClips[t].clips.indices.contains(i) else { return }
+        var pc = comp.drums.padClips[t]; pc.clips.remove(at: i); setPadClip(t, pc)
+    }
+    /// Once per frame: pads that played since the last frame (screen, MIDI or the sequencer) run their clips.
     func padHits(_ hits: [Float]) {
         defer { lastPadHits = hits }
         guard lastPadHits.count == hits.count else { return }
-        for t in hits.indices where hits[t] > lastPadHits[t] { padFired(t) }
+        for t in hits.indices where hits[t] > lastPadHits[t] { padFired(t, velocity: drumLive.levels.indices.contains(t) ? drumLive.levels[t] : 0.8) }
     }
-    private func padFired(_ t: Int) {
+    private func padFired(_ t: Int, velocity: Float) {
         guard comp.drums.padClips.indices.contains(t) else { return }
         let pc = comp.drums.padClips[t]
-        guard pc.mode != "off", comp.layers.indices.contains(pc.layer) else { return }
-        let l = pc.layer
-        let filled = comp.layers[l].clips.indices.filter { comp.layers[l].clips[$0] != nil }
-        switch pc.mode {
-        case "random":
+        guard pc.play != "off" else { return }
+        var targets: [SlotRef] = []
+        if pc.usesLayer {
+            guard comp.layers.indices.contains(pc.layer) else { return }
+            let l = pc.layer, filled = comp.layers[l].clips.indices.filter { comp.layers[l].clips[$0] != nil }
             guard !filled.isEmpty else { return }
-            let choices = filled.count > 1 ? filled.filter { $0 != comp.layers[l].active } : filled
-            trigger(l, choices.randomElement() ?? filled[0], now: true)
-        case "next":
-            guard !filled.isEmpty else { return }
-            let cur = comp.layers[l].active
-            trigger(l, filled.first { $0 > cur } ?? filled[0], now: true)
-        default:
-            guard clip(l, pc.slot) != nil else { return }
-            trigger(l, pc.slot, now: true)
-            if pc.mode == "oneshot" {
-                // stays for the pad's sound (its start…end at its tune), or one beat for a drum model
-                let secs = padSeconds(t)
-                let slot = pc.slot
-                DispatchQueue.main.asyncAfter(deadline: .now() + secs) { [weak self] in
-                    guard let self, self.comp.layers.indices.contains(l), self.comp.layers[l].active == slot else { return }
-                    self.stopLayer(l)
+            if pc.pick == "layerRandom" {
+                let others = filled.count > 1 ? filled.filter { $0 != comp.layers[l].active } : filled
+                targets = [SlotRef(l: l, c: others.randomElement() ?? filled[0])]
+            } else {
+                let cur = comp.layers[l].active
+                targets = [SlotRef(l: l, c: filled.first { $0 > cur } ?? filled[0])]
+            }
+        } else {
+            let list = pc.clips.filter { clip($0.l, $0.c) != nil }.map { SlotRef(l: $0.l, c: $0.c) }
+            guard !list.isEmpty else { return }
+            switch pc.pick {
+            case "all": targets = list
+            case "random": targets = [list.randomElement()!]
+            case "shuffle":
+                var bag = padRuntime.bag[t] ?? []
+                if bag.isEmpty { bag = Array(list.indices).shuffled() }
+                let i = bag.removeLast(); padRuntime.bag[t] = bag
+                targets = [list[min(i, list.count - 1)]]
+            case "velocity":
+                let i = min(list.count - 1, Int(min(max(velocity, 0), 0.999) * Float(list.count)))
+                targets = [list[i]]
+            default:
+                let i = (padRuntime.cursor[t] ?? -1) + 1
+                padRuntime.cursor[t] = i % list.count
+                targets = [list[i % list.count]]
+            }
+        }
+        for r in targets { trigger(r.l, r.c, now: true) }
+        padRuntime.started[t] = targets
+        if pc.play == "oneshot" {
+            let secs = padSeconds(t)
+            DispatchQueue.main.asyncAfter(deadline: .now() + secs) { [weak self] in
+                guard let self else { return }
+                for r in targets where self.comp.layers.indices.contains(r.l) && self.comp.layers[r.l].active == r.c && self.padRuntime.started[t] == targets {
+                    self.stopLayer(r.l)
                 }
             }
         }
     }
     func padReleased(_ t: Int) {
-        guard comp.drums.padClips.indices.contains(t) else { return }
-        let pc = comp.drums.padClips[t]
-        if pc.mode == "hold", comp.layers.indices.contains(pc.layer), comp.layers[pc.layer].active == pc.slot { stopLayer(pc.layer) }
+        guard comp.drums.padClips.indices.contains(t), comp.drums.padClips[t].play == "hold" else { return }
+        for r in padRuntime.started[t] ?? [] where comp.layers.indices.contains(r.l) && comp.layers[r.l].active == r.c { stopLayer(r.l) }
+        padRuntime.started[t] = nil
     }
     /// How long pad t's sound lasts: its sample region at its tune, or one beat.
     func padSeconds(_ t: Int) -> Double {

@@ -111,7 +111,7 @@ struct DrumPanel: View {
             }
             pill(d.on ? "ON" : "OFF", on: d.on) { store.setDrumsOn(!d.on) }.accessibilityLabel(d.on ? "Drums on" : "Drums off")
             pill("PRESETS") { showPresets = true }.accessibilityLabel("Drum presets")
-            Button { store.showDrums = false; dismiss() } label: {
+            Button { store.showDrums = false } label: {
                 Image(systemName: "xmark").font(.system(size: m.s(14), weight: .bold)).frame(width: m.s(38), height: m.s(38))
                     .foregroundStyle(theme.text).background(Circle().fill(theme.panel2))
             }
@@ -275,6 +275,7 @@ struct DrumPanel: View {
                     PulsePad(live: live, track: t, name: trackName(t), color: Self.laneColors[t], selected: t == trk, hit: { vel in
                         store.drumHit(t, velocity: vel); if trk != t { trk = t }
                     }, release: { store.drumRelease(t) })
+                    .modifier(PadClipDrop(pad: t))
                     .frame(height: m.s(118))
                     .contextMenu { sampleMenu(t) }
                 }

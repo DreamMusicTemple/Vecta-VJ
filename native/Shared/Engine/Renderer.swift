@@ -550,6 +550,8 @@ final class Renderer {
         var blackout: Bool
         /// Output punch-ins: Pulsate zoom amount, Warp amount (0…1), Warp seed and seconds since the press
         var pulse: Float = 0, warp: Float = 0, warpSeed: Float = 0, warpTime: Float = 0
+        /// Fish-eye and Explode amounts (0…1) and the explode pattern's seed
+        var fisheye: Float = 0, explode: Float = 0, explodeSeed: Float = 0
         var cue: SourceInput?
         var cueIsActiveLayer: Int?
     }
@@ -601,10 +603,10 @@ final class Renderer {
         let strobeOn: Float = input.strobe ? (Int(frame.features.phase * 8) % 2 == 1 ? 1 : 0) : 0
         if outputMap.active {
             // Advanced Output: the finished picture, then cut into slices on the way out
-            pass("vj_out", dst: premap, frame: frame, params: [input.masterHue, input.masterSat, input.pulse, input.warp, input.warpSeed, input.warpTime], opacity: input.blackout ? 0 : input.masterOpacity, mode: strobeOn, textures: [0: final])
+            pass("vj_out", dst: premap, frame: frame, params: [input.masterHue, input.masterSat, input.pulse, input.warp, input.warpSeed, input.warpTime, input.fisheye, input.explode, input.explodeSeed], opacity: input.blackout ? 0 : input.masterOpacity, mode: strobeOn, textures: [0: final])
             drawSlices(src: premap, dst: display)
         } else {
-            pass("vj_out", dst: display, frame: frame, params: [input.masterHue, input.masterSat, input.pulse, input.warp, input.warpSeed, input.warpTime], opacity: input.blackout ? 0 : input.masterOpacity, mode: strobeOn, textures: [0: final])
+            pass("vj_out", dst: display, frame: frame, params: [input.masterHue, input.masterSat, input.pulse, input.warp, input.warpSeed, input.warpTime, input.fisheye, input.explode, input.explodeSeed], opacity: input.blackout ? 0 : input.masterOpacity, mode: strobeOn, textures: [0: final])
         }
         if let hook = recordHook {
             if recordPool.first.map({ $0.width != outW || $0.height != outH }) ?? true {

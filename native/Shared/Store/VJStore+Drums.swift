@@ -10,6 +10,8 @@ public final class DrumLive: ObservableObject {
     @Published public private(set) var lit: [Bool] = Array(repeating: false, count: DrumParams.tracks)
     /// Hit counters per track (any source: screen, MIDI, sequencer): the pads' clip links watch these.
     public private(set) var hits: [Float] = Array(repeating: 0, count: DrumParams.tracks)
+    /// Each pad's level right now (its velocity just after a hit), for "By velocity" clip rules.
+    public private(set) var levels: [Float] = Array(repeating: 0, count: DrumParams.tracks)
     func update(_ t: [Float]) {
         let T = DrumParams.tracks
         guard t.count >= 4 + 3 * T else { return }
@@ -18,6 +20,7 @@ public final class DrumLive: ObservableObject {
         let st = (0..<T).map { t[0] == 1 ? Int(t[4 + $0]) : -1 }; if st != steps { steps = st }
         let l = (0..<T).map { t[4 + 2 * T + $0] > 0.08 }; if l != lit { lit = l }
         hits = (0..<T).map { t[4 + T + $0] }
+        levels = (0..<T).map { t[4 + 2 * T + $0] }
     }
 }
 

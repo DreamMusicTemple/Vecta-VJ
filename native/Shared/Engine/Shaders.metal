@@ -62,8 +62,29 @@ fragment float4 vj_clear(VOut in [[stage_in]]) { return float4(0, 0, 0, 1); }
 
 // final output: master hue shift P0 and saturation P1, master opacity (uOpacity) and strobe flash (uMode)
 // P2 Pulsate zoom · P3 Warp amount, P4 seed, P5 seconds since the press (same maths as the web build's OUT_WARP)
+// P6 fish-eye (0…1), P7 explode (0…1), P8 explode seed
 fragment float4 vj_out(FX_ARGS) {
     float2 uv = vUv; if (P(2) > 0.0) uv = 0.5 + (uv - 0.5) / (1.0 + P(2));
+    float lensDark = 1.0;
+    if (P(6) > 0.0) {   // fish-eye: the middle bulges towards you, the edges curve away and darken
+        float f = P(6), ar = uRes.x / max(uRes.y, 1.0);
+        float2 q = (uv - 0.5) * float2(ar, 1.0); float rn = length(q) / (0.5 * length(float2(ar, 1.0)));
+        q *= pow(max(rn, 1e-4), f * 1.6) * (1.0 - 0.15 * f);
+        uv = 0.5 + q / float2(ar, 1.0);
+        lensDark = 1.0 - f * smoothstep(0.75, 1.15, rn);
+    }
+    bool gap = false;
+    if (P(7) > 0.0) {   // explode: the picture breaks into tiles that fly outwards, turn and shrink apart
+        float e = P(7), sd = P(8);
+        float2 n = float2(12.0, 7.0), cell = floor(uv * n), cc = (cell + 0.5) / n;
+        float h1 = hash(cell + sd * 17.0), h2 = hash(cell.yx + sd * 31.0);
+        float2 dir = cc - 0.5 + (float2(h1, h2) - 0.5) * 0.35;
+        float2 local = (uv - cc) * n;                                        // −0.5…0.5 inside the tile
+        float ang = (h1 - 0.5) * 3.0 * e; float cs = cos(ang), sn = sin(ang);
+        local = float2(cs * local.x - sn * local.y, sn * local.x + cs * local.y) / (1.0 - 0.45 * e);
+        if (abs(local.x) > 0.5 || abs(local.y) > 0.5) gap = true;
+        uv = cc + local / n - dir * e * (0.35 + 0.5 * h2);
+    }
     float4 c; float w = P(3);
     if (w > 0.0) {
         float s = P(4), t = P(5); float2 q = uv - 0.5; float r = length(q);
@@ -76,6 +97,8 @@ fragment float4 vj_out(FX_ARGS) {
         c = float4(S(uTex, ua).r, S(uTex, ub).g, S(uTex, uc).b, 1.0);
         float3 hw = rgb2hsv(c.rgb); hw.x = fract(hw.x + w * 0.18 * sin(t * 1.4 + s * 6.283) + w * r * 0.25); hw.y = clamp(hw.y * (1.0 + w * 0.35), 0.0, 1.0); c.rgb = hsv2rgb(hw);
     } else c = S(uTex, uv);
+    if (gap || any(uv < 0.0) || any(uv > 1.0)) c = (P(7) > 0.0 || P(6) > 0.0) ? float4(0, 0, 0, 1) : c;
+    c.rgb *= lensDark;
     if (P(0) != 0.0 || P(1) != 1.0) {
         float3 h = rgb2hsv(c.rgb); h.x = fract(h.x + P(0)); h.y = clamp(h.y * P(1), 0.0, 1.0); c.rgb = hsv2rgb(h);
     }

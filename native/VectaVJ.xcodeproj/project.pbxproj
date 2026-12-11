@@ -52,6 +52,7 @@
 		31D67078D1D400A368356B58 = {isa = PBXBuildFile; fileRef = 2B650AA1C794EF61E1F88816;};
 		32925AE1C6B35C2971B4CDCD = {isa = PBXBuildFile; fileRef = 7142EEF5D2358E178BBB043E;};
 		342BC237FD4CC7D18DE4BDB1 = {isa = PBXBuildFile; fileRef = 1065DC69501375CFAD9ABECF;};
+		3483A20E6E25F830C6E3F333 = {isa = PBXBuildFile; fileRef = FFDAC5885EE6DA0E2FDF7434;};
 		34F508C496591212CEB532CD = {isa = PBXBuildFile; fileRef = CB1A8474D21547FEEE9A7A67;};
 		38ADBE37D9646C95543EE6B5 = {isa = PBXBuildFile; fileRef = 1CA15BA0F52CDEE1AF4F614B;};
 		39D60E340DAF79914AF18012 = {isa = PBXBuildFile; fileRef = 3E7B277FA8C215D60CE36149;};
@@ -420,6 +421,7 @@
 		FB06C9797F8AAE05B66EC85F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Output.swift"; sourceTree = "<group>";};
 		FCCEFA93223DA5D33C1BC536 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VectaVJAU.entitlements; sourceTree = "<group>";};
 		FF4A2E1F5D43E84F30FBEF51 = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMIDI.framework; path = System/Library/Frameworks/CoreMIDI.framework; sourceTree = SDKROOT;};
+		FFDAC5885EE6DA0E2FDF7434 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingDrums.swift; sourceTree = "<group>";};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -685,6 +687,7 @@
 				461EEB1BBC7112EADAE52FB2,
 				541F1F22EB50CDBFEE7E3AB9,
 				439A82B296AB744670722EF4,
+				FFDAC5885EE6DA0E2FDF7434,
 				C9D5F9E82A3953A787C9BEC7,
 				BA6617125869B0BE52D56F3C,
 				9625C1EC11248F5E5319E0C8,
@@ -1090,6 +1093,7 @@
 				CDD596BF202D74E57532F781,
 				7EB2FC30DF035BD8B6BA34C5,
 				AD9BD6E125343AB2F437F6BA,
+				3483A20E6E25F830C6E3F333,
 				CD1F77D350C828EF8D73D186,
 				765655FE5BB110CAC5FA94E6,
 				595D6438AAF774F22BFB03B2,

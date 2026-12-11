@@ -109,22 +109,48 @@ public struct DrumState: Codable, Hashable, Sendable {
     }
 }
 
-/// An MPC pad's link to the visuals: when the pad plays (touch, MIDI or the sequencer), it can launch a clip.
+/// An MPC pad's clips: when the pad plays (touch, MIDI or the sequencer) it launches one of up to 16 clips, chosen by
+/// its rule, and plays it in one of three ways. Drag clips from the grid onto a pad to add them.
 public struct PadClip: Codable, Hashable, Sendable {
-    /// "off", "launch" (start the clip), "oneshot" (start it, stop it when the pad's sound ends), "hold" (plays while
-    /// the pad is held on screen), "random" (a random clip of the layer), "next" (the layer's clips in turn).
-    public var mode = "off"
+    public struct Ref: Codable, Hashable, Sendable { public var l: Int; public var c: Int; public init(l: Int, c: Int) { self.l = l; self.c = c } }
+    public static let maxClips = 16
+    /// The pad's clips (layer, slot), in order.
+    public var clips: [Ref] = []
+    /// Which clip a hit plays: "order" (each hit the next), "random", "shuffle" (random, all before any repeats),
+    /// "velocity" (soft hits the first clips, hard hits the last), "all" (every clip at once, each on its own layer),
+    /// "layerRandom" / "layerNext" (any clip of `layer`, ignoring the list).
+    public var pick = "order"
+    /// How it plays: "off", "launch" (starts it), "oneshot" (stops it when the pad's sound ends), "hold" (while held on screen).
+    public var play = "off"
     public var layer = 0
-    public var slot = 0
-    public init(mode: String = "off", layer: Int = 0, slot: Int = 0) { self.mode = mode; self.layer = layer; self.slot = slot }
-    public static let modes: [(String, String)] = [("off", "Nothing"), ("launch", "Launch clip"), ("oneshot", "One-shot clip"),
-                                                   ("hold", "Hold clip"), ("random", "Random clip of layer"), ("next", "Next clip of layer")]
-    enum CodingKeys: String, CodingKey { case mode, layer, slot }
+    public init() {}
+
+    public static let picks: [(String, String)] = [("order", "In order"), ("random", "Random"), ("shuffle", "Shuffle"),
+                                                   ("velocity", "By velocity"), ("all", "All at once"),
+                                                   ("layerRandom", "Random of a layer"), ("layerNext", "Next of a layer")]
+    public static let plays: [(String, String)] = [("off", "Off"), ("launch", "Launch"), ("oneshot", "One shot"), ("hold", "Hold")]
+    public var usesLayer: Bool { pick == "layerRandom" || pick == "layerNext" }
+
+    enum CodingKeys: String, CodingKey { case clips, pick, play, layer, mode, slot }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
-        mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? "off"
+        clips = Array(((try? c.decodeIfPresent([Ref].self, forKey: .clips)) ?? []).prefix(Self.maxClips))
+        pick = (try? c.decodeIfPresent(String.self, forKey: .pick)) ?? "order"
+        play = (try? c.decodeIfPresent(String.self, forKey: .play)) ?? "off"
         layer = max(0, (try? c.decodeIfPresent(Int.self, forKey: .layer)) ?? 0)
-        slot = max(0, (try? c.decodeIfPresent(Int.self, forKey: .slot)) ?? 0)
+        // the first version stored one clip and a mode (launch, oneshot, hold, random, next)
+        if let mode = try? c.decodeIfPresent(String.self, forKey: .mode), mode != "off", play == "off" {
+            let slot = max(0, (try? c.decodeIfPresent(Int.self, forKey: .slot)) ?? 0)
+            switch mode {
+            case "random": pick = "layerRandom"; play = "launch"
+            case "next": pick = "layerNext"; play = "launch"
+            default: clips = [Ref(l: layer, c: slot)]; play = mode
+            }
+        }
+    }
+    public func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(clips, forKey: .clips); try c.encode(pick, forKey: .pick); try c.encode(play, forKey: .play); try c.encode(layer, forKey: .layer)
     }
 }
 

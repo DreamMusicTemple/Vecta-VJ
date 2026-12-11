@@ -25,6 +25,7 @@ public final class VJEngine {
     private var clipTime: [String: Double] = [:]
     private var lastBeatCount: UInt32 = 0
     private var warpEnv: Double = 0
+    private var fisheyeEnv = 0.0, explodeEnv = 0.0
     private var lastPushedBPM: Float = -1
     private var lastSync: TempoSync?
     private var frameCount = 0
@@ -254,6 +255,12 @@ public final class VJEngine {
         input.pulse = store.pads.pulsate ? Float(0.2 * sin(Double.pi * (ph - floor(ph)))) : 0
         input.warp = Float(warpEnv * warpEnv * (3 - 2 * warpEnv))
         input.warpSeed = store.pads.warpSeed
+        // Fish-eye eases in and out; Explode bursts out fast and pulls back together a little slower
+        fisheyeEnv = store.pads.fisheye ? min(1, fisheyeEnv + dt / 0.12) : max(0, fisheyeEnv - dt / 0.2)
+        explodeEnv = store.pads.explode ? min(1, explodeEnv + dt / 0.35) : max(0, explodeEnv - dt / 0.25)
+        input.fisheye = Float(fisheyeEnv * fisheyeEnv * (3 - 2 * fisheyeEnv))
+        input.explode = Float(1 - pow(1 - explodeEnv, 3))
+        input.explodeSeed = store.pads.explodeSeed
         input.warpTime = Float((Date().timeIntervalSinceReferenceDate - store.pads.warpStart) * Double(comp.bpm) / 120)
         renderer.renderFrame(input)
         store.perf.frame(now: now, gpuMs: renderer.gpuTime.value * 1000)

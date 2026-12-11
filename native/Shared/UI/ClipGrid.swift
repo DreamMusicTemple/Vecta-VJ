@@ -440,6 +440,8 @@ struct MonitorColumn: View {
                 HoldPad(title: "BLACKOUT", on: store.pads.blackout) { store.pads.blackout = $0 }
                 HoldPad(title: "PULSATE", on: store.pads.pulsate) { store.pads.pulsate = $0 }
                 HoldPad(title: "WARP", on: store.pads.warp) { store.pads.warp = $0 }
+                HoldPad(title: "FISH-EYE", on: store.pads.fisheye) { store.pads.fisheye = $0 }
+                HoldPad(title: "EXPLODE", on: store.pads.explode) { store.pads.explode = $0 }
             }
         }
     }

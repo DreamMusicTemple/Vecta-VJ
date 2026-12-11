@@ -46,6 +46,9 @@ public struct RootView: View {
             .environment(\.vjZoom, z)
             .animation(.easeOut(duration: 0.18), value: store.library)
         }
+        // the layout runs to the bottom edge of the screen (under the home indicator): the inspector's cards keep
+        // their height and reach the bottom, and the clip grid above gets the room that was left empty
+        .ignoresSafeArea(.container, edges: .bottom)
         .background(store.theme.bg.ignoresSafeArea())
         .overlay { if store.showWelcome || store.tourStep != nil { WelcomeTourOverlay() } }
         .sheet(isPresented: $store.showDice) {
@@ -61,6 +64,7 @@ public struct RootView: View {
         .sheet(isPresented: $store.showAbout) {
             NavigationStack { AboutView() }.environmentObject(store).environment(\.vjTheme, store.theme)
         }
+        .overlay { if store.showDrums { FloatingDrums().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .overlay { if store.floatingOutput { FloatingOutput().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .environment(\.vjTheme, store.theme)
         .environmentObject(store)
@@ -81,11 +85,7 @@ public struct RootView: View {
         )
         // Code Lab, modifier editor and patch editor open docked (half height) so the output and clip grid stay
         // usable while you edit; drag them up for full screen.
-        .sheet(isPresented: $store.showDrums) {
-            DrumPanel(live: store.drumLive).environmentObject(store).environment(\.vjTheme, store.theme)
-                .presentationDetents([.fraction(0.72), .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.72)))
-        }
+
         .sheet(isPresented: $store.showSynth) {
             SynthPanel().environmentObject(store).environment(\.vjTheme, store.theme)
                 .presentationDetents([.fraction(0.6), .large])
