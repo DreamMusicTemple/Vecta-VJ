@@ -36,7 +36,8 @@ struct FloatingWindow<Content: View>: View {
     @State private var sizeStart: CGSize?
     @State private var live: (origin: CGPoint, size: CGSize)?
 
-    private static let minSize = CGSize(width: 560, height: 420), bar: CGFloat = 26
+    private static var minSize: CGSize { CGSize(width: 560, height: 420) }
+    private static var bar: CGFloat { 26 }
 
     var body: some View {
         GeometryReader { g in
