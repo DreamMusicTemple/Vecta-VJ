@@ -32,11 +32,16 @@ struct MPCPage: View {
         VStack(alignment: .leading, spacing: m.s(10)) {
             WaveformEditor(pad: pad, color: col)
                 .frame(height: m.s(150))
-            HStack(alignment: .top, spacing: m.s(12)) {
-                padGrid
-                    .frame(width: min(m.s(470), 470))
-                settings
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            // side by side when the window is wide enough; in a narrow window the settings go under the pads
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: m.s(12)) {
+                    padGrid.frame(width: min(m.s(470), 470))
+                    settings.frame(minWidth: 400, maxWidth: .infinity, alignment: .leading)
+                }
+                VStack(alignment: .leading, spacing: m.s(12)) {
+                    padGrid.frame(maxWidth: min(m.s(470), 470))
+                    settings.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         .sheet(isPresented: $showLibrary) { SampleLibrarySheet(pad: pad).environmentObject(store).environment(\.vjTheme, store.theme) }
