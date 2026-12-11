@@ -116,7 +116,7 @@ final class AppModel {
         } else if midi != nil {
             midi = nil                    // closes the CoreMIDI client: nothing is listened to
             store.spectra.panic()         // no note is left hanging
-        }        }
+        }
         // MIDI out of the MPC pads / drum sequencer: made the first time the drum machine's MIDI out is used
         if store.onMidiOut == nil {
             var out: MIDIOutput?
