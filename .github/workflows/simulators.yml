@@ -21,6 +21,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A quick job on one iPad (its log is readable as soon as it ends): the new sequencer / export tests and app launch.
+  smoke:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          tools/ci/check_sdk.sh
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then xcodebuild -downloadComponent MetalToolchain; fi
+          command -v rustup >/dev/null || { curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      - name: VectaCore.xcframework
+        working-directory: native/VectaCore
+        run: PATH="$HOME/.cargo/bin:$PATH" ./build-ios.sh
+      - name: One iPad
+        run: python3 tools/ci/sim_devices.py 1
+      - name: Sequencer, export and launch tests
+        timeout-minutes: 40
+        working-directory: native
+        run: |
+          id=$(head -1 $RUNNER_TEMP/ipads.txt | cut -d' ' -f1)
+          xcodebuild test -project VectaVJ.xcodeproj -scheme VectaVJ -configuration Debug -destination "platform=iOS Simulator,id=$id" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:VectaVJTests/SequenceTests -only-testing:VectaVJUITests/AppUITests/testLaunchShowsTheMainScreen \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/smoke.log" 2>&1 &
+          pid=$!; waited=0
+          while kill -0 $pid 2>/dev/null && [ $waited -lt 2100 ]; do sleep 10; waited=$((waited+10))
+            if grep -q "^Test Suite 'All tests' \(passed\|failed\)" "$RUNNER_TEMP/smoke.log" && [ $waited -gt 0 ]; then sleep 60; pkill -f "xcodebuild test" ; break; fi; done
+          kill -0 $pid 2>/dev/null && { echo "::error::smoke tests hung; last lines:"; tail -60 "$RUNNER_TEMP/smoke.log"; pkill -f "xcodebuild test"; }
+          grep -E "error:|Test Case .*(passed|failed)|VJ-EXPORT|VJ-LAUNCH|Executed|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/smoke.log" | tail -60
+          grep -q "^Test Suite 'All tests' passed" "$RUNNER_TEMP/smoke.log"
   simulators:
     runs-on: xcode-27
     timeout-minutes: 200
