@@ -119,12 +119,7 @@ public struct RootView: View {
             }
         )
         .onOpenURL { store.openIncoming($0) }
-        .alert("Vektur VJ didn't finish starting last time", isPresented: Binding(get: { store.safeStartBackup != nil }, set: { if !$0 { store.safeStartBackup = nil } })) {
-            Button("Restore my set") { store.restoreSafeStartSet() }
-            Button("Keep the empty set", role: .cancel) { store.safeStartBackup = nil }
-        } message: {
-            Text("To be safe it opened with an empty set and no live input. Your last set was kept: restore it, or start fresh (it stays in Files as \"before-safe-start\").")
-        }
+        .modifier(SafeStartAlert(store: store))
         .alert(store.renameRequest?.title ?? "", isPresented: Binding(get: { store.renameRequest != nil }, set: { if !$0 { store.renameRequest = nil } })) {
             TextField("Name", text: $renameText)
             Button("OK") { if let r = store.renameRequest { r.apply(renameText) }; store.renameRequest = nil }
@@ -517,5 +512,20 @@ public enum LaunchClock {
         let st = info.kp_proc.p_un.__p_starttime
         let start = Double(st.tv_sec) + Double(st.tv_usec) / 1e6
         return Date().timeIntervalSince1970 - start
+    }
+}
+
+
+/// After a safe start (the last launch didn't finish): offers the earlier set back.
+private struct SafeStartAlert: ViewModifier {
+    @ObservedObject var store: VJStore
+    func body(content: Content) -> some View {
+        let shown = Binding<Bool>(get: { store.safeStartBackup != nil }, set: { if !$0 { store.safeStartBackup = nil } })
+        return content.alert("Vektur VJ didn't finish starting last time", isPresented: shown) {
+            Button("Restore my set") { store.restoreSafeStartSet() }
+            Button("Keep the empty set", role: .cancel) { store.safeStartBackup = nil }
+        } message: {
+            Text("To be safe it opened with an empty set and no live input. Your last set was kept: restore it, or start fresh.")
+        }
     }
 }
