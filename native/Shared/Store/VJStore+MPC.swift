@@ -71,9 +71,37 @@ extension VJStore {
         guard lastPadHits.count == hits.count else { return }
         for t in hits.indices where hits[t] > lastPadHits[t] { padFired(t, velocity: drumLive.levels.indices.contains(t) ? drumLive.levels[t] : 0.8) }
     }
+    /// A clip added to synth i (0…2) from a clip's menu: it launches on that synth's notes.
+    public func addClipToSynth(_ i: Int, _ ref: SlotRef) {
+        guard (0..<VJStore.synthCount).contains(i), clip(ref.l, ref.c) != nil else { return }
+        var pc = synthState(i).clips
+        let r = PadClip.Ref(l: ref.l, c: ref.c)
+        guard !pc.clips.contains(r) else { flash("That clip is already on synth \(i + 1)"); return }
+        guard pc.clips.count < PadClip.maxClips else { flash("Synth \(i + 1) holds 16 clips already"); return }
+        pc.clips.append(r)
+        if pc.play == "off" { pc.play = "launch" }
+        if pc.usesLayer { pc.pick = "order" }
+        setSynthState(i) { $0.clips = pc }
+        padRuntime.cursor[100 + i] = nil; padRuntime.bag[100 + i] = nil
+        flash("Synth \(i + 1): \(pc.clips.count) clip\(pc.clips.count == 1 ? "" : "s") — “\(clip(ref.l, ref.c)?.name ?? "clip")” added (it launches on the synth's notes)")
+    }
+    public func clearSynthClips(_ i: Int) { setSynthState(i) { $0.clips.clips = [] } }
+    /// Once per frame: each synth that started notes since the last frame runs its clips (once per frame at most).
+    func synthClipFrame() {
+        for i in 0..<VJStore.synthCount {
+            let s = synthState(i)
+            guard s.on, s.clips.play != "off", !s.clips.clips.isEmpty || s.clips.usesLayer else { continue }
+            let n = synthEngine(i).noteOnCount
+            if let last = lastSynthNotes[i], n > last { fireClips(s.clips, key: 100 + i, velocity: 0.8, seconds: 60 / Double(max(20, comp.bpm))) }
+            lastSynthNotes[i] = n
+        }
+    }
     private func padFired(_ t: Int, velocity: Float) {
         guard comp.drums.padClips.indices.contains(t) else { return }
-        let pc = comp.drums.padClips[t]
+        fireClips(comp.drums.padClips[t], key: t, velocity: velocity, seconds: padSeconds(t))
+    }
+    /// Runs a clip rule set (a pad's or a synth's): picks the clip(s) and launches them. `key` keeps its own turn order.
+    private func fireClips(_ pc: PadClip, key t: Int, velocity: Float, seconds holdFor: @autoclosure () -> Double) {
         guard pc.play != "off" else { return }
         var targets: [SlotRef] = []
         if pc.usesLayer {
@@ -110,7 +138,7 @@ extension VJStore {
         for r in targets { trigger(r.l, r.c, now: true) }
         padRuntime.started[t] = targets
         if pc.play == "oneshot" {
-            let secs = padSeconds(t)
+            let secs = holdFor()
             DispatchQueue.main.asyncAfter(deadline: .now() + secs) { [weak self] in
                 guard let self else { return }
                 for r in targets where self.comp.layers.indices.contains(r.l) && self.comp.layers[r.l].active == r.c && self.padRuntime.started[t] == targets {

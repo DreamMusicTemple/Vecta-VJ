@@ -64,7 +64,10 @@ struct ClipGrid: View {
                 MiniButton(title: "+ Layer") { store.addLayer() }
                 MiniButton(title: "− Layer") { store.deleteSelectedLayer() }
                 Spacer()
-                if !m.narrow {
+                if store.movingSlot != nil {
+                    Text("Tap the slot to move the clip to").font(.system(size: m.s(12), weight: .semibold)).foregroundStyle(theme.accent2)
+                    MiniButton(title: "Cancel move") { store.movingSlot = nil }
+                } else if !m.narrow {
                     Text("Tap: play · Hold: menu · Hold + drag: move / swap · Hold scene: length & loop").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
                 }
             }
@@ -155,6 +158,7 @@ struct ClipCell: View, Equatable {
     let thumb: CGImage?
     let clipboardName: String?
     @State private var targeted = false
+    @State private var showMenu = false
 
     nonisolated static func == (a: ClipCell, b: ClipCell) -> Bool {
         a.l == b.l && a.c == b.c && a.active == b.active && a.selected == b.selected && a.queued == b.queued
@@ -275,13 +279,24 @@ struct ClipCell: View, Equatable {
         }
         .contentShape(Rectangle())
         .onTapGesture {
+            if let from = store.movingSlot {   // "Move or swap…": this is where it goes
+                store.movingSlot = nil
+                if from != SlotRef(l: l, c: c) { store.pendingDrop = SlotDrop(from: from, to: SlotRef(l: l, c: c)) }
+                return
+            }
             if store.midiLearn { store.beginLearn("trig:\(l):\(c)"); return }
             if clip == nil { store.select(l, c, tab: .clip); store.library = .sources; return }
             store.trigger(l, c)
             store.select(l, c, tab: (store.tab == .audio || store.tab == .master) ? .clip : store.tab)
         }
         // Hold → menu (Copy, Cut, Paste, Delete…). Hold and move → drag onto another slot (Replace / Swap / Copy).
-        .contextMenu { menu(clip) }
+        // A popover rather than a system context menu: no full-screen blur over the live output, nothing rebuilt
+        // while it is open, and it scrolls.
+        .onLongPressGesture(minimumDuration: 0.4, maximumDistance: 12) { showMenu = true }
+        .popover(isPresented: $showMenu) {
+            ClipMenuPopover(store: store, l: l, c: c, clip: clip, active: active, clipboardName: clipboardName) { showMenu = false }
+                .environment(\.vjTheme, theme)
+        }
         .modifier(SlotDrag(enabled: clip != nil, payload: "vjslot:\(l):\(c)"))
         .dropDestination(for: String.self) { items, _ in
             guard let s = items.first, let from = VJStore.slot(fromDragPayload: s), from != SlotRef(l: l, c: c) else { return false }
@@ -537,5 +552,101 @@ struct PerfPanel: View {
     }
     private func heat(_ t: ProcessInfo.ThermalState) -> String {
         switch t { case .nominal: return "normal"; case .fair: return "warm"; case .serious: return "hot"; case .critical: return "critical"; @unknown default: return "?" }
+    }
+}
+
+
+/// A slot's menu (hold a clip): play / stop, copy / cut / paste, move, attach to a drum pad or a synth, motion path,
+/// replace, rename, bank, delete. Plain buttons in a scrolling popover.
+struct ClipMenuPopover: View {
+    let store: VJStore
+    let l: Int, c: Int
+    let clip: Clip?
+    let active: Bool
+    let clipboardName: String?
+    let done: () -> Void
+    @Environment(\.vjTheme) var theme
+    @State private var attach: String?   // "pads" / "synths" while that list is open
+
+    private func item(_ title: String, _ icon: String, role: ButtonRole? = nil, disabled: Bool = false, keepOpen: Bool = false, _ act: @escaping () -> Void) -> some View {
+        Button(role: role) { act(); if !keepOpen { done() } } label: {
+            HStack(spacing: 12) {
+                Text(title).foregroundStyle(role == .destructive ? Color.red : (disabled ? theme.muted : theme.text))
+                Spacer()
+                Image(systemName: icon).foregroundStyle(role == .destructive ? Color.red : theme.muted)
+            }
+            .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(disabled)
+    }
+    private var line: some View { Rectangle().fill(theme.line).frame(height: 1) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let clip {
+                    Text(clip.name).font(.system(size: 13, weight: .bold)).foregroundStyle(theme.accent).padding(.horizontal, 16).padding(.vertical, 10)
+                    item("Cue (preview without playing)", "eye") { store.select(l, c, tab: .clip); store.flash("Cued") }
+                    item(active ? "Play from the start" : "Play", "play.fill") { store.trigger(l, c); store.select(l, c, tab: .clip) }
+                    item("Stop", "stop.fill", disabled: !active) { store.stopClip(l, c) }
+                    line
+                    item("Attach to a drum pad…", "square.grid.4x3.fill", keepOpen: true) { attach = attach == "pads" ? nil : "pads" }
+                    if attach == "pads" {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                            ForEach(0..<DrumParams.tracks, id: \.self) { t in
+                                Button { store.addClipToPad(t, SlotRef(l: l, c: c)); done() } label: {
+                                    VStack(spacing: 1) {
+                                        Text("\(t + 1)").font(.system(size: 15, weight: .bold))
+                                        Text("\(store.comp.drums.padClips[t].clips.count)/16").font(.system(size: 9)).foregroundStyle(theme.muted)
+                                    }
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(RoundedRectangle(cornerRadius: 6).fill(DrumPanel.laneColors[t % DrumPanel.laneColors.count].opacity(0.35)))
+                                    .foregroundStyle(theme.text)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Pad \(t + 1)")
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.bottom, 8)
+                    }
+                    item("Attach to a synth…", "pianokeys", keepOpen: true) { attach = attach == "synths" ? nil : "synths" }
+                    if attach == "synths" {
+                        HStack(spacing: 6) {
+                            ForEach(0..<VJStore.synthCount, id: \.self) { i in
+                                Button { store.addClipToSynth(i, SlotRef(l: l, c: c)); done() } label: {
+                                    Text("Synth \(i + 1)").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                                        .background(RoundedRectangle(cornerRadius: 6).fill(theme.panel2)).foregroundStyle(theme.text)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.bottom, 4)
+                        Text("The clip joins the pad's (or synth's) clips and launches when it plays.").font(.system(size: 11)).foregroundStyle(theme.muted).padding(.horizontal, 16).padding(.bottom, 8)
+                    }
+                    line
+                    item("Copy", "doc.on.doc") { store.clipCopy(l, c) }
+                    item("Cut", "scissors") { store.clipCut(l, c) }
+                    if let cb = clipboardName { item("Paste “\(cb)” over this clip", "doc.on.clipboard") { store.clipPaste(l, c) } }
+                    item("Move or swap… (then tap a slot)", "arrow.left.arrow.right") { store.movingSlot = SlotRef(l: l, c: c); store.flash("Tap the slot to move “\(clip.name)” to") }
+                    item("Duplicate to next empty slot", "plus.square.on.square") { store.clipDuplicate(l, c) }
+                    line
+                    item(clip.motion?.on == true ? "Motion path… (on)" : "Motion path…", "point.topleft.down.to.point.bottomright.curvepath") { store.motionEditor = SlotRef(l: l, c: c) }
+                    item("Replace with a photo or video from Photos…", "photo.on.rectangle") { store.select(l, c, tab: .clip); store.pickPhotos = true }
+                    item("Rename…", "pencil") { store.clipRename(l, c) }
+                    item("Save to a bank…", "tray.and.arrow.down") { store.saveClipToBank(clip) }
+                    line
+                    item("Delete", "trash", role: .destructive) { store.clipDelete(l, c) }
+                } else {
+                    if let cb = clipboardName { item("Paste “\(cb)”", "doc.on.clipboard") { store.clipPaste(l, c) } }
+                    item("Load a source…", "sparkles") { store.select(l, c, tab: .clip); store.library = .sources }
+                    item("From a bank…", "tray.full") { store.select(l, c, tab: .clip); store.library = .banks }
+                    item("Photo or video from Photos…", "photo.on.rectangle") { store.select(l, c, tab: .clip); store.pickPhotos = true }
+                    item("Import a file (video, image, GIF)…", "square.and.arrow.down") { store.select(l, c, tab: .clip); store.pickBankFiles = true }
+                }
+            }
+            .padding(.bottom, 8)
+        }
+        .frame(width: 330)
+        .frame(minHeight: 200, idealHeight: clip == nil ? 260 : 620, maxHeight: 720)
+        .background(theme.panel)
     }
 }

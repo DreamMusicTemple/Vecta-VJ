@@ -122,5 +122,6 @@ extension VJStore {
             if synthState(i).on { seqLive.update(i, e.sequenceState()) } else { seqLive.update(i, (0, 0, -1, 4)) }
         }
         seqLive.setTransport(spectra.transportRunning)
+        synthClipFrame()
     }
 }

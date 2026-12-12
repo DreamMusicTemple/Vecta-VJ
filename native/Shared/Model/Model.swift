@@ -508,9 +508,11 @@ public struct SynthState: Codable, Hashable, Sendable {
     public var preset = ""
     /// The note sequence (NoteSeq.swift).
     public var seq = NoteSeq()
+    /// Clips this synth launches on each note it plays (same rules as an MPC pad's clips).
+    public var clips = PadClip()
     public init() {}
     public func value(_ key: String) -> Float { p[key] ?? SpectraParams.byKey[key]?.def ?? 0 }
-    enum CodingKeys: String, CodingKey { case on, p, links, saved, snaps, user, preset, seq }
+    enum CodingKeys: String, CodingKey { case on, p, links, saved, snaps, user, preset, seq, clips }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         on = (try? c.decodeIfPresent(Bool.self, forKey: .on)) ?? false
@@ -522,6 +524,7 @@ public struct SynthState: Codable, Hashable, Sendable {
         user = SoundPresetSlots.fit((try? c.decodeIfPresent([SynthPreset?].self, forKey: .user)) ?? [])
         preset = String(((try? c.decodeIfPresent(String.self, forKey: .preset)) ?? "").prefix(60))
         seq = (try? c.decodeIfPresent(NoteSeq.self, forKey: .seq)) ?? NoteSeq()
+        clips = (try? c.decodeIfPresent(PadClip.self, forKey: .clips)) ?? PadClip()
     }
 }
 

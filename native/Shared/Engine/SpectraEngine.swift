@@ -166,6 +166,12 @@ public final class SpectraEngine: @unchecked Sendable {
     public var activeVoices: Int { Int(vs_active_voices(ptr)) }
     public func takePeak() -> Float { vs_peak(ptr) }
     /// Live signals for the Visual Link (VS_TEL_* order, all 0…1 except the two note counters).
+    /// Notes this synth has started so far (a counter): its clips launch on each new one.
+    public var noteOnCount: Float {
+        var t = [Float](repeating: 0, count: Int(VS_TEL_COUNT))
+        t.withUnsafeMutableBufferPointer { vs_get_telemetry(ptr, $0.baseAddress, Int32($0.count)) }
+        return t[Int(VS_TEL_NOTE_ONS)]
+    }
     public func telemetry() -> [Float] {
         var t = [Float](repeating: 0, count: Int(VS_TEL_COUNT))
         t.withUnsafeMutableBufferPointer { vs_get_telemetry(ptr, $0.baseAddress, Int32($0.count)) }

@@ -197,6 +197,10 @@ public final class VJStore: ObservableObject {
     @Published public var exportProgress: Double?
     /// Punch-ins the perform lane switched on (it switches off only these).
     var laneHeld: Set<Int> = []
+    /// Last note-on count of each synth (its clips launch on new notes).
+    var lastSynthNotes: [Float?] = [nil, nil, nil]
+    /// "Move or swap…" from a clip's menu: the next slot tapped is where it goes.
+    @Published public var movingSlot: SlotRef?
     var lastPadHits: [Float] = []
     var padRuntime = PadRuntime()
     /// Standalone app: sends the drum machine's MIDI out (set by the app, which owns the CoreMIDI output).
