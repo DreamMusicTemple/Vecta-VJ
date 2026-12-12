@@ -91,6 +91,7 @@ final class SequenceTests: XCTestCase {
         var o = ExportOptions(seconds: 2)
         o.fps = 30; o.width = 640; o.height = 360; o.sampleRate = 48_000
         let ex = OfflineExporter(store: s)
+        OfflineExporter.trace = true
         var last = 0.0
         let t0 = Date()
         let url = try await ex.run(o) { last = $0 }

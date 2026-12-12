@@ -40,7 +40,12 @@ public final class OfflineExporter {
     public init(store: VJStore) { self.store = store }
     public func cancel() { cancelled = true }
 
+    /// Diagnostics (tests and the console): each stage of an export.
+    public static var trace = false
+    private func step(_ s: String) { if Self.trace { print("VJ-EXPORT-STEP " + s) } }
+
     public func run(_ o: ExportOptions, progress: @escaping (Double) -> Void) async throws -> URL {
+        step("start")
         guard let engine = store.engine, let renderer = engine.offlineRenderer else { throw ExportError.gpu }
         let sr = o.sampleRate, fps = Double(o.fps)
         let total = max(1, Int((o.seconds * fps).rounded()))
@@ -81,6 +86,7 @@ public final class OfflineExporter {
             abuf.frameLength = AVAudioFrameCount(n)
             try af?.write(from: abuf)
         }
+        step("writers ready")
         guard w.startWriting() else { throw ExportError.writer(w.error?.localizedDescription ?? "start") }
         w.startSession(atSourceTime: .zero)
 
@@ -104,6 +110,7 @@ public final class OfflineExporter {
             engine.endOffline()
         }
 
+        step("engine offline")
         // ---- frames
         var L = [Float](repeating: 0, count: 4096), R = L, mono = L
         var tL = [Float](repeating: 0, count: 4096), tR = tL
@@ -125,6 +132,7 @@ public final class OfflineExporter {
             }
             if let tr = track { engine.offlineTrackBeat = store.track.secToBeat(min(t, tr.duration)) + store.trackShift }
             captured.tex = nil
+            if i % 15 == 0 { step("frame \(i)") }
             engine.offlineFrame(t: t, dt: 1 / fps)
             // the GPU finishes the frame (its completion copies it to a CPU-readable texture)
             var waited = 0
@@ -133,6 +141,7 @@ public final class OfflineExporter {
                 await Task.yield()
             }
             guard let tex = captured.tex else { throw ExportError.gpu }
+            if i == 0 { step("first frame back from the GPU") }
             while !vi.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000); if w.status == .failed { throw ExportError.writer(w.error?.localizedDescription ?? "") } }
             guard let pool = ad.pixelBufferPool else { throw ExportError.writer("no pixel buffers") }
             var pbo: CVPixelBuffer?
@@ -155,10 +164,12 @@ public final class OfflineExporter {
             try writeAudio(L, R, k)
             sampleDone += k
         }
+        step("frames done")
         vi.markAsFinished()
         af = nil
         await w.finishWriting()
         guard w.status == .completed else { throw ExportError.writer(w.error?.localizedDescription ?? "finish") }
+        step("video written")
         // join picture and sound (passthrough: nothing is encoded again)
         let comp = AVMutableComposition()
         let va = AVURLAsset(url: vURL), aa = AVURLAsset(url: aURL)
@@ -175,6 +186,7 @@ public final class OfflineExporter {
         final class Box: @unchecked Sendable { let s: AVAssetExportSession; init(_ s: AVAssetExportSession) { self.s = s } }
         let box = Box(es)
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in box.s.exportAsynchronously { c.resume() } }
+        step("joined")
         try? FileManager.default.removeItem(at: vURL); try? FileManager.default.removeItem(at: aURL)
         guard es.status == .completed else { throw ExportError.writer(es.error?.localizedDescription ?? "join") }
         progress(1)
