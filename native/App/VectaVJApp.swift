@@ -9,14 +9,14 @@ struct VectaVJApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(store: AppModel.shared.store)
+            LaunchGate { RootView(store: AppModel.shared.store) }
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
                 .ignoresSafeArea(.keyboard)
         }
         // Separate output window (iPad multitasking): resize it, put it beside the app, or make it full screen.
         WindowGroup("Output", id: "output") {
-            OutputWindowView(store: AppModel.shared.store)
+            LaunchGate { OutputWindowView(store: AppModel.shared.store) }
         }
     }
 }
@@ -25,6 +25,8 @@ struct VectaVJApp: App {
 @MainActor
 final class AppModel {
     static let shared = AppModel()
+    /// Whether `shared` has been built (the splash shows until it has).
+    static private(set) var isBuilt = false
 
     let store = VJStore(mode: .standalone)
     let audio = StandaloneAudio()
@@ -39,6 +41,11 @@ final class AppModel {
 
     private init() {
         LaunchClock.mark("app-model")
+        defer {
+            AppModel.isBuilt = true
+            // running normally for a few seconds: the next launch is a normal one (see VJStore's safe start)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { AppModel.shared.store.launchSucceeded() }
+        }
         // All stored properties must be set before `self` is used.
         osc = OSCServer { m in Task { @MainActor in AppModel.shared.store.handleOSC(m) } }
         let store = self.store
@@ -97,6 +104,7 @@ final class AppModel {
         let nc = NotificationCenter.default
         nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
+                AppModel.shared.store.launchSucceeded()   // sent away by the user, not a failed start
                 AppModel.shared.store.engine.setPaused(true)
                 AppModel.shared.audio.enterBackground(keepRunning: AppModel.shared.store.prefs.backgroundAudio)
             }
@@ -288,4 +296,56 @@ final class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
     func sceneDidDisconnect(_ scene: UIScene) { window = nil }
+}
+
+
+// MARK: - launch
+
+/// Shows the splash (the same logo and colour as the system launch screen, so the hand-over is seamless) while the
+/// app builds its engine, audio and saved set, then the app. The splash is drawn first: the build starts only after
+/// it is on screen, and its spinner is a system one that keeps turning even while the build is busy.
+struct LaunchGate<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    @State private var ready = AppModel.isBuilt
+    var body: some View {
+        ZStack {
+            if ready { content().transition(.opacity) } else { SplashView() }
+        }
+        .task {
+            guard !ready else { return }
+            // let the splash reach the screen before the main thread gets busy
+            await Task.yield()
+            try? await Task.sleep(nanoseconds: 80_000_000)
+            _ = AppModel.shared
+            withAnimation(.easeOut(duration: 0.25)) { ready = true }
+        }
+    }
+}
+
+private struct SplashView: View {
+    var body: some View {
+        ZStack {
+            Color(red: 0x12 / 255, green: 0x14 / 255, blue: 0x10 / 255).ignoresSafeArea()
+            VStack(spacing: 22) {
+                if let img = UIImage(named: "LaunchLogo") {
+                    Image(uiImage: img).resizable().interpolation(.high).frame(width: 200, height: 200)
+                }
+                SystemSpinner()
+                Text("Loading Vektur VJ…").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(white: 0.66))
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Loading Vektur VJ")
+    }
+}
+
+/// UIKit's spinner: Core Animation turns it, so it keeps moving while the main thread builds the app.
+private struct SystemSpinner: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIActivityIndicatorView {
+        let v = UIActivityIndicatorView(style: .medium)
+        v.color = UIColor(red: 1, green: 0.48, blue: 0.1, alpha: 1)
+        v.startAnimating()
+        return v
+    }
+    func updateUIView(_ v: UIActivityIndicatorView, context: Context) {}
 }

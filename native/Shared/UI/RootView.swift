@@ -119,6 +119,12 @@ public struct RootView: View {
             }
         )
         .onOpenURL { store.openIncoming($0) }
+        .alert("Vektur VJ didn't finish starting last time", isPresented: Binding(get: { store.safeStartBackup != nil }, set: { if !$0 { store.safeStartBackup = nil } })) {
+            Button("Restore my set") { store.restoreSafeStartSet() }
+            Button("Keep the empty set", role: .cancel) { store.safeStartBackup = nil }
+        } message: {
+            Text("To be safe it opened with an empty set and no live input. Your last set was kept: restore it, or start fresh (it stays in Files as \"before-safe-start\").")
+        }
         .alert(store.renameRequest?.title ?? "", isPresented: Binding(get: { store.renameRequest != nil }, set: { if !$0 { store.renameRequest = nil } })) {
             TextField("Name", text: $renameText)
             Button("OK") { if let r = store.renameRequest { r.apply(renameText) }; store.renameRequest = nil }

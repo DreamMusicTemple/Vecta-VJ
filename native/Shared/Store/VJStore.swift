@@ -198,6 +198,8 @@ public final class VJStore: ObservableObject {
     public var onExportVideo: ((ExportOptions) -> Void)?
     public var onExportCancel: (() -> Void)?
     @Published public var showExport = false
+    /// Set when this launch was a safe start (the last one didn't finish starting): where the earlier set was kept.
+    @Published public var safeStartBackup: URL?
     /// 0…1 while an export renders, nil otherwise.
     @Published public var exportProgress: Double?
     /// Punch-ins the perform lane switched on (it switches off only these).
@@ -329,9 +331,22 @@ public final class VJStore: ObservableObject {
         let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
         var p = (defaults.data(forKey: prefsKey)).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
         if mode == .plugin { p.audioInput = .host } else if p.audioInput == .host { p.audioInput = .off }
+        // Safe start: a launch that never reached "running" (crashed or froze while starting) leaves its flag set. The
+        // next launch then opens an empty set with no live input, after keeping the last set aside to restore by hand.
+        var safeBackup: URL?
+        if mode == .standalone && !VJStore.uiTesting {
+            if defaults.bool(forKey: VJStore.launchingKey), let url = VJStore.autosaveURL, let backup = VJStore.safeStartBackupURL,
+               FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.removeItem(at: backup)
+                if (try? FileManager.default.copyItem(at: url, to: backup)) != nil { safeBackup = backup; p.audioInput = .off }
+            }
+            defaults.set(true, forKey: VJStore.launchingKey)
+        }
         prefs = p
         if VJStore.uiTesting { p = Prefs(); prefs = p }   // UI tests: default settings, no saved session, no welcome
-        if mode == .standalone, !VJStore.uiTesting, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
+        if safeBackup != nil {
+            comp = .empty()
+        } else if mode == .standalone, !VJStore.uiTesting, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
             comp = c
         } else {
             // a fresh start is a blank composition; the last session (app) or the host project's state (plug-in,
@@ -349,6 +364,7 @@ public final class VJStore: ObservableObject {
         loadBanks()
         LaunchClock.mark("banks")
         VJStore.current = self
+        safeStartBackup = safeBackup
     }
 
     // MARK: - lookup
@@ -856,6 +872,20 @@ public final class VJStore: ObservableObject {
     // MARK: - files
 
     static var autosaveURL: URL? { AppGroup.compositions?.appendingPathComponent("current-app.vectavj.json") }
+    static var safeStartBackupURL: URL? { AppGroup.compositions?.appendingPathComponent("before-safe-start.vectavj.json") }
+    static let launchingKey = "vectavj.launching"
+    /// The app has been running normally for a few seconds (or went to the background): the next launch is a normal one.
+    public func launchSucceeded() {
+        guard mode == .standalone, !VJStore.uiTesting else { return }
+        (UserDefaults(suiteName: AppGroup.identifier) ?? .standard).set(false, forKey: VJStore.launchingKey)
+    }
+    /// After a safe start: bring back the set that was open before.
+    public func restoreSafeStartSet() {
+        defer { safeStartBackup = nil }
+        guard let u = safeStartBackup, let d = try? Data(contentsOf: u), let c = Composition.decode(d) else { flash("The earlier set couldn't be read"); return }
+        replaceComposition(c)
+        flash("Earlier set restored")
+    }
 
     /// The set encoded now, cancelling a pending debounced save (the plug-in calls this when the host saves its
     /// project, so an edit made just before saving is never lost).
