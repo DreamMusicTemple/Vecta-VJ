@@ -459,6 +459,7 @@ public final class VJStore: ObservableObject {
         comp.layers[sel.l].clips[sel.c] = clip
         tab = .clip
         engine.requestThumbnail(clip.id)
+        if library == .sources || library == .presets { library = nil }   // the source is in its slot: the list closes
     }
 
     public func clearSelectedSlot() {

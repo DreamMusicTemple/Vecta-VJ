@@ -7,6 +7,18 @@ struct ClipGrid: View {
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
 
+    /// A slot's cell from plain values: cells don't observe the store themselves, and `.equatable()` skips every
+    /// cell whose clip, state and thumbnail are unchanged — so a change elsewhere (a slider, the tempo) doesn't
+    /// re-build hundreds of cells and their menus, and an open menu isn't rebuilt underneath your finger.
+    private func clipCell(_ l: Int, _ c: Int) -> some View {
+        let clip = store.clip(l, c)
+        let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
+        return ClipCell(store: store, l: l, c: c, clip: clip, active: layer?.active == c && clip != nil,
+                        selected: store.sel == SlotRef(l: l, c: c), queued: store.queued[l] == c && clip != nil,
+                        thumb: clip.flatMap { store.thumbs[$0.id] }, clipboardName: store.clipboard?.name)
+            .equatable()
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if store.mode == .standalone { TrackStrip().frame(height: m.s(96)) }
@@ -39,7 +51,7 @@ struct ClipGrid: View {
                         ForEach(Array(store.comp.layers.indices.reversed()), id: \.self) { l in
                             HStack(spacing: gap) {
                                 ForEach(0..<n, id: \.self) { c in
-                                    ClipCell(l: l, c: c).frame(width: cellW, height: m.cellH)
+                                    clipCell(l, c).frame(width: cellW, height: m.cellH).clipped()
                                 }
                                 LayerStrip(l: l).frame(width: m.stripW, height: m.cellH)
                             }
@@ -133,25 +145,34 @@ struct SceneHeader: View {
     }
 }
 
-struct ClipCell: View {
-    @EnvironmentObject var store: VJStore
+struct ClipCell: View, Equatable {
+    let store: VJStore   // for actions only (not observed)
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     let l: Int, c: Int
+    let clip: Clip?
+    let active: Bool, selected: Bool, queued: Bool
+    let thumb: CGImage?
+    let clipboardName: String?
     @State private var targeted = false
+
+    nonisolated static func == (a: ClipCell, b: ClipCell) -> Bool {
+        a.l == b.l && a.c == b.c && a.active == b.active && a.selected == b.selected && a.queued == b.queued
+            && a.thumb === b.thumb && a.clipboardName == b.clipboardName && a.clip == b.clip
+    }
 
     @ViewBuilder private func menu(_ clip: Clip?) -> some View {
         if let clip {
             Section(clip.name) {
                 Button { store.select(l, c, tab: .clip); store.flash("Cued") } label: { Label("Cue (preview without playing)", systemImage: "eye") }
-                let isActive = store.comp.layers.indices.contains(l) && store.comp.layers[l].active == c
+                let isActive = active
                 Button { store.trigger(l, c); store.select(l, c, tab: .clip) } label: { Label(isActive ? "Play from the start" : "Play", systemImage: "play.fill") }
                 Button { store.stopClip(l, c) } label: { Label("Stop", systemImage: "stop.fill") }
                     .disabled(!isActive)
             }
             Button { store.clipCopy(l, c) } label: { Label("Copy", systemImage: "doc.on.doc") }
             Button { store.clipCut(l, c) } label: { Label("Cut", systemImage: "scissors") }
-            if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)” over this clip", systemImage: "doc.on.clipboard") } }
+            if let cb = clipboardName { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb)” over this clip", systemImage: "doc.on.clipboard") } }
             Button { store.clipDuplicate(l, c) } label: { Label("Duplicate to next empty slot", systemImage: "plus.square.on.square") }
             Button { store.motionEditor = SlotRef(l: l, c: c) } label: {
                 Label(clip.motion?.on == true ? "Motion path… (on)" : "Motion path…", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
@@ -161,7 +182,7 @@ struct ClipCell: View {
             Button { store.saveClipToBank(clip) } label: { Label("Save to a bank…", systemImage: "tray.and.arrow.down") }
             Button(role: .destructive) { store.clipDelete(l, c) } label: { Label("Delete", systemImage: "trash") }
         } else {
-            if let cb = store.clipboard { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb.name)”", systemImage: "doc.on.clipboard") } }
+            if let cb = clipboardName { Button { store.clipPaste(l, c) } label: { Label("Paste “\(cb)”", systemImage: "doc.on.clipboard") } }
             Button { store.select(l, c, tab: .clip); store.library = .sources } label: { Label("Load a source…", systemImage: "sparkles") }
             Button { store.select(l, c, tab: .clip); store.library = .banks } label: { Label("From a bank…", systemImage: "tray.full") }
             Button { store.select(l, c, tab: .clip); store.pickPhotos = true } label: { Label("Photo or video from Photos…", systemImage: "photo.on.rectangle") }
@@ -186,15 +207,18 @@ struct ClipCell: View {
     // `body` is split into these pieces so the Swift type checker stays within its time limit.
     private func filledCell(_ clip: Clip, active: Bool, selected: Bool, queued: Bool) -> some View {
         return VStack(spacing: 0) {
-            ZStack {
-                Rectangle().fill(Color.black)
-                if let img = store.thumbs[clip.id] {
-                    Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                } else if clip.kind == .camera {
-                    Image(systemName: "camera").foregroundStyle(theme.muted)
+            // the thumbnail fills the cell without making it wider (a .fill image in a ZStack would size the stack
+            // to the image and spill over the next scene's column)
+            Color.black
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    if let img = thumb {
+                        Image(decorative: img, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                    } else if clip.kind == .camera {
+                        Image(systemName: "camera").foregroundStyle(theme.muted)
+                    }
                 }
-            }
-            .clipped()
+                .clipped()
             titleBar(clip, active: active, selected: selected)
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -242,11 +266,6 @@ struct ClipCell: View {
     }
 
     var body: some View {
-        let clip = store.clip(l, c)
-        let layer = store.comp.layers.indices.contains(l) ? store.comp.layers[l] : nil
-        let active = layer?.active == c && clip != nil
-        let selected = store.sel == SlotRef(l: l, c: c)
-        let queued = store.queued[l] == c && clip != nil
         Group {
             if let clip {
                 filledCell(clip, active: active, selected: selected, queued: queued)

@@ -210,7 +210,8 @@ public final class VJEngine {
         sends.tick(wanted: wantedSends, dt: Float(min(0.1, realDt)), main: f, gain: store.prefs.gain, sensitivity: store.prefs.sensitivity)
         if sends.live != store.sendsLive { store.sendsLive = sends.live }
         // a detected / followed tempo is written to the set at most twice a second: each write re-checks every view
-        if abs(f.bpm - store.comp.bpm) > 0.05, now - lastBPMWrite > 0.5 || abs(f.bpm - store.comp.bpm) > 2 {
+        // (every write to the set re-checks the interface: small drifts wait 2 s, a real tempo change goes at once)
+        if abs(f.bpm - store.comp.bpm) > 0.05, (now - lastBPMWrite > 2 && abs(f.bpm - store.comp.bpm) >= 0.2) || abs(f.bpm - store.comp.bpm) > 2 {
             let b = (f.bpm * 10).rounded() / 10
             store.comp.bpm = b; lastPushedBPM = b; lastBPMWrite = now
         }
