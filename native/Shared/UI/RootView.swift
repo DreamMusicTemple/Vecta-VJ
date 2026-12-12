@@ -27,7 +27,7 @@ public struct RootView: View {
                         .frame(maxHeight: .infinity)
                         .padding(.leading, m.railW + 2)
                         .padding(.top, m.topH + 2)
-                        .shadow(color: .black.opacity(0.35), radius: 12)
+                        .background(Rectangle().fill(Color.black).shadow(color: .black.opacity(0.35), radius: 12).padding(.leading, m.railW + 2).padding(.top, m.topH + 2))
                         .transition(.move(edge: .leading))
                 }
                 if let t = store.toast {
@@ -130,6 +130,9 @@ public struct RootView: View {
                 Button("+ New bank") { let b = store.newBank("My bank"); req.pick(b.id); store.bankPicker = nil }
                 Button("Cancel", role: .cancel) { store.bankPicker = nil }
             }
+        }
+        .sheet(isPresented: $store.showTriggers) {
+            ClipTriggersSheet().environmentObject(store).environment(\.vjTheme, store.theme)
         }
         .sheet(isPresented: $store.showExport) {
             ExportSheet().environmentObject(store).environment(\.vjTheme, store.theme)

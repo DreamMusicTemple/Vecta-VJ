@@ -26,6 +26,38 @@ final class StoreTests: XCTestCase {
         XCTAssertTrue(s.comp.drums.padClips[3].clips.isEmpty)
     }
 
+    func testTriggerRulesEveryNthChokeAndAfterN() {
+        let s = storeWithDemo(), all = filledSlots(s)
+        let l0 = all[0].l, row = all.filter { $0.l == l0 }
+        guard row.count >= 2, let other = all.first(where: { $0.l != l0 }) else { return }
+        // pad 0: every 2nd hit launches the next of two clips; after 2 launches, go to scene 3
+        var pc = PadClip(); pc.clips = row.prefix(2).map { PadClip.Ref(l: $0.l, c: $0.c) }; pc.play = "launch"; pc.every = 2
+        pc.count = 2; pc.action = "scene"; pc.scene = 2; pc.choke = 1
+        s.setTriggerRules(0, pc)
+        var hits = [Float](repeating: 0, count: DrumParams.tracks)
+        s.padHits(hits)
+        s.stopLayer(l0)
+        hits[0] += 1; s.padHits(hits)
+        XCTAssertEqual(s.comp.layers[l0].active, row[0].c, "hit 1 launches")
+        s.stopLayer(l0)
+        hits[0] += 1; s.padHits(hits)
+        XCTAssertEqual(s.comp.layers[l0].active, -1, "hit 2 is skipped (every 2nd)")
+        // pad 1 in the same choke group, on another layer: its launch stops pad 0's clip
+        hits[0] += 1; s.padHits(hits)
+        XCTAssertEqual(s.comp.layers[l0].active, row[1].c)
+        var p1 = PadClip(); p1.clips = [PadClip.Ref(l: other.l, c: other.c)]; p1.play = "launch"; p1.choke = 1
+        s.setTriggerRules(1, p1)
+        hits[1] += 1; s.padHits(hits)
+        XCTAssertEqual(s.comp.layers[l0].active, -1, "choked by pad 2")
+        XCTAssertEqual(s.comp.layers[other.l].active, other.c)
+        // synth clips: rules stored per synth
+        s.addClipToSynth(1, row[0])
+        XCTAssertEqual(s.comp.synths[0].clips.clips.count, 1)
+        XCTAssertEqual(s.triggerRules(101).clips.count, 1)
+        // lengths include the short divisions
+        XCTAssertTrue(PadClip.lengths.contains { $0.0 == 0.25 } && PadClip.lengths.contains { $0.0 == 2 })
+    }
+
     func testPadHitsLaunchByRule() {
         let s = storeWithDemo(), slots = filledSlots(s).filter { $0.l == filledSlots(s)[0].l }
         guard slots.count >= 2 else { return }

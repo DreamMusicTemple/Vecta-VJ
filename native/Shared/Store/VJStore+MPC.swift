@@ -20,6 +20,10 @@ struct PadRuntime {
     var cursor: [Int: Int] = [:]
     var bag: [Int: [Int]] = [:]
     var started: [Int: [SlotRef]] = [:]
+    var hits: [Int: Int] = [:]        // hits seen (for "every Nth")
+    var launches: [Int: Int] = [:]    // launches made (for "after N launches")
+    var chokeOf: [Int: Int] = [:]     // the choke group each source last launched in
+    var serial: [Int: Int] = [:]      // bumps on each launch, so an older timed stop leaves a newer launch alone
 }
 
 /// The MPC side of the drum machine: pads launching clips, touch strips, MIDI out.
@@ -103,6 +107,11 @@ extension VJStore {
     /// Runs a clip rule set (a pad's or a synth's): picks the clip(s) and launches them. `key` keeps its own turn order.
     private func fireClips(_ pc: PadClip, key t: Int, velocity: Float, seconds holdFor: @autoclosure () -> Double) {
         guard pc.play != "off" else { return }
+        // which hits launch: loud enough, every Nth, and by chance
+        guard velocity + 0.0001 >= pc.minVel else { return }
+        let h = (padRuntime.hits[t] ?? 0) + 1; padRuntime.hits[t] = h
+        guard (h - 1) % max(1, pc.every) == 0 else { return }
+        guard pc.chance >= 1 || Float.random(in: 0..<1) < pc.chance else { return }
         var targets: [SlotRef] = []
         if pc.usesLayer {
             guard comp.layers.indices.contains(pc.layer) else { return }
@@ -135,17 +144,52 @@ extension VJStore {
                 targets = [list[i % list.count]]
             }
         }
+        // choke: this group's other sources lose the clips they started (unless this launch replaces them anyway)
+        let group = pc.choke != 0 ? pc.choke : (t < DrumParams.tracks ? Int(comp.drums.value("t\(t + 1).choke").rounded()) : 0)
+        if group > 0 {
+            for (k, g) in padRuntime.chokeOf where k != t && g == group {
+                for r in padRuntime.started[k] ?? [] where !targets.contains(where: { $0.l == r.l }) && comp.layers.indices.contains(r.l) && comp.layers[r.l].active == r.c { stopLayer(r.l) }
+                padRuntime.started[k] = nil
+            }
+            padRuntime.chokeOf[t] = group
+        } else { padRuntime.chokeOf[t] = nil }
         for r in targets { trigger(r.l, r.c, now: true) }
         padRuntime.started[t] = targets
-        if pc.play == "oneshot" {
-            let secs = holdFor()
+        let serial = (padRuntime.serial[t] ?? 0) + 1; padRuntime.serial[t] = serial
+        // how long it plays: a set length (beats), or for one shot the source's own length
+        let beat = 60 / Double(max(20, comp.bpm))
+        let secs: Double? = pc.play == "hold" ? nil : (pc.len > 0 ? pc.len * beat : (pc.play == "oneshot" ? holdFor() : nil))
+        if let secs {
             DispatchQueue.main.asyncAfter(deadline: .now() + secs) { [weak self] in
-                guard let self else { return }
-                for r in targets where self.comp.layers.indices.contains(r.l) && self.comp.layers[r.l].active == r.c && self.padRuntime.started[t] == targets {
-                    self.stopLayer(r.l)
-                }
+                guard let self, self.padRuntime.serial[t] == serial else { return }
+                for r in targets where self.comp.layers.indices.contains(r.l) && self.comp.layers[r.l].active == r.c { self.stopLayer(r.l) }
             }
         }
+        // a punch-in held while it plays
+        if pc.punch >= 0 {
+            let j = pc.punch
+            setPunch(j, true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (secs ?? beat)) { [weak self] in
+                guard let self, self.padRuntime.serial[t] == serial else { return }
+                self.setPunch(j, false)
+            }
+        }
+        // after N launches: the main behaviour
+        let n = (padRuntime.launches[t] ?? 0) + 1; padRuntime.launches[t] = n
+        if pc.count > 0 && n % pc.count == 0 {
+            switch pc.action {
+            case "next": triggerScene(nextSceneIndex(max(0, seqScene)) >= 0 ? nextSceneIndex(max(0, seqScene)) : 0)
+            case "random": triggerScene(Int.random(in: 0..<max(1, sceneCount)))
+            case "stop": for r in targets { stopLayer(r.l) }
+            default: triggerScene(min(max(0, pc.scene), max(0, sceneCount - 1)))
+            }
+        }
+    }
+    /// Clip triggers screen: edit the rule set of a source (0…15 pads, 100…102 synths).
+    public func triggerRules(_ key: Int) -> PadClip { key >= 100 ? synthState(key - 100).clips : (comp.drums.padClips.indices.contains(key) ? comp.drums.padClips[key] : PadClip()) }
+    public func setTriggerRules(_ key: Int, _ pc: PadClip) {
+        if key >= 100 { setSynthState(key - 100) { $0.clips = pc } } else { setPadClip(key, pc) }
+        padRuntime.hits[key] = nil; padRuntime.launches[key] = nil
     }
     func padReleased(_ t: Int) {
         guard comp.drums.padClips.indices.contains(t), comp.drums.padClips[t].play == "hold" else { return }

@@ -126,7 +126,31 @@ public struct PadClip: Codable, Hashable, Sendable {
     /// How it plays: "off", "launch" (starts it), "oneshot" (stops it when the pad's sound ends), "hold" (while held on screen).
     public var play = "off"
     public var layer = 0
+    // ---- trigger behaviour (Clip triggers screen)
+    /// How long a launched clip plays, in beats, before it stops (0 = "Launch": until something else replaces it;
+    /// with "One shot" 0 means the pad's sound length).
+    public var len: Double = 0
+    /// Chance (0…1) that a hit launches anything.
+    public var chance: Float = 1
+    /// Only every Nth hit launches (1 = every hit).
+    public var every = 1
+    /// Hits softer than this (0…1) are ignored.
+    public var minVel: Float = 0
+    /// After this many launches (0 = never) do `action`, then count again: "scene" (go to `scene`), "next" (next
+    /// scene), "stop" (stop the clip's layer), "random" (a random scene).
+    public var count = 0
+    public var action = "scene"
+    public var scene = 0
+    /// Choke group 1…8 (0 = none): launching stops the clips another source of the same group started. Pads use
+    /// their drum choke group when this is 0.
+    public var choke = 0
+    /// A punch-in held while the clip plays (index into PerformLane.punchNames, -1 = none).
+    public var punch = -1
     public init() {}
+
+    public static let lengths: [(Double, String)] = [(0, "Until replaced"), (16, "4 bars"), (8, "2 bars"), (4, "1 bar"), (2, "½ bar"),
+                                                    (1, "1/4"), (0.5, "1/8"), (0.25, "1/16")]
+    public static let actions: [(String, String)] = [("scene", "Go to scene"), ("next", "Next scene"), ("random", "Random scene"), ("stop", "Stop the layer")]
 
     public static let picks: [(String, String)] = [("order", "In order"), ("random", "Random"), ("shuffle", "Shuffle"),
                                                    ("velocity", "By velocity"), ("all", "All at once"),
@@ -134,13 +158,22 @@ public struct PadClip: Codable, Hashable, Sendable {
     public static let plays: [(String, String)] = [("off", "Off"), ("launch", "Launch"), ("oneshot", "One shot"), ("hold", "Hold")]
     public var usesLayer: Bool { pick == "layerRandom" || pick == "layerNext" }
 
-    enum CodingKeys: String, CodingKey { case clips, pick, play, layer, mode, slot }
+    enum CodingKeys: String, CodingKey { case clips, pick, play, layer, mode, slot, len, chance, every, minVel, count, action, scene, choke, punch }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         clips = Array(((try? c.decodeIfPresent([Ref].self, forKey: .clips)) ?? []).prefix(Self.maxClips))
         pick = (try? c.decodeIfPresent(String.self, forKey: .pick)) ?? "order"
         play = (try? c.decodeIfPresent(String.self, forKey: .play)) ?? "off"
         layer = max(0, (try? c.decodeIfPresent(Int.self, forKey: .layer)) ?? 0)
+        len = max(0, min(64, (try? c.decodeIfPresent(Double.self, forKey: .len)) ?? 0))
+        chance = max(0, min(1, (try? c.decodeIfPresent(Float.self, forKey: .chance)) ?? 1))
+        every = max(1, min(64, (try? c.decodeIfPresent(Int.self, forKey: .every)) ?? 1))
+        minVel = max(0, min(1, (try? c.decodeIfPresent(Float.self, forKey: .minVel)) ?? 0))
+        count = max(0, min(999, (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 0))
+        action = (try? c.decodeIfPresent(String.self, forKey: .action)) ?? "scene"
+        scene = max(0, (try? c.decodeIfPresent(Int.self, forKey: .scene)) ?? 0)
+        choke = max(0, min(8, (try? c.decodeIfPresent(Int.self, forKey: .choke)) ?? 0))
+        punch = max(-1, min(7, (try? c.decodeIfPresent(Int.self, forKey: .punch)) ?? -1))
         // the first version stored one clip and a mode (launch, oneshot, hold, random, next)
         if let mode = try? c.decodeIfPresent(String.self, forKey: .mode), mode != "off", play == "off" {
             let slot = max(0, (try? c.decodeIfPresent(Int.self, forKey: .slot)) ?? 0)
@@ -154,7 +187,16 @@ public struct PadClip: Codable, Hashable, Sendable {
     public func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
         try c.encode(clips, forKey: .clips); try c.encode(pick, forKey: .pick); try c.encode(play, forKey: .play); try c.encode(layer, forKey: .layer)
+        if len != 0 { try c.encode(len, forKey: .len) }
+        if chance != 1 { try c.encode(chance, forKey: .chance) }
+        if every != 1 { try c.encode(every, forKey: .every) }
+        if minVel != 0 { try c.encode(minVel, forKey: .minVel) }
+        if count != 0 { try c.encode(count, forKey: .count); try c.encode(action, forKey: .action); try c.encode(scene, forKey: .scene) }
+        if choke != 0 { try c.encode(choke, forKey: .choke) }
+        if punch >= 0 { try c.encode(punch, forKey: .punch) }
     }
+    /// Anything set besides the clips and how they play.
+    public var hasBehaviour: Bool { len != 0 || chance != 1 || every != 1 || minVel != 0 || count != 0 || choke != 0 || punch >= 0 }
 }
 
 /// The three touch strips below the pads: each plays any of seven performance effects on the drum machine / pads,

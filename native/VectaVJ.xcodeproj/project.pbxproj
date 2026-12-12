@@ -94,6 +94,7 @@
 		608ECF9635224CF7C7DB4E61 = {isa = PBXBuildFile; fileRef = F454C1B1B60BC5286C26B69A;};
 		61F83A2AF9AC1913522882DB = {isa = PBXBuildFile; fileRef = 34BD9760F9F1E094AA20E13A;};
 		62CC261C5FF34053A85A7928 = {isa = PBXBuildFile; fileRef = B2A684AF9AFED3F6EA92DE68;};
+		63259BD763F7D4A6A0298ECC = {isa = PBXBuildFile; fileRef = 4EB1805BD253EBE8329F3057;};
 		6337D6B3566FDD8F0B77D7E9 = {isa = PBXBuildFile; fileRef = DBD830976B6AD710E3485C93;};
 		636E9426D5965FAD90F59710 = {isa = PBXBuildFile; fileRef = 694043755032CBE7C58ACE46;};
 		65FBD76B2CC585F3BEB0E29B = {isa = PBXBuildFile; fileRef = FF4A2E1F5D43E84F30FBEF51;};
@@ -313,6 +314,7 @@
 		4E43BEEBA998F1BC53D12F01 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-teko.ttf"; sourceTree = "<group>";};
 		4E53E601496B7399C3CBCFA1 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-russo.ttf"; sourceTree = "<group>";};
 		4E9E8DEBFB945B41C5F1F16B = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-monoton.ttf"; sourceTree = "<group>";};
+		4EB1805BD253EBE8329F3057 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipTriggers.swift; sourceTree = "<group>";};
 		4EE4DE68573B41E8C55869F3 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRecorder.swift; sourceTree = "<group>";};
 		531262F8153B69BEE410F9D8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedFonts.swift; sourceTree = "<group>";};
 		535E931C00B1F20AFDEC0FAD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumSamples.swift; sourceTree = "<group>";};
@@ -746,6 +748,7 @@
 				680E7CCA6074BA8958E793C3,
 				651370E7733C47358FF8B54C,
 				4A68A54D152BF968F0128D19,
+				4EB1805BD253EBE8329F3057,
 				AC173ED454DEF0758D89075B,
 				461EEB1BBC7112EADAE52FB2,
 				541F1F22EB50CDBFEE7E3AB9,
@@ -1243,6 +1246,7 @@
 				E5F48937CEAAB4AA735BAB43,
 				D1E71ED469E1A43F1C80580C,
 				123FDEB1F79636E4B823A9BA,
+				63259BD763F7D4A6A0298ECC,
 				E2FA16AAFA619A9C85A12425,
 				CDD596BF202D74E57532F781,
 				7EB2FC30DF035BD8B6BA34C5,

@@ -78,7 +78,7 @@ struct FloatingOutput: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.accent, lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black).shadow(color: .black.opacity(0.5), radius: 16, y: 6))   // (not on the live picture itself)
     }
 
     private var fullscreen: some View {

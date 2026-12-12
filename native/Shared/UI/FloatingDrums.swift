@@ -64,7 +64,9 @@ struct FloatingWindow<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
             .overlay(alignment: .bottomTrailing) { resizeHandle(f, g.size) }
-            .shadow(color: .black.opacity(0.55), radius: 22, y: 8)
+            // the shadow belongs to a plain shape behind the window: a shadow on the window itself is re-computed from
+            // its whole (constantly changing) content every frame, an expensive off-screen pass over the live output
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.black).shadow(color: .black.opacity(0.55), radius: 22, y: 8))
             .position(x: f.origin.x + f.size.width / 2, y: f.origin.y + f.size.height / 2)
         }
         .transition(.opacity)

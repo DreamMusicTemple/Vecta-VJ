@@ -201,6 +201,8 @@ public final class VJStore: ObservableObject {
     var lastSynthNotes: [Float?] = [nil, nil, nil]
     /// "Move or swap…" from a clip's menu: the next slot tapped is where it goes.
     @Published public var movingSlot: SlotRef?
+    /// The Clip triggers screen (pads and synths launching clips).
+    @Published public var showTriggers = false
     var lastPadHits: [Float] = []
     var padRuntime = PadRuntime()
     /// Standalone app: sends the drum machine's MIDI out (set by the app, which owns the CoreMIDI output).

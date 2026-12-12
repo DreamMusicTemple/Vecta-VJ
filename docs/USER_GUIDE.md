@@ -52,6 +52,7 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **Export video** (the film button next to ● REC): the set rendered offline — every frame drawn and encoded at full quality, up to 4K at 60 fps — with the track and the synths and drums as its soundtrack.
 - **Recording in the plug-in** places each picture at the moment its sound is heard (the host renders sound ahead of time), so picture and sound line up in the file.
 - **Clip menu** (hold a clip): now a scrolling popover — **Attach to a drum pad…** adds the clip to that pad's clips, **Attach to a synth…** makes it launch on that synth's notes, and **Move or swap…** then tap the destination slot.
+- **Clip triggers** (hold a clip → Clip triggers…, or the MPC page): every pad and synth that launches clips on one screen — which clip, how it plays, **length** (until replaced, 4 / 2 / 1 bars, ½ bar, 1/4, 1/8, 1/16), every Nth hit, chance, softest hit, **after N launches** go to a scene / next / random scene / stop, **choke groups** (pads use their drum choke group) and a **punch-in** held while the clip plays.
 - **Smoother sliders**: a moving slider sends its value straight to the sound engine and updates the rest of the interface less often, which keeps sound and picture steady while you play.
 
 ### MPC pads and a 16-track drum machine

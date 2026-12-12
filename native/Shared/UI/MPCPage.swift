@@ -195,54 +195,12 @@ struct MPCPage: View {
     // MARK: pad → clips
 
     private var padClipEditor: some View {
-        let pc = d.padClips[pad]
-        let layers = store.comp.layers
-        return VStack(alignment: .leading, spacing: m.s(6)) {
-            Text("Drag clips from the grid onto any pad (up to 16 per pad). When the pad plays — touch, MIDI or the sequencer — one of them is launched by the rule below.")
+        VStack(alignment: .leading, spacing: m.s(6)) {
+            Text("Drag clips from the grid onto any pad (up to 16 per pad). When the pad plays — touch, MIDI or the sequencer — one of them is launched by the rules below.")
                 .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-            if !pc.usesLayer {
-                if pc.clips.isEmpty {
-                    Text("No clips on this pad yet.").font(.system(size: m.s(12), weight: .semibold)).foregroundStyle(theme.muted)
-                } else {
-                    FlowChips {
-                        ForEach(Array(pc.clips.enumerated()), id: \.offset) { i, r in
-                            Button { store.removeClipFromPad(pad, at: i) } label: {
-                                HStack(spacing: 4) {
-                                    Text("\(i + 1)").font(.system(size: m.s(10), weight: .bold, design: .monospaced)).foregroundStyle(theme.muted)
-                                    Text(store.clip(r.l, r.c)?.name ?? "missing").font(.system(size: m.s(12), weight: .semibold)).lineLimit(1)
-                                    Image(systemName: "xmark").font(.system(size: m.s(9), weight: .bold)).foregroundStyle(theme.muted)
-                                }
-                                .padding(.horizontal, m.s(8)).frame(minHeight: m.s(32))
-                                .foregroundStyle(theme.text)
-                                .background(Capsule().fill(theme.panel2)).overlay(Capsule().stroke(col.opacity(0.7)))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clip \(i + 1), \(store.clip(r.l, r.c)?.name ?? "missing"). Tap to remove it from the pad")
-                        }
-                    }
-                }
-                if let sel = store.selectedClip, store.clip(store.sel.l, store.sel.c) != nil {
-                    Chip(title: "Add the selected clip (“\(sel.name)”)") { store.addClipToPad(pad, store.sel) }
-                }
-            }
-            Text("WHICH CLIP").font(.system(size: m.s(9), weight: .heavy)).kerning(1.2).foregroundStyle(theme.muted)
-            FlowChips {
-                ForEach(PadClip.picks, id: \.0) { p in
-                    Chip(title: p.1, on: pc.pick == p.0) { var n = pc; n.pick = p.0; if n.play == "off" { n.play = "launch" }; store.setPadClip(pad, n) }
-                }
-            }
-            if pc.usesLayer {
-                Menu {
-                    ForEach(layers.indices, id: \.self) { l in Button("Layer \(l + 1) · \(layers[l].name)") { var n = pc; n.layer = l; store.setPadClip(pad, n) } }
-                } label: { Text("Layer \(pc.layer + 1)").font(.system(size: m.s(13), weight: .semibold)) }
-            }
-            Text("HOW IT PLAYS").font(.system(size: m.s(9), weight: .heavy)).kerning(1.2).foregroundStyle(theme.muted)
-            FlowChips {
-                ForEach(PadClip.plays, id: \.0) { p in
-                    Chip(title: p.1, on: pc.play == p.0) { var n = pc; n.play = p.0; store.setPadClip(pad, n) }
-                }
-            }
-            Text(clipHint(pc)).font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            TriggerRulesEditor(key: pad)
+            Text(clipHint(d.padClips[pad])).font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            Chip(title: "All clip triggers (pads and synths)…") { store.showTriggers = true }
         }
     }
     private func clipHint(_ pc: PadClip) -> String {

@@ -609,6 +609,7 @@ struct ClipMenuPopover: View {
                         }
                         .padding(.horizontal, 16).padding(.bottom, 8)
                     }
+                    item("Clip triggers… (pads, synths, rules)", "bolt.horizontal") { store.showTriggers = true }
                     item("Attach to a synth…", "pianokeys", keepOpen: true) { attach = attach == "synths" ? nil : "synths" }
                     if attach == "synths" {
                         HStack(spacing: 6) {
