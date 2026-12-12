@@ -836,7 +836,18 @@ function spectraMakeEngine(PARAMS, DIV_BEATS, DrumsCls) {   // DrumsCls: Vektur 
     }
 
     // ---------------------------------------------------------------- render (overwrites L and R)
+    // master clock (same as Spectra.cpp masterBlock): one beat for the whole block, read by every clock in the engine
+    masterBlock(frames) {
+      if (this.mBeat === undefined) { this.mBeat = 0.0; this.mSeen = 0; }
+      const bpm = clampd(this.tempo, 20.0, 400.0);
+      if (this.beatSerial !== this.mSeen) { this.mSeen = this.beatSerial; const d = this.hostBeat - this.mBeat; if (Math.abs(d) > 0.25) this.mBeat += d; else this.mBeat += d * 0.1; }
+      const bb = this.mBeat;
+      this.mBeat += bpm / 60.0 * frames / this.sr;
+      this.beat = bb; this.beatSeen = this.beatSerial;
+      if (this.drums) { this.drums.beat = bb; this.drums.beatSeen = this.drums.beatSerial; }
+    }
     render(L, R, frames) {
+      this.masterBlock(frames);
       const en = this.enabledFlag !== 0;
       if (en !== this.wasEnabled) { if (!en) { this.allOff(true); this.dcX[0] = this.dcX[1] = this.dcY[0] = this.dcY[1] = 0.0; this.silent = 1 << 30; } this.wasEnabled = en; }
       if (!en) { L.fill(0, 0, frames); R.fill(0, 0, frames); this.activeVoices = 0;

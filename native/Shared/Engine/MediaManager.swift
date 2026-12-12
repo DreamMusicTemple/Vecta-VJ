@@ -16,6 +16,10 @@ final class MediaManager: NSObject {
     private var texts: [String: (text: String, tex: MTLTexture)] = [:]
     private var cameras: [String: CameraSource] = [:]
     let camerasAllowed: Bool
+    /// Offline export: the frame number (nil = live). Video clips then decode their frames in order from the file
+    /// (AVAssetReader) on the export's clock, instead of playing in real time.
+    var offlineFrame: Int? { didSet { if offlineFrame == nil { for v in videos.values { v.endOffline() } } } }
+    var offlineDt: Double = 1.0 / 30
 
     init(device: MTLDevice, camerasAllowed: Bool) {
         self.device = device
@@ -68,6 +72,7 @@ final class MediaManager: NSObject {
                     videos[clip.id] = s
                     return s
                 }()
+                if let fr = offlineFrame { return v.offlineTexture(frame: fr, dt: offlineDt, speed: speed) }
                 v.setSpeed(speed)
                 return v.texture()
             }
@@ -295,6 +300,7 @@ final class MediaManager: NSObject {
 // MARK: - video files
 
 final class VideoSource: NSObject {
+    private let url: URL
     private let player: AVPlayer
     private let output: AVPlayerItemVideoOutput
     private weak var cacheRef: AnyObject?
@@ -308,6 +314,7 @@ final class VideoSource: NSObject {
 
     init(url: URL, cache: CVMetalTextureCache?) {
         self.cache = cache
+        self.url = url
         let item = AVPlayerItem(url: url)
         output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -368,7 +375,36 @@ final class VideoSource: NSObject {
         player.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
-    func stop() { player.pause(); player.replaceCurrentItem(with: nil) }
+    func stop() { player.pause(); player.replaceCurrentItem(with: nil); endOffline() }
+
+    // MARK: offline (export): every frame decoded in order, on the export's clock
+    private var off: OfflineVideoReader?
+    private var offFrame = -1
+    private var offTime: Double?
+    func offlineTexture(frame: Int, dt: Double, speed: Float) -> (texture: MTLTexture, aspect: Float)? {
+        if off == nil {
+            player.pause()
+            off = OfflineVideoReader(url: url)
+            offTime = player.currentTime().seconds.isFinite ? player.currentTime().seconds : 0
+        }
+        if frame != offFrame {   // once per export frame, however many layers show this clip
+            offFrame = frame
+            offTime = (offTime ?? 0) + dt * Double(speed)
+        }
+        guard let r = off, let pb = r.frame(at: offTime ?? 0), let cache else { return last.map { (texture: $0.0, aspect: $0.1) } }
+        let w = CVPixelBufferGetWidth(pb), h = CVPixelBufferGetHeight(pb)
+        var cv: CVMetalTexture?
+        CVMetalTextureCacheCreateTextureFromImage(nil, cache, pb, nil, .bgra8Unorm, w, h, 0, &cv)
+        if let cv, let tex = CVMetalTextureGetTexture(cv) { cvTex = cv; last = (tex, Float(w) / Float(max(h, 1))) }
+        return last.map { (texture: $0.0, aspect: $0.1) }
+    }
+    func endOffline() {
+        guard off != nil else { return }
+        off = nil; offFrame = -1
+        if let t = offTime { player.seek(to: CMTime(seconds: t, preferredTimescale: 600)) }
+        offTime = nil
+        if active { applyRate() }
+    }
 
     func texture() -> (texture: MTLTexture, aspect: Float)? {
         if active && speed < 0 && !canReverse { scrub(by: Double(speed) / 60) }
@@ -487,5 +523,69 @@ final class GifSource {
         let tt = (time.truncatingRemainder(dividingBy: total) + total).truncatingRemainder(dividingBy: total)
         let f = frames.last { $0.start <= tt } ?? frames[0]
         return (f.tex, aspect)
+    }
+}
+
+/// Offline export: a video file's frames in order (AVAssetReader), upright like the player shows them. `frame(at:)`
+/// returns the frame showing at time t, looping over the clip's length; going backwards (reverse speed) or jumping
+/// back restarts the reader at that point.
+final class OfflineVideoReader {
+    private let asset: AVURLAsset
+    private var reader: AVAssetReader?
+    private var output: AVAssetReaderOutput?
+    private var current: (pb: CVPixelBuffer, t: Double)?
+    private var next: (pb: CVPixelBuffer, t: Double)?
+    private let duration: Double
+    private let composition: AVVideoComposition?
+    private let track: AVAssetTrack?
+
+    init?(url: URL) {
+        asset = AVURLAsset(url: url)
+        final class Box: @unchecked Sendable { var tr: AVAssetTrack?; var dur = 0.0; var comp: AVVideoComposition? }
+        let sem = DispatchSemaphore(value: 0), box = Box(), a = asset
+        Task.detached {   // (the export runs between frames on the main thread; loading a file's tracks takes milliseconds)
+            box.tr = try? await a.loadTracks(withMediaType: .video).first
+            box.dur = (try? await a.load(.duration).seconds) ?? 0
+            if let t = box.tr, let x = try? await t.load(.preferredTransform), !x.isIdentity {
+                box.comp = try? await AVVideoComposition.videoComposition(withPropertiesOf: a)
+            }
+            sem.signal()
+        }
+        sem.wait()
+        guard box.tr != nil, box.dur > 0 else { return nil }
+        track = box.tr; duration = box.dur; composition = box.comp
+    }
+
+    private func start(at t: Double) {
+        reader?.cancelReading()
+        guard let track, let r = try? AVAssetReader(asset: asset) else { reader = nil; return }
+        let attrs: [String: Any] = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferMetalCompatibilityKey as String: true]
+        let o: AVAssetReaderOutput
+        if let composition {
+            let co = AVAssetReaderVideoCompositionOutput(videoTracks: [track], videoSettings: attrs)
+            co.videoComposition = composition; o = co
+        } else { o = AVAssetReaderTrackOutput(track: track, outputSettings: attrs) }
+        o.alwaysCopiesSampleData = false
+        guard r.canAdd(o) else { reader = nil; return }
+        r.add(o)
+        r.timeRange = CMTimeRange(start: CMTime(seconds: max(0, t - 0.5), preferredTimescale: 600), duration: .positiveInfinity)
+        guard r.startReading() else { reader = nil; return }
+        reader = r; output = o; current = nil; next = nil
+    }
+    private func pull() -> (CVPixelBuffer, Double)? {
+        guard let o = output, let sb = o.copyNextSampleBuffer(), let pb = CMSampleBufferGetImageBuffer(sb) else { return nil }
+        return (pb, CMSampleBufferGetPresentationTimeStamp(sb).seconds)
+    }
+    func frame(at time: Double) -> CVPixelBuffer? {
+        var t = time.truncatingRemainder(dividingBy: duration); if t < 0 { t += duration }
+        if reader == nil || (current.map { t < $0.t - 0.001 } ?? false) { start(at: t) }
+        if current == nil { current = pull().map { (pb: $0.0, t: $0.1) } }
+        if next == nil { next = pull().map { (pb: $0.0, t: $0.1) } }
+        var guardCount = 0
+        while let n = next, n.t <= t + 0.0005, guardCount < 600 {   // step to the last frame starting at or before t
+            current = n; next = pull().map { (pb: $0.0, t: $0.1) }; guardCount += 1
+        }
+        if current == nil { start(at: 0); current = pull().map { (pb: $0.0, t: $0.1) } }   // past the end: from the top
+        return current?.pb
     }
 }

@@ -17,17 +17,20 @@ jobs:
       - name: Rust core tests (analysis, pitch, tempo, GLSL → Metal translator)
         working-directory: native/VectaCore
         run: cargo test
-      - name: C++ DSP tests (plug-in kernel, Vektur Spectra, Vektur Pulse)
+      - name: C++ DSP tests (plug-in kernel, Vektur Spectra, Vektur Pulse, synths 2–3 and the sequencer)
         working-directory: native/Shared/DSP/tests
         run: |
           c++ -std=c++17 -O2 -pthread -I.. ../VectaDSP.cpp ../Spectra.cpp dsp_tests.cpp -o dsp_tests && ./dsp_tests
           c++ -std=c++17 -O2 -pthread -I.. spectra_tests.cpp -o spectra_tests && ./spectra_tests
           c++ -std=c++17 -O2 -pthread -I.. drums_tests.cpp -o drums_tests && ./drums_tests
+          c++ -std=c++17 -O2 -pthread -I.. seq_tests.cpp -o seq_tests && ./seq_tests
       - name: Real-time safety (ThreadSanitizer on the threaded MIDI tests, AddressSanitizer + UBSan on the kernel)
         working-directory: native/Shared/DSP/tests
         run: |
           c++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I.. spectra_tests.cpp -o st_tsan && ./st_tsan
           c++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I.. drums_tests.cpp -o dt_tsan && ./dt_tsan
+          c++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I.. seq_tests.cpp -o sq_tsan && ./sq_tsan
+          c++ -std=c++17 -O1 -g -fsanitize=address,undefined -pthread -I.. seq_tests.cpp -o sq_asan && ./sq_asan
           c++ -std=c++17 -O1 -g -fsanitize=address,undefined -pthread -I.. drums_tests.cpp -o dt_asan && ./dt_asan
           c++ -std=c++17 -O1 -g -fsanitize=address,undefined -pthread -I.. ../VectaDSP.cpp ../Spectra.cpp dsp_tests.cpp -o dsp_asan && ./dsp_asan
       - name: Synth and drums, C++ against the web engine

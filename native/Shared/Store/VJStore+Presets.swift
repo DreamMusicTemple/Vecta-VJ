@@ -7,14 +7,13 @@ public enum PresetKind: String, Sendable, Identifiable { case synth, drums; publ
 
 extension VJStore {
     // ---- load
+    /// Loads into the selected synth (1–3). Your preset slots are one library shared by the three synths.
     public func loadSynthPreset(_ pr: SynthPreset) {
-        let ch = comp.synth.p["midi.ch"]
-        comp.synth.p = pr.p
-        if let ch { comp.synth.p["midi.ch"] = ch }
-        comp.synth.preset = pr.name
+        let ch = curSynth.p["midi.ch"]
+        setSynthState(synthSel) { $0.p = pr.p; if let ch { $0.p["midi.ch"] = ch }; $0.preset = pr.name }
         syncSynth()   // panics the old sound's notes, sends the new one
-        if !comp.synth.on { setSynthOn(true) }
-        flash(pr.name + " loaded")
+        if !curSynth.on { setSynthOn(true) }
+        flash(pr.name + " loaded" + (synthSel > 0 ? " on synth \(synthSel + 1)" : ""))
     }
     public func loadDrumPreset(_ pr: DrumPreset) {
         let ch = comp.drums.p["dr.ch"]
@@ -30,7 +29,7 @@ extension VJStore {
 
     // ---- your slots
     public func currentSynthPreset(_ name: String) -> SynthPreset {
-        SynthPreset(name: Self.presetName(name, "My sound"), p: comp.synth.p)
+        SynthPreset(name: Self.presetName(name, "My sound"), p: curSynth.p)
     }
     public func currentDrumPreset(_ name: String) -> DrumPreset {
         DrumPreset(name: Self.presetName(name, "My kit"), p: comp.drums.p, pats: comp.drums.pats, chain: comp.drums.chain, chainOn: comp.drums.chainOn, smp: comp.drums.smp)
@@ -41,7 +40,7 @@ extension VJStore {
     public func saveUserPreset(_ kind: PresetKind, slot: Int, name: String) {
         guard (0..<SoundPresetSlots.count).contains(slot) else { return }
         switch kind {
-        case .synth: let pr = currentSynthPreset(name); comp.synth.user[slot] = pr; comp.synth.preset = pr.name
+        case .synth: let pr = currentSynthPreset(name); comp.synth.user[slot] = pr; setSynthState(synthSel) { $0.preset = pr.name }
         case .drums: let pr = currentDrumPreset(name); comp.drums.user[slot] = pr; comp.drums.preset = pr.name
         }
         flash("Saved to slot \(slot + 1) (saved with the set)")

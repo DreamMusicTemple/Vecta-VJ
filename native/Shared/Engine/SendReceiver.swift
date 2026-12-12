@@ -25,6 +25,10 @@ final class SendReceiver {
     private(set) var live = [Bool](repeating: false, count: SendReceiver.count)
     /// Latest analysis per Send index; nil while that Send is silent or absent.
     private(set) var analysed = [AudioFeatures?](repeating: nil, count: SendReceiver.count)
+    /// MIDI the host routed to a Send, handed to the app once a frame (perform channel, synths, MIDI Learn).
+    var onMIDI: ((UInt8, UInt8, UInt8) -> Void)?
+    private var midiPos = [UInt32](repeating: 0, count: SendReceiver.count)
+    private var midiBuf = [UInt32](repeating: 0, count: Int(VJ_SEND_MIDI))
 
     deinit {
         for a in analyzers { if let a { vc_analyzer_free(a) } }
@@ -37,6 +41,7 @@ final class SendReceiver {
         guard let dir = AppGroup.container else { return nil }
         AppGroup.ensureFolders()
         shm = dir.appendingPathComponent("vj-sends.shm").path.withCString { vj_sends_open($0) }
+        if let s = shm { for i in 0..<SendReceiver.count { midiPos[i] = vj_send_midi_position(s, Int32(i)) } }   // old messages aren't replayed
         return shm
     }
 
@@ -46,6 +51,12 @@ final class SendReceiver {
         let now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
         let syncSettings = gain != lastGain || sensitivity != lastSens
         lastGain = gain; lastSens = sensitivity
+        if let h = onMIDI {
+            for i in 0..<SendReceiver.count {
+                let n = midiBuf.withUnsafeMutableBufferPointer { vj_send_midi_read(s, Int32(i), &midiPos[i], $0.baseAddress, UInt32($0.count)) }
+                for k in 0..<Int(n) { let m = midiBuf[k]; h(UInt8(m & 0xFF), UInt8((m >> 8) & 0x7F), UInt8((m >> 16) & 0x7F)) }
+            }
+        }
         for i in 0..<SendReceiver.count {
             let hb = vj_send_heartbeat(s, Int32(i))
             if hb > 0 && now >= hb && now - hb < 300_000_000 { lastHeard[i] = hb }

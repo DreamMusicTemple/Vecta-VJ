@@ -75,9 +75,12 @@ public struct Prefs: Codable, Equatable, Sendable {
     public var uiZoom: Double = 1
     /// Shows the welcome screen (and its guided tour) when the app opens.
     public var tourAtLaunch = true
+    /// Perform channel (0 = off, else 1…16): MIDI notes on it hold the punch-ins (36–43: Pulsate, Warp, Fish-eye,
+    /// Explode, Strobe, Freeze, Reverse, Blackout) and play the touch strips (44–46, velocity = position).
+    public var performCh = 16
 
     public init() {}
-    enum CodingKeys: String, CodingKey { case theme, scale, outputRes, midiMap, sensitivity, gain, audioInput, hearDemo, oscEnabled, oscPort, sampleRate, latency, batterySaver, noSleep, backgroundAudio, midiInput, midiLearnEnabled, uiZoom, tourAtLaunch }
+    enum CodingKeys: String, CodingKey { case theme, scale, outputRes, midiMap, sensitivity, gain, audioInput, hearDemo, oscEnabled, oscPort, sampleRate, latency, batterySaver, noSleep, backgroundAudio, midiInput, midiLearnEnabled, uiZoom, tourAtLaunch, performCh }
     /// Every key is optional, so preferences saved by an older version still load (new settings take their defaults).
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self), z = Prefs()
@@ -102,6 +105,7 @@ public struct Prefs: Codable, Equatable, Sendable {
         let zoom = (try? c.decodeIfPresent(Double.self, forKey: .uiZoom)) ?? z.uiZoom
         uiZoom = [1, 0.75, 0.5].contains(zoom) ? zoom : 1
         tourAtLaunch = (try? c.decodeIfPresent(Bool.self, forKey: .tourAtLaunch)) ?? z.tourAtLaunch
+        performCh = min(16, max(0, (try? c.decodeIfPresent(Int.self, forKey: .performCh)) ?? z.performCh))
     }
 }
 
@@ -150,8 +154,17 @@ public final class VJStore: ObservableObject {
     @Published public var textFieldsFocused = 0
     /// Vektur Spectra (built-in synth). The app owns its own; the plug-in swaps in the one inside its realtime kernel.
     public internal(set) var spectra = SpectraEngine()
-    /// What was last pushed to the synth engine (nil = push everything on the next sync).
-    var appliedSynth: SynthState?
+    /// What was last pushed to each synth engine (nil = push everything on the next sync).
+    var appliedSynths: [SynthState?] = [nil, nil, nil]
+    var appliedSynth: SynthState? { get { appliedSynths[0] } set { appliedSynths[0] = newValue } }
+    /// Synths 2 and 3 (handles into `spectra`, rebuilt when the plug-in swaps the engine).
+    var synthKids: [SpectraEngine] = []
+    weak var synthKidsOwner: SpectraEngine?
+    /// Which synth (0…2) the panel shows and the on-screen keyboard plays.
+    @Published public var synthSel = 0
+    /// Synth sequence editor: record on, quantise grid (index into SeqGrid), new-note length (SeqGrid index).
+    @Published public var seqRec = false
+    public var seqQuant: Int? = SeqGrid.defaultIndex
     /// The standalone app starts / stops its synth audio node with this.
     public var onSynthPower: ((Bool) -> Void)?
     @Published public var showSynth = false
@@ -174,6 +187,16 @@ public final class VJStore: ObservableObject {
     public let meters = LiveMeters()
     /// The three touch strips (MPC page): position and touch, for the strips' own view and as visual modulation sources.
     public let strips = StripState()
+    /// Synth sequencer playheads (published per 1/16 step, not per frame).
+    public let seqLive = SeqLive()
+    /// Video export (standalone): the app installs this; nil hides the button.
+    public var onExportVideo: ((ExportOptions) -> Void)?
+    public var onExportCancel: (() -> Void)?
+    @Published public var showExport = false
+    /// 0…1 while an export renders, nil otherwise.
+    @Published public var exportProgress: Double?
+    /// Punch-ins the perform lane switched on (it switches off only these).
+    var laneHeld: Set<Int> = []
     var lastPadHits: [Float] = []
     var padRuntime = PadRuntime()
     /// Standalone app: sends the drum machine's MIDI out (set by the app, which owns the CoreMIDI output).
@@ -271,8 +294,10 @@ public final class VJStore: ObservableObject {
     /// engine in the app, so sound comes back even if it had stopped. Same behaviour as the web build.
     public func panic() {
         spectra.panic()                                  // hard all-notes-off on the audio thread (synth + drums + tails)
+        synthEngine(1).panic(); synthEngine(2).panic()   // synths 2 and 3
         if drumRec { setDrumRecord(false) }
-        spectra.drumPlay(false)
+        if seqRec { setSeqRecord(false) }
+        spectra.transport(false)
         onAudioRestart?()
         flash(onAudioRestart == nil ? "Panic: all notes off" : "Panic: all notes off · audio restarted")
     }
@@ -613,7 +638,7 @@ public final class VJStore: ObservableObject {
     /// ~ button: none → built-in sources → synth signals (while Vektur Spectra is on) → the set's custom modifiers → none.
     public func cycleModulation(_ o: ParamOwner, _ name: String) {
         let ids = comp.modifiers.map(\.id)
-        let syn = (comp.synth.on ? VisualLink.synthSignals.map(\.key) : []) + (comp.drums.on ? VisualLink.drumSignals.map(\.key) : [])
+        let syn = (anySynthOn ? VisualLink.synthSignals.map(\.key) : []) + (comp.drums.on ? VisualLink.drumSignals.map(\.key) : [])
         mutate(o) { _, m in
             let cur = m[name] ?? Modulation(src: .none, amt: 0.5)
             var cycle: [Modulation] = ModSource.builtIns.map { Modulation(src: $0, amt: cur.amt) }
@@ -701,12 +726,16 @@ public final class VJStore: ObservableObject {
             return
         }
         let type = status & 0xF0, ch = status & 0x0F
+        if performMIDI(status, data1, data2) { return }   // the perform channel: punch-ins and touch strips
         // Vektur Spectra: notes on its channel play the synth (not clips) while it is on; bend, mod wheel, sustain and
         // all-notes-off reach it too and still pass on to MIDI Learn. (The plug-in does this on its render thread; the
         // standalone app's hardware MIDI does it on the CoreMIDI thread — see MIDIInput's fast path.)
-        if mode == .standalone && !synthPlayed && (comp.synth.on || comp.drums.on) {
-            if spectra.wantsNote(status) { spectra.midi(status, data1, data2); return }   // the synth's channel, or the drum channel (Vektur Pulse)
-            if type == 0xE0 || (type == 0xB0 && [1, 64, 120, 123].contains(data1)) { spectra.midi(status, data1, data2) }
+        if mode == .standalone && !synthPlayed && (anySynthOn || comp.drums.on) {
+            if spectra.wantsNote(status) {   // a synth's channel, or the drum channel (Vektur Pulse)
+                if comp.drums.on && drumChannelTakes(status) { spectra.midi(status, data1, data2) } else { _ = synthsMIDI(status, data1, data2) }
+                return
+            }
+            if type == 0xE0 || (type == 0xB0 && [1, 64, 120, 123].contains(data1)) { _ = synthsMIDI(status, data1, data2) }
         }
         var key: String?, value: Float = 0
         if type == 0xB0 { key = "cc:\(ch):\(data1)"; value = Float(data2) / 127 }
@@ -753,7 +782,8 @@ public final class VJStore: ObservableObject {
         if parts.count == 2, parts[0] == "scene", let c = Int(parts[1]) { sceneTapped(c); return }
         if parts.count == 2, parts[0] == "stop", let l = Int(parts[1]) { stopLayer(l); return }
         if parts.count == 2, parts[0] == "macro", let i = Int(parts[1]) { setMacro(i, v); return }
-        if path.hasPrefix("synth:") { setSynthNorm(String(path.dropFirst(6)), v); return }
+        if path.hasPrefix("synth:") { setSynthNorm(String(path.dropFirst(6)), v, synth: 0); return }
+        if path.hasPrefix("synth2:") || path.hasPrefix("synth3:") { setSynthNorm(String(path.dropFirst(7)), v, synth: path.hasPrefix("synth2:") ? 1 : 2); return }
         if path.hasPrefix("drums:") { setDrumNorm(String(path.dropFirst(6)), v); return }
         if path == "seq.play" { if v > 0.5 { seqToggle() }; return }
         if path == "seq.loop" { if v > 0.5 { toggleSeqLoop() }; return }

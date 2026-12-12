@@ -19,14 +19,25 @@ final class PluginRecorder {
         try recorder.begin(width: size.width, height: size.height,
                            audioFormat: AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2), in: OutputRecorder.sharedFolder)
         let rec = recorder
-        store.engine.setFrameTap { tex, t in rec.appendVideo(tex, at: t) }
-        vd_kernel_rec_enable(OpaquePointer(kernel.raw), 1)
+        // Look-ahead: the host renders each block before it is heard (its buffer and output latency). The picture
+        // reacts to the sound as it is rendered, so each frame is placed `lead` later — when its sound is heard —
+        // and the sound is placed by the host time it is heard at. Picture and sound then line up in the file.
+        let k0 = OpaquePointer(kernel.raw)
+        var tb = mach_timebase_info_data_t(); mach_timebase_info(&tb)
+        let tickSec = Double(tb.numer) / Double(tb.denom) / 1e9
+        store.engine.setFrameTap { tex, t in
+            let lead = max(0, min(0.5, Double(vd_kernel_lead_ticks(k0)) * tickSec))
+            rec.appendVideo(tex, at: t + lead)
+        }
+        vd_kernel_rec_enable(k0, 1)
         // drain the kernel's queue every 20 ms off the main thread (it holds ~5 s, so a busy moment loses nothing)
         let k = kernel
         var buf = scratch
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "vektur.plugin-record", qos: .userInitiated))
         t.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20))
         t.setEventHandler {
+            let anchor = vd_kernel_rec_anchor(OpaquePointer(k.raw))
+            if anchor != 0 { rec.setAudioAnchor(Double(anchor) * tickSec) }
             while true {
                 let n = buf.withUnsafeMutableBufferPointer { vd_kernel_rec_read(OpaquePointer(k.raw), $0.baseAddress, UInt32($0.count)) }
                 if n == 0 { break }

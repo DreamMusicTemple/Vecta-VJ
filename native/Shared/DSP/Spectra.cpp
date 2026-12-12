@@ -230,6 +230,35 @@ struct VSSynth {
     double rvF[2][8] = {}, rvFb = 0.84, rvDamp = 0.2, rvMix = 0.0, rvW1 = 1.0, rvW2 = 0.0;
     bool fxActive = false; int fxQuiet = 0, fxHold = 0;
 
+    // ---------------------------------------------------------------- synths 2 and 3, transport, note sequencer
+    // Synth 1 (this object, the "root") owns two more complete synths. vs_render renders all three and mixes them,
+    // so the app's audio node and the plug-in kernel need no change. The root also runs the master beat clock and the
+    // transport (drums + every synth's sequence start and stop together, on the same beat).
+    VSSynth *kid[2] = {nullptr, nullptr};
+    VSSynth *root = nullptr;                       // set on synths 2 and 3
+    std::vector<float> kidL, kidR;
+    double mBeat = 0.0, blockBeat = 0.0; uint32_t mSeen = 0;
+    std::atomic<int> tReq{-1};                     // transport request: 1 play, 0 stop (main thread → root)
+    std::atomic<int> resvCh{0};                    // 1…16: a MIDI channel kept for the app (the perform channel); the synths and drums ignore its notes
+    int tRun = 0; double tStart = 0.0; uint32_t tEpoch = 0;
+    // the sequence: patterns of notes published by the main thread as a whole bank (an immutable copy, swapped in on
+    // the audio thread; the old one is handed back through sqRetired and freed by vsq_collect on the main thread)
+    VSQBank *sq = nullptr;
+    std::atomic<VSQBank *> sqPending{nullptr}, sqRetired{nullptr};
+    std::atomic<int> sqOn{0}, sqRec{0};
+    uint32_t sqEpoch = 0; bool sqPlaying = false; int sqCur = 0, sqChainPos = 0, sqNext = 0;
+    double sqPatStart = 0.0, sqLastPos = -1.0;
+    struct SqOff { double at; int note; };
+    SqOff sqOff[64]; int sqOffN = 0;
+    // per-pattern effects: the FX parameters (chorus … reverb) a pattern brings while it plays; your own settings
+    // (`user`) come back when a pattern without its own effects plays or the transport stops
+    std::atomic<float> fxUser[VSQ_FX]; std::atomic<int> fxOvr[VSQ_FX];
+    // recording: notes you play while the sequence runs, handed to the main thread as finished notes
+    double recAt[128], recPS[128]; int recPat[128], recVel[128];
+    struct SqRec { std::atomic<int> pat, note, vel; std::atomic<float> start, len; };
+    SqRec sqRecQ[128]; std::atomic<uint32_t> sqRecHead{0}, sqRecTail{0};
+    std::atomic<float> sqTel[4];                   // playing (1, 0.5 waiting), pattern, beat in the pattern, pattern length
+
     VSSynth() {
         for (int i = 0; i < VS_PARAM_COUNT; ++i) target[i].store(kVSParams[i].def, std::memory_order_relaxed);
         for (auto &e : ext) e.store(0.f, std::memory_order_relaxed);
@@ -242,7 +271,14 @@ struct VSSynth {
             w.rng = 0x1234567u + uint32_t(i) * 7919u; w.rng2 = 0x7654321u + uint32_t(i) * 104729u; w.lrng = 0x2468ACEu + uint32_t(i) * 15485863u;
             for (int u = 0; u < kMaxUni; ++u) { w.ph1[u] = double(xorshift(seed)) / 4294967296.0; w.ph2[u] = double(xorshift(seed)) / 4294967296.0; }
         }
+        for (int k = 0; k < VSQ_FX; ++k) { fxUser[k].store(kVSParams[VS_CHO_MIX + k].def, std::memory_order_relaxed); fxOvr[k].store(0, std::memory_order_relaxed); }
+        for (int i = 0; i < 128; ++i) { recAt[i] = -1.0; recPS[i] = 0.0; recPat[i] = 0; recVel[i] = 0; }
+        for (auto &t : sqTel) t.store(0.f, std::memory_order_relaxed);
         prepare(48000.0, 4096);
+    }
+    ~VSSynth() {
+        delete sq; delete sqPending.load(); delete sqRetired.load();
+        delete kid[0]; delete kid[1];
     }
 
     double P(int id) const { return sm[id]; }
@@ -250,8 +286,10 @@ struct VSSynth {
     double T(int id) const { return mtMorph && kVSParams[id].morph ? mt[id] : double(target[id].load(std::memory_order_relaxed)); }
     int Pi(int id) const { return int(std::lround(sm[id])); }
 
-    void prepare(double rate, uint32_t) {
+    void prepare(double rate, uint32_t maxFrames) {
         sr = rate > 1000.0 ? rate : 48000.0;
+        if (kid[0]) { kidL.assign(std::max<uint32_t>(maxFrames, 256), 0.f); kidR.assign(kidL.size(), 0.f); }
+        for (auto *k : kid) if (k) k->prepare(sr, maxFrames);
         drums.prepare(sr);
         combLen = int(std::ceil(sr / 15.0)) + 4;
         combStore.assign(size_t(kMaxVoices) * 2 * combLen, 0.0);
@@ -292,8 +330,8 @@ struct VSSynth {
         if (!enabledFlag.load(std::memory_order_relaxed)) return;
         if (st >= 0xF0 || !channelOK(st)) return;
         const int type = st & 0xF0;
-        if (type == 0x90 && d2 > 0) keyOn(d1, d2 / 127.0);
-        else if (type == 0x80 || (type == 0x90 && d2 == 0)) keyOff(d1);
+        if (type == 0x90 && d2 > 0) { keyOn(d1, d2 / 127.0); recNote(d1 & 127, d2, true); }
+        else if (type == 0x80 || (type == 0x90 && d2 == 0)) { keyOff(d1); recNote(d1 & 127, 0, false); }
         else if (type == 0xD0) chanAT = d1 / 127.0;
         else if (type == 0xA0) { for (auto &w : v) if (w.active && w.note == d1) w.at = d2 / 127.0; }
         else if (type == 0xB0) {
@@ -669,6 +707,7 @@ struct VSSynth {
         beat += bpm / 60.0 * dtCR;
         { const uint32_t ser = beatSerial.load(std::memory_order_acquire);
           if (ser != beatSeen) { beatSeen = ser; const double d = hostBeat.load(std::memory_order_relaxed) - beat; if (std::fabs(d) > 0.25) beat += d; else beat += d * 0.1; } }
+        seqTick(dtCR * bpm / 60.0);
         arpTick();
         fxControl(bpm, dtCR);
         static const int kRate[3] = {VS_LFO1_RATE, VS_LFO2_RATE, VS_LFO3_RATE}, kSync[3] = {VS_LFO1_SYNC, VS_LFO2_SYNC, VS_LFO3_SYNC}, kDiv[3] = {VS_LFO1_DIV, VS_LFO2_DIV, VS_LFO3_DIV};
@@ -938,7 +977,145 @@ struct VSSynth {
     }
 
     // ---------------------------------------------------------------- render
+    // ---------------------------------------------------------------- master clock + transport (root, per block)
+    void masterBlock(uint32_t frames) {
+        const double bpm = clampd(double(tempo.load(std::memory_order_relaxed)), 20.0, 400.0);
+        { const uint32_t ser = beatSerial.load(std::memory_order_acquire);
+          if (ser != mSeen) { mSeen = ser; const double d = hostBeat.load(std::memory_order_relaxed) - mBeat; if (std::fabs(d) > 0.25) mBeat += d; else mBeat += d * 0.1; } }
+        blockBeat = mBeat;
+        mBeat += bpm / 60.0 * double(frames) / sr;
+        const int req = tReq.exchange(-1, std::memory_order_acq_rel);
+        if (req == 1 && !tRun) {
+            const double fl = std::floor(blockBeat);
+            tStart = blockBeat - fl < 0.05 ? fl : fl + 1.0;                 // start on the beat (or right now, if just past it)
+            tRun = 1; ++tEpoch;
+            drums.forceStart = tStart; drums.playReq.store(1, std::memory_order_release);
+        } else if (req == 0) { tRun = 0; drums.forceStart = -1.0; drums.playReq.store(0, std::memory_order_release); }
+        // every clock in the engine reads this block's beat: synths 1–3 (sequences, arpeggiators, synced LFOs) and the drums
+        syncClock(this);
+        for (auto *k : kid) if (k) syncClock(k);
+        drums.beat = blockBeat; drums.beatSeen = drums.beatSerial.load(std::memory_order_acquire);
+    }
+    void syncClock(VSSynth *x) { x->beat = blockBeat; x->beatSeen = x->beatSerial.load(std::memory_order_acquire); }
+
     void render(float *L, float *R, uint32_t frames) {
+        if (!root) masterBlock(frames);
+        renderSelf(L, R, frames);
+        if (root || !kid[0]) return;
+        // synths 2 and 3 (they always render: a switched-off synth only empties its queues)
+        bool any = false;
+        const uint32_t cap = uint32_t(kidL.size());
+        for (auto *k : kid) {
+            if (!k) continue;
+            const bool on = k->enabledFlag.load(std::memory_order_relaxed) || k->wasEnabled;
+            for (uint32_t d = 0; d < frames; d += cap) {
+                const uint32_t n = std::min(cap, frames - d);
+                k->renderSelf(kidL.data(), kidR.data(), n);
+                if (on) { for (uint32_t f = 0; f < n; ++f) { L[d + f] += kidL[f]; R[d + f] += kidR[f]; } any = true; }
+            }
+        }
+        if (any) {   // three synths and the drums together: a soft ceiling so the sum can't clip
+            float pk = peak.load(std::memory_order_relaxed);
+            for (uint32_t f = 0; f < frames; ++f) {
+                float *c[2] = {&L[f], &R[f]};
+                for (float *x : c) { const float a = std::fabs(*x); if (a > 0.9f) *x = (*x < 0 ? -1.f : 1.f) * (0.9f + 0.1f * std::tanh((a - 0.9f) / 0.1f)); pk = std::max(pk, std::fabs(*x)); }
+            }
+            peak.store(pk, std::memory_order_relaxed);
+        }
+    }
+
+    // ---------------------------------------------------------------- the note sequencer [RT]
+    int sqPatBars(int p) const { return sq ? std::clamp(sq->bars[p], 1, 4) : 1; }
+    double sqLen() const { return 4.0 * sqPatBars(sqCur); }
+    int sqFirstAfter(double pos) const {   // index of the first note of the current pattern that starts after `pos`
+        if (!sq) return 0;
+        const int n = sq->n[sqCur]; int i = 0;
+        while (i < n && double(sq->notes[sqCur][i].start) <= pos) ++i;
+        return i;
+    }
+    void sqApplyFx(int p) {
+        const bool has = sq && p >= 0 && sq->hasFx[p];
+        for (int k = 0; k < VSQ_FX; ++k) {
+            const VSParamInfo &pi = kVSParams[VS_CHO_MIX + k];
+            if (has) { fxOvr[k].store(1, std::memory_order_relaxed); target[VS_CHO_MIX + k].store(std::clamp(sq->fx[p][k], pi.min, pi.max), std::memory_order_relaxed); }
+            else if (fxOvr[k].load(std::memory_order_relaxed)) { fxOvr[k].store(0, std::memory_order_relaxed); target[VS_CHO_MIX + k].store(fxUser[k].load(std::memory_order_relaxed), std::memory_order_relaxed); }
+        }
+    }
+    void sqReleaseAll() { for (int i = 0; i < sqOffN; ++i) keyOff(sqOff[i].note); sqOffN = 0; }
+    void sqAdvance() {
+        if (!sq) return;
+        if (sq->chainOn && sq->chainN > 0) { sqChainPos = (sqChainPos + 1) % sq->chainN; sqCur = std::clamp(sq->chain[sqChainPos], 0, VSQ_PATTERNS - 1); }
+        else sqCur = std::clamp(sq->sel, 0, VSQ_PATTERNS - 1);
+    }
+    void sqStart(const VSSynth *R) {
+        sqEpoch = R->tEpoch; sqPlaying = true; sqReleaseAll();
+        sqChainPos = 0;
+        sqCur = std::clamp(sq->chainOn && sq->chainN > 0 ? sq->chain[0] : sq->sel, 0, VSQ_PATTERNS - 1);
+        sqPatStart = R->tStart;
+        int g = 0;
+        while (beat >= sqPatStart + sqLen() && g++ < 4096) { sqPatStart += sqLen(); sqAdvance(); }   // joining a song already playing
+        const double pos = beat - sqPatStart;
+        sqNext = beat - R->tStart < 0.05 ? 0 : sqFirstAfter(pos);
+        sqLastPos = pos;
+        sqApplyFx(sqCur);
+    }
+    void sqStop() { sqReleaseAll(); sqPlaying = false; sqApplyFx(-1); for (auto &a : recAt) a = -1.0; }
+    void sqNoteOn(const VSQNote &e) {
+        if (sqOffN == 64) { keyOff(sqOff[0].note); sqOff[0] = sqOff[--sqOffN]; }   // full: the oldest note ends now
+        keyOn(e.note & 127, std::max(1, int(e.vel)) / 127.0);
+        sqOff[sqOffN++] = SqOff{sqPatStart + double(e.start) + std::max(0.01, double(e.len)), e.note & 127};
+    }
+    void seqTick(double tickBeats) {
+        if (!sqRetired.load(std::memory_order_acquire)) {
+            if (VSQBank *nb = sqPending.exchange(nullptr, std::memory_order_acq_rel)) {
+                if (sq) sqRetired.store(sq, std::memory_order_release);
+                sq = nb;
+                sqCur = std::clamp(sqCur, 0, VSQ_PATTERNS - 1);
+                if (sqPlaying) { sqNext = sqFirstAfter(sqLastPos); sqApplyFx(sqCur); }
+            }
+        }
+        const VSSynth *R = root ? root : this;
+        const bool run = R->tRun && sqOn.load(std::memory_order_relaxed) && sq;
+        if (!run) {
+            if (sqPlaying) sqStop();
+            sqTel[0].store(0.f, std::memory_order_relaxed); sqTel[2].store(-1.f, std::memory_order_relaxed);
+            return;
+        }
+        if (beat < R->tStart) { sqTel[0].store(0.5f, std::memory_order_relaxed); return; }   // waiting for the first beat
+        if (!sqPlaying || sqEpoch != R->tEpoch || beat < sqPatStart - 0.5) sqStart(R);
+        int g = 0;
+        while (beat >= sqPatStart + sqLen() && g++ < 4096) {
+            const bool jump = beat >= sqPatStart + 2.0 * sqLen();
+            sqPatStart += sqLen(); sqAdvance(); sqApplyFx(sqCur);
+            sqNext = jump ? sqFirstAfter(beat - sqPatStart) : 0;   // a jump (this synth was off) skips the notes it missed
+        }
+        const double pos = beat - sqPatStart;
+        const VSQNote *N = sq->notes[sqCur];
+        const int n = sq->n[sqCur];
+        while (sqNext < n && double(N[sqNext].start) <= pos) {
+            if (double(N[sqNext].start) > pos - std::max(tickBeats * 4.0, 0.06) - 1e-9) sqNoteOn(N[sqNext]);   // (a note far in the past is skipped, not played late; one just past — a start "on the beat" a moment late — still plays)
+            ++sqNext;
+        }
+        sqLastPos = pos;
+        for (int i = 0; i < sqOffN;) { if (beat >= sqOff[i].at) { keyOff(sqOff[i].note); sqOff[i] = sqOff[--sqOffN]; } else ++i; }
+        sqTel[0].store(1.f, std::memory_order_relaxed); sqTel[1].store(float(sqCur), std::memory_order_relaxed);
+        sqTel[2].store(float(pos), std::memory_order_relaxed); sqTel[3].store(float(sqLen()), std::memory_order_relaxed);
+    }
+    void recNote(int note, int vel, bool on) {
+        if (!sqRec.load(std::memory_order_relaxed) || !sqPlaying) return;
+        if (on) { recAt[note] = beat; recPS[note] = sqPatStart; recPat[note] = sqCur; recVel[note] = vel; return; }
+        if (recAt[note] < 0.0) return;
+        const uint32_t h = sqRecHead.load(std::memory_order_relaxed);
+        if (h - sqRecTail.load(std::memory_order_acquire) < 128) {
+            SqRec &q = sqRecQ[h % 128];
+            q.pat.store(recPat[note], std::memory_order_relaxed); q.note.store(note, std::memory_order_relaxed); q.vel.store(recVel[note], std::memory_order_relaxed);
+            q.start.store(float(recAt[note] - recPS[note]), std::memory_order_relaxed); q.len.store(float(std::max(0.01, beat - recAt[note])), std::memory_order_relaxed);
+            sqRecHead.store(h + 1, std::memory_order_release);
+        }
+        recAt[note] = -1.0;
+    }
+
+    void renderSelf(float *L, float *R, uint32_t frames) {
         const bool en = enabledFlag.load(std::memory_order_relaxed) != 0;
         if (en != wasEnabled) { if (!en) { allOff(true); dcX[0] = dcX[1] = dcY[0] = dcY[1] = 0.0; silent = 1 << 30; } wasEnabled = en; }
         drainQueue();
@@ -1106,26 +1283,113 @@ struct VSSynth {
 };
 
 extern "C" {
-VSSynth *vs_create(void) { return new (std::nothrow) VSSynth(); }
+VSSynth *vs_create(void) {
+    VSSynth *s = new (std::nothrow) VSSynth();
+    if (!s) return nullptr;
+    for (int i = 0; i < 2; ++i) {
+        s->kid[i] = new (std::nothrow) VSSynth();
+        if (!s->kid[i]) continue;
+        s->kid[i]->root = s;
+        s->kid[i]->target[VS_MIDI_CH].store(float(i + 2), std::memory_order_relaxed);   // synths 2 and 3 listen on channels 2 and 3
+    }
+    s->prepare(48000.0, 4096);
+    return s;
+}
+VSSynth *vs_child(VSSynth *s, int i) { return s && !s->root && (i == 1 || i == 2) ? s->kid[i - 1] : nullptr; }
+void vs_reserve_channel(VSSynth *s, int ch) { if (s && !s->root) s->resvCh.store(ch >= 1 && ch <= 16 ? ch : 0, std::memory_order_relaxed); }
+void vs_transport(VSSynth *s, int play) { if (s && !s->root) s->tReq.store(play ? 1 : 0, std::memory_order_release); }
+int vs_transport_running(const VSSynth *s) { return s && !s->root ? s->tRun : 0; }
+VSQBank *vsq_bank_new(void) {
+    VSQBank *b = new (std::nothrow) VSQBank();
+    if (!b) return nullptr;
+    std::memset(b, 0, sizeof(VSQBank));
+    for (int p = 0; p < VSQ_PATTERNS; ++p) b->bars[p] = 1;
+    return b;
+}
+void vsq_bank_pattern(VSQBank *b, int p, int bars, const VSQNote *notes, int n, const float *fx) {
+    if (!b || p < 0 || p >= VSQ_PATTERNS) return;
+    b->bars[p] = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1);
+    const double len = 4.0 * b->bars[p];
+    int k = 0;
+    for (int i = 0; i < n && notes && k < VSQ_NOTES; ++i) {
+        VSQNote e = notes[i];
+        if (!(e.start >= 0.f) || double(e.start) >= len || e.note > 127) continue;
+        e.len = std::clamp(e.len, 0.01f, 64.f); e.vel = std::clamp<uint8_t>(e.vel, 1, 127);
+        b->notes[p][k++] = e;
+    }
+    std::stable_sort(b->notes[p], b->notes[p] + k, [](const VSQNote &x, const VSQNote &y) { return x.start < y.start; });
+    b->n[p] = k;
+    b->hasFx[p] = fx ? 1 : 0;
+    for (int i = 0; i < VSQ_FX; ++i) b->fx[p][i] = fx ? fx[i] : 0.f;
+}
+void vsq_bank_chain(VSQBank *b, const int *chain, int n, int on, int sel) {
+    if (!b) return;
+    n = std::clamp(n, 0, VSQ_CHAIN);
+    for (int i = 0; i < n; ++i) b->chain[i] = std::clamp(chain ? chain[i] : 0, 0, VSQ_PATTERNS - 1);
+    b->chainN = n; b->chainOn = on ? 1 : 0; b->sel = std::clamp(sel, 0, VSQ_PATTERNS - 1);
+}
+void vsq_publish(VSSynth *s, VSQBank *b) {
+    if (!s) { delete b; return; }
+    delete s->sqPending.exchange(b, std::memory_order_acq_rel);   // never taken by the audio thread: ours to free
+}
+void vsq_collect(VSSynth *s) { if (s) delete s->sqRetired.exchange(nullptr, std::memory_order_acq_rel); }
+void vsq_set_on(VSSynth *s, int on) { if (s) s->sqOn.store(on ? 1 : 0, std::memory_order_relaxed); }
+void vsq_set_record(VSSynth *s, int on) { if (s) s->sqRec.store(on ? 1 : 0, std::memory_order_relaxed); }
+int vsq_pop_record(VSSynth *s, int *p, float *start, float *len, int *note, int *vel) {
+    if (!s) return 0;
+    const uint32_t t = s->sqRecTail.load(std::memory_order_relaxed);
+    if (t == s->sqRecHead.load(std::memory_order_acquire)) return 0;
+    const auto &q = s->sqRecQ[t % 128];
+    if (p) *p = q.pat.load(std::memory_order_relaxed); if (start) *start = q.start.load(std::memory_order_relaxed);
+    if (len) *len = q.len.load(std::memory_order_relaxed); if (note) *note = q.note.load(std::memory_order_relaxed);
+    if (vel) *vel = q.vel.load(std::memory_order_relaxed);
+    s->sqRecTail.store(t + 1, std::memory_order_release);
+    return 1;
+}
+void vsq_get_state(const VSSynth *s, float *out, int n) {
+    if (!s || !out) return;
+    for (int i = 0; i < n && i < 4; ++i) out[i] = s->sqTel[i].load(std::memory_order_relaxed);
+}
+void vdr_set_lane(VSSynth *s, int p, int strip, const float *values, int n) {
+    if (!s || p < 0 || p >= VDR_PATTERNS || strip < 0 || strip > 2) return;
+    for (int i = 0; i < VDR_LANE_STEPS; ++i) s->drums.lane[p][strip][i].store(values && i < n ? std::clamp(values[i], 0.f, 1.f) : 0.f, std::memory_order_relaxed);
+}
+float vdr_position(const VSSynth *s) { return s ? s->drums.posTel.load(std::memory_order_relaxed) : -1.f; }
 void vs_destroy(VSSynth *s) { delete s; }
 void vs_prepare(VSSynth *s, double sr, uint32_t mf) { if (s) s->prepare(sr, mf); }
 void vs_set_param(VSSynth *s, int32_t id, float value) {
     if (!s || id < 0 || id >= VS_PARAM_COUNT) return;
     const VSParamInfo &p = kVSParams[id];
-    s->target[id].store(std::clamp(value, p.min, p.max), std::memory_order_relaxed);
+    const float v = std::clamp(value, p.min, p.max);
+    if (id >= VS_CHO_MIX && id <= VS_REV_WIDTH) {   // effects: a playing pattern may hold its own; yours return after it
+        s->fxUser[id - VS_CHO_MIX].store(v, std::memory_order_relaxed);
+        if (s->fxOvr[id - VS_CHO_MIX].load(std::memory_order_relaxed)) return;
+    }
+    s->target[id].store(v, std::memory_order_relaxed);
 }
 float vs_get_param(const VSSynth *s, int32_t id) { return (s && id >= 0 && id < VS_PARAM_COUNT) ? s->target[id].load(std::memory_order_relaxed) : 0.f; }
 void vs_set_enabled(VSSynth *s, int on) { if (s) s->enabledFlag.store(on ? 1 : 0, std::memory_order_relaxed); }
 int vs_enabled(const VSSynth *s) { return s ? s->enabledFlag.load(std::memory_order_relaxed) : 0; }
 void vs_push_midi(VSSynth *s, uint8_t a, uint8_t b, uint8_t c) { if (s) s->push(a, b, c, 0); }
-void vs_push_midi_input(VSSynth *s, uint8_t a, uint8_t b, uint8_t c) { if (s) s->push(a, b, c, 1); }
-void vs_midi_rt(VSSynth *s, uint8_t a, uint8_t b, uint8_t c) { if (s && (s->enabledFlag.load(std::memory_order_relaxed) || s->drums.takes(a))) s->midi(a, b, c); }
+void vs_push_midi_input(VSSynth *s, uint8_t a, uint8_t b, uint8_t c) {
+    if (!s) return;
+    s->push(a, b, c, 1);
+    for (auto *k : s->kid) if (k && k->enabledFlag.load(std::memory_order_relaxed) && k->channelOK(a)) k->push(a, b, c, 1);
+}
+void vs_midi_rt(VSSynth *s, uint8_t a, uint8_t b, uint8_t c) {
+    if (!s) return;
+    if (s->enabledFlag.load(std::memory_order_relaxed) || s->drums.takes(a)) s->midi(a, b, c);
+    if (!s->drums.takes(a)) for (auto *k : s->kid) if (k && k->enabledFlag.load(std::memory_order_relaxed)) k->midi(a, b, c);
+}
 int vs_wants_note(const VSSynth *s, uint8_t status) {
     if (!s) return 0;
+    if (int(status & 0x0F) + 1 == s->resvCh.load(std::memory_order_relaxed)) return 0;
     if (s->drums.takes(status)) return 1;
-    if (!s->enabledFlag.load(std::memory_order_relaxed)) return 0;
     const int t = status & 0xF0;
-    return (t == 0x80 || t == 0x90) && s->channelOK(status) ? 1 : 0;
+    if (t != 0x80 && t != 0x90) return 0;
+    if (s->enabledFlag.load(std::memory_order_relaxed) && s->channelOK(status)) return 1;
+    for (const auto *k : s->kid) if (k && k->enabledFlag.load(std::memory_order_relaxed) && k->channelOK(status)) return 1;
+    return 0;
 }
 void vs_set_tempo(VSSynth *s, float bpm, double beat) {
     if (!s) return;
@@ -1133,11 +1397,13 @@ void vs_set_tempo(VSSynth *s, float bpm, double beat) {
     s->beatSerial.fetch_add(1, std::memory_order_release);
     s->drums.tempo.store(bpm, std::memory_order_relaxed); s->drums.hostBeat.store(beat, std::memory_order_relaxed);
     s->drums.beatSerial.fetch_add(1, std::memory_order_release);
+    for (auto *k : s->kid) if (k) { k->tempo.store(bpm, std::memory_order_relaxed); k->hostBeat.store(beat, std::memory_order_relaxed); k->beatSerial.fetch_add(1, std::memory_order_release); }
 }
 void vs_set_audio_features(VSSynth *s, float level, float bass, float mid, float high, float transient) {
     if (!s) return;
     const float f[5] = {level, bass, mid, high, transient};
     for (int i = 0; i < 5; ++i) s->ext[i].store(std::clamp(f[i], 0.f, 1.f), std::memory_order_relaxed);
+    for (auto *k : s->kid) if (k) for (int i = 0; i < 5; ++i) k->ext[i].store(std::clamp(f[i], 0.f, 1.f), std::memory_order_relaxed);
 }
 void vs_set_snapshot(VSSynth *s, int slot, const float *values, int n) {
     if (!s || slot < 0 || slot > 3) return;
@@ -1158,7 +1424,12 @@ int vs_active_voices(const VSSynth *s) { return s ? s->activeVoices.load(std::me
 float vs_peak(VSSynth *s) { return s ? s->peak.exchange(0.f, std::memory_order_relaxed) : 0.f; }
 
 // ---------------------------------------------------------------- Vektur Pulse (drums) — see Drums.h
-int vs_active(const VSSynth *s) { return s && (s->enabledFlag.load(std::memory_order_relaxed) || s->drums.enabledFlag.load(std::memory_order_relaxed)) ? 1 : 0; }
+int vs_active(const VSSynth *s) {
+    if (!s) return 0;
+    if (s->enabledFlag.load(std::memory_order_relaxed) || s->drums.enabledFlag.load(std::memory_order_relaxed)) return 1;
+    for (const auto *k : s->kid) if (k && k->enabledFlag.load(std::memory_order_relaxed)) return 1;
+    return 0;
+}
 void vdr_set_enabled(VSSynth *s, int on) { if (s) s->drums.enabledFlag.store(on ? 1 : 0, std::memory_order_relaxed); }
 int vdr_enabled(const VSSynth *s) { return s ? s->drums.enabledFlag.load(std::memory_order_relaxed) : 0; }
 void vdr_set_param(VSSynth *s, int32_t id, float value) {

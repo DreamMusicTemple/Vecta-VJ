@@ -86,6 +86,10 @@ struct VDKernel {
     VDRing rec{1 << 19};   // ~5 s of stereo at 48 kHz: the recorder drains it every 20 ms
     std::vector<float> recScratch;
     std::atomic<int> recording{0};
+    // Look-ahead for recording: the host renders a block before it is heard. `recAnchor` = host time (mach ticks) at
+    // which the first recorded sample is heard; `leadTicks` = how far ahead of now the host renders (smoothed).
+    std::atomic<uint64_t> recAnchor{0};
+    std::atomic<int64_t> leadTicks{0};
 
     // MIDI: SPSC queue of 3-byte messages
     std::array<uint8_t, kMidiSlots * 3> midi{};
@@ -292,8 +296,19 @@ extern "C" uint32_t vd_kernel_read_audio(VDKernel *k, float *dst, uint32_t max) 
 extern "C" void vd_kernel_rec_enable(VDKernel *k, int on) {
     if (!k) return;
     if (on) { k->rec.tail.store(k->rec.head.load(std::memory_order_acquire), std::memory_order_release); }   // consumer side: start empty
+    k->recAnchor.store(0, std::memory_order_release);
     k->recording.store(on ? 1 : 0, std::memory_order_release);
 }
+extern "C" void vd_kernel_note_time(VDKernel *k, uint64_t block_host_time, uint64_t now) {
+    if (!k || block_host_time == 0) return;
+    const int64_t lead = int64_t(block_host_time) - int64_t(now);
+    const int64_t old = k->leadTicks.load(std::memory_order_relaxed);
+    k->leadTicks.store(old == 0 ? lead : old + (lead - old) / 16, std::memory_order_relaxed);   // smoothed: hosts' timestamps jitter a little
+    if (k->recording.load(std::memory_order_acquire) && k->recAnchor.load(std::memory_order_relaxed) == 0)
+        k->recAnchor.store(block_host_time, std::memory_order_release);
+}
+extern "C" uint64_t vd_kernel_rec_anchor(VDKernel *k) { return k ? k->recAnchor.load(std::memory_order_acquire) : 0; }
+extern "C" int64_t vd_kernel_lead_ticks(VDKernel *k) { return k ? k->leadTicks.load(std::memory_order_relaxed) : 0; }
 extern "C" uint32_t vd_kernel_rec_read(VDKernel *k, float *dst, uint32_t max_floats) { return k ? k->rec.read(dst, max_floats & ~1u) : 0; }
 extern "C" uint32_t vd_kernel_read_midi(VDKernel *k, uint8_t *dst, uint32_t max) { return (k && dst) ? k->readMidi(dst, max) : 0; }
 

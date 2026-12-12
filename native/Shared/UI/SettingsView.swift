@@ -114,6 +114,16 @@ struct SettingsView: View {
                         Chip(title: "Load trigger template") { store.applyMidiTemplate() }
                         Chip(title: "Clear mappings") { store.prefs.midiMap = [:] }
                     }
+                    HStack(spacing: 8) {
+                        Text("Perform channel").font(.system(size: 13)).foregroundStyle(theme.text)
+                        Menu {
+                            Button("Off") { store.prefs.performCh = 0 }
+                            ForEach(1...16, id: \.self) { c in Button("Channel \(c)") { store.prefs.performCh = c } }
+                        } label: { Text(store.prefs.performCh == 0 ? "Off" : "Channel \(store.prefs.performCh)").font(.system(size: 13, weight: .semibold)) }
+                        .accessibilityLabel("Perform channel")
+                    }
+                    Text("Notes on the perform channel hold the punch-ins (36 Pulsate, 37 Warp, 38 Fish-eye, 39 Explode, 40 Strobe, 41 Freeze, 42 Reverse, 43 Blackout) and play the touch strips (44–46, velocity = position) — from a keyboard, a DAW track (the Vektur VJ plug-in, or a Vektur VJ Send that receives MIDI) or another app. The synths and drums ignore this channel.")
+                        .font(.system(size: 12)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
                     Text("Trigger template (for MIDI clips in a host or DAW): " + VJStore.midiTemplateText)
                         .font(.system(size: 12)).foregroundStyle(theme.muted)
                     Text(midiSummary).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.muted)

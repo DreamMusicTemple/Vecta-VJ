@@ -18,7 +18,8 @@
 #define VJ_SEND_COUNT 8
 #define VJ_SEND_RING 16384u            /* samples per ring (power of two): ~340 ms at 48 kHz */
 #define VJ_SEND_MAGIC 0x564A5344u      /* "VJSD" */
-#define VJ_SEND_VERSION 1u
+#define VJ_SEND_VERSION 2u             /* 2: + MIDI from each Send */
+#define VJ_SEND_MIDI 256u              /* MIDI messages kept per Send (power of two) */
 
 typedef struct {
     uint64_t write_pos;     /* total samples written (atomic; release after the samples) */
@@ -30,11 +31,20 @@ typedef struct {
     float ring[VJ_SEND_RING];
 } VJSendSlot;
 
+/* MIDI the host sends to a Send (where the host routes MIDI to effects): status | data1 << 8 | data2 << 16.
+   One writer per ring (the Send with that number); Vektur VJ reads them once a frame (the perform channel, synths…). */
+typedef struct {
+    uint32_t write_pos;     /* messages written (atomic; release after the message) */
+    uint32_t pad;
+    uint32_t msg[VJ_SEND_MIDI];
+} VJSendMidi;
+
 typedef struct {
     uint32_t magic;
     uint32_t version;
     uint64_t reserved[7];
     VJSendSlot slot[VJ_SEND_COUNT];
+    VJSendMidi midi[VJ_SEND_COUNT];
 } VJSendShm;
 
 /** Maps the shared rings (creating the file if needed). NULL when the App Group is unavailable. */
@@ -77,6 +87,31 @@ static inline void vj_send_write(VJSendShm *s, int index, const float *mono, uin
     sl->instance = instance;
     __atomic_store_n(&sl->write_pos, w + n, __ATOMIC_RELEASE);
     __atomic_store_n(&sl->heartbeat_ns, now_ns, __ATOMIC_RELEASE);
+}
+
+/** Audio thread (the Send): one MIDI message from the host. */
+static inline void vj_send_midi(VJSendShm *s, int index, uint8_t status, uint8_t d1, uint8_t d2) {
+    if (!s || index < 0 || index >= VJ_SEND_COUNT) return;
+    VJSendMidi *m = &s->midi[index];
+    uint32_t w = __atomic_load_n(&m->write_pos, __ATOMIC_RELAXED);
+    m->msg[w & (VJ_SEND_MIDI - 1)] = (uint32_t)status | ((uint32_t)d1 << 8) | ((uint32_t)d2 << 16);
+    __atomic_store_n(&m->write_pos, w + 1, __ATOMIC_RELEASE);
+}
+/** Reader: MIDI messages of Send `index` since *read_pos (at most `max`); returns how many. Behind by more than the
+ *  ring: the oldest are skipped. */
+static inline uint32_t vj_send_midi_read(VJSendShm *s, int index, uint32_t *read_pos, uint32_t *out, uint32_t max) {
+    if (!s || index < 0 || index >= VJ_SEND_COUNT || !read_pos || !out) return 0;
+    VJSendMidi *m = &s->midi[index];
+    const uint32_t w = __atomic_load_n(&m->write_pos, __ATOMIC_ACQUIRE);
+    uint32_t r = *read_pos;
+    if (w - r > VJ_SEND_MIDI) r = w - VJ_SEND_MIDI;
+    uint32_t n = 0;
+    while (r != w && n < max) { out[n++] = m->msg[r & (VJ_SEND_MIDI - 1)]; ++r; }
+    *read_pos = r;
+    return n;
+}
+static inline uint32_t vj_send_midi_position(VJSendShm *s, int index) {
+    return (s && index >= 0 && index < VJ_SEND_COUNT) ? __atomic_load_n(&s->midi[index].write_pos, __ATOMIC_ACQUIRE) : 0;
 }
 
 /** Reader: copies new samples of ring `index` since *read_pos (at most `max`) into `out`; returns how many.

@@ -18,6 +18,7 @@ struct SynthPanel: View {
         ("Modulation", ["LFO 1", "LFO 2", "LFO 3", "Mod matrix"]),
         ("Perform", ["XY pad", "Morph pad", "Arpeggiator", "Voices", "Macros"]),
         ("Effects", ["Chorus", "Phaser", "Delay", "Reverb"]),
+        ("Sequence", []),
         ("Visual link", []),
     ]
     private let meterTimer = Timer.publish(every: 1.0 / 15, on: .main, in: .common).autoconnect()
@@ -37,13 +38,14 @@ struct SynthPanel: View {
                 if secs.contains("Mod matrix") { matrixCard.padding(.top, m.s(8)) }
                 if secs.contains("Macros") { macrosCard.padding(.top, m.s(8)) }
                 if tab == "Visual link" { VisualLinkCards(meters: store.meters) }
+                if tab == "Sequence" { SynthSeqEditor(live: store.seqLive) }
             }
             SynthKeyboardBar()
         }
         .padding(m.s(10))
         .background(theme.panel)
         .onReceive(meterTimer) { _ in
-            voices = store.comp.synth.on ? store.spectra.activeVoices : 0
+            voices = store.curSynth.on ? store.curEngine.activeVoices : 0
             peak = max(peak * 0.7, store.spectra.takePeak())
         }
     }
@@ -51,20 +53,37 @@ struct SynthPanel: View {
     private var header: some View {
         HStack(spacing: m.s(8)) {
             Text(SpectraParams.synthName.uppercased()).font(.system(size: m.s(15), weight: .bold)).kerning(1.5).foregroundStyle(theme.accent)
-            Chip(title: store.comp.synth.on ? "ON" : "OFF", on: store.comp.synth.on) { store.setSynthOn(!store.comp.synth.on) }
-                .accessibilityLabel("Synth power")
+            // three synths: pick the one the panel, keyboard, presets and sequence edit
+            HStack(spacing: m.s(3)) {
+                ForEach(0..<VJStore.synthCount, id: \.self) { i in
+                    Button { store.synthSel = i } label: {
+                        HStack(spacing: m.s(3)) {
+                            Circle().fill(store.synthState(i).on ? theme.accent2 : theme.line).frame(width: m.s(6), height: m.s(6))
+                            Text("\(i + 1)").font(.system(size: m.s(13), weight: .bold)).monospacedDigit()
+                        }
+                        .padding(.horizontal, m.s(9)).frame(minHeight: m.s(32))
+                        .foregroundStyle(store.synthSel == i ? theme.bg : theme.text)
+                        .background(Capsule().fill(store.synthSel == i ? theme.accent : theme.panel2))
+                    }.buttonStyle(.plain)
+                    .accessibilityLabel("Synth \(i + 1)\(store.synthState(i).on ? ", on" : ", off")")
+                    .accessibilityAddTraits(store.synthSel == i ? .isSelected : [])
+                }
+            }
+            Chip(title: store.curSynth.on ? "ON" : "OFF", on: store.curSynth.on) { store.setSynthOn(!store.curSynth.on) }
+                .accessibilityLabel("Synth \(store.synthSel + 1) power")
+            Text("ch \(Int(store.curSynth.value("midi.ch")) == 0 ? "all" : String(Int(store.curSynth.value("midi.ch"))))").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
             ZStack(alignment: .leading) {
                 Capsule().fill(theme.line)
                 Capsule().fill(theme.accent2).frame(width: m.s(80) * CGFloat(min(1, peak * 1.25)))
             }.frame(width: m.s(80), height: m.s(6))
             Text("\(voices) voice\(voices == 1 ? "" : "s")").font(.system(size: m.s(11))).foregroundStyle(theme.muted).monospacedDigit()
             Spacer()
-            SmallButton(title: store.comp.synth.preset.isEmpty ? "Presets" : "Presets · " + store.comp.synth.preset, a11y: "Synth presets") { showPresets = true }
+            SmallButton(title: store.curSynth.preset.isEmpty ? "Presets" : "Presets · " + store.curSynth.preset, a11y: "Synth presets") { showPresets = true }
                 .lineLimit(1)
                 .sheet(isPresented: $showPresets) {
                     PresetBrowser(kind: .synth).environmentObject(store).environment(\.vjTheme, store.theme).environment(\.vjMetrics, m)
                 }
-            SmallButton(title: "Panic") { store.spectra.panic() }
+            SmallButton(title: "Panic") { store.panic() }
             SmallButton(title: "Init") { store.resetSynthSound() }
             SmallButton(title: "Close") { store.showSynth = false }
         }
@@ -101,7 +120,7 @@ struct SynthPanel: View {
         switch p.kind {
         case .choice, .toggle:
             let opts = p.kind == .toggle ? ["Off", "On"] : p.choices
-            let cur = Int(store.comp.synth.value(p.key).rounded())
+            let cur = Int(store.curSynth.value(p.key).rounded())
             HStack(alignment: .firstTextBaseline, spacing: m.s(6)) {
                 Text(p.name).font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.s(86), alignment: .trailing)
                 if opts.count > 12 || opts.joined().count > 64 {
@@ -116,10 +135,11 @@ struct SynthPanel: View {
         case .cont, .int:
             HStack(spacing: m.s(6)) {
                 Text(p.name).font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.s(86), alignment: .trailing).lineLimit(1)
-                VJSlider(value: Binding(get: { SpectraParams.norm(p, store.comp.synth.value(p.key)) },
+                VJSlider(value: Binding(get: { SpectraParams.norm(p, store.curSynth.value(p.key)) },
                                         set: { store.setSynth(p.key, SpectraParams.denorm(p, $0)) }),
-                         range: 0...1, def: SpectraParams.norm(p, p.def), path: "synth:\(p.key)", height: m.s(32), label: p.name)
-                Text(SpectraParams.format(p, store.comp.synth.value(p.key))).font(.system(size: m.s(11)).monospacedDigit())
+                         range: 0...1, def: SpectraParams.norm(p, p.def), path: store.synthPath(p.key), height: m.s(32), label: p.name,
+                         live: { store.setSynthLive(p.key, SpectraParams.denorm(p, $0)) })
+                Text(SpectraParams.format(p, store.curSynth.value(p.key))).font(.system(size: m.s(11)).monospacedDigit())
                     .foregroundStyle(theme.text).frame(width: m.s(66), alignment: .trailing)
             }
         }
@@ -130,7 +150,7 @@ extension SynthPanel {
     /// A compact dropdown for one choice parameter.
     func menu(_ key: String) -> some View {
         let p = SpectraParams.byKey[key]!
-        let cur = min(max(Int(store.comp.synth.value(key).rounded()), 0), p.choices.count - 1)
+        let cur = min(max(Int(store.curSynth.value(key).rounded()), 0), p.choices.count - 1)
         return Menu {
             ForEach(p.choices.indices, id: \.self) { i in Button(p.choices[i]) { store.setSynth(key, Float(i)) } }
         } label: {
@@ -144,9 +164,10 @@ extension SynthPanel {
     func mini(_ key: String) -> some View {
         let p = SpectraParams.byKey[key]!
         return HStack(spacing: m.s(4)) {
-            VJSlider(value: Binding(get: { SpectraParams.norm(p, store.comp.synth.value(key)) }, set: { store.setSynth(key, SpectraParams.denorm(p, $0)) }),
-                     range: 0...1, def: SpectraParams.norm(p, p.def), path: "synth:\(key)", height: m.s(30), label: p.name)
-            Text(SpectraParams.format(p, store.comp.synth.value(key))).font(.system(size: m.s(11)).monospacedDigit()).foregroundStyle(theme.text).frame(width: m.s(44), alignment: .trailing)
+            VJSlider(value: Binding(get: { SpectraParams.norm(p, store.curSynth.value(key)) }, set: { store.setSynth(key, SpectraParams.denorm(p, $0)) }),
+                     range: 0...1, def: SpectraParams.norm(p, p.def), path: store.synthPath(key), height: m.s(30), label: p.name,
+                     live: { store.setSynthLive(key, SpectraParams.denorm(p, $0)) })
+            Text(SpectraParams.format(p, store.curSynth.value(key))).font(.system(size: m.s(11)).monospacedDigit()).foregroundStyle(theme.text).frame(width: m.s(44), alignment: .trailing)
         }
     }
     func shell<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
@@ -201,8 +222,8 @@ extension SynthPanel {
 
     /// A/B/C/D morph pad (stage 4): four stored sounds in the corners, blended by the dot.
     var morphCard: some View {
-        let snaps = store.comp.synth.snaps
-        let on = store.comp.synth.value("abcd.on") > 0.5
+        let snaps = store.curSynth.snaps
+        let on = store.curSynth.value("abcd.on") > 0.5
         return shell("Morph pad") {
             HStack(spacing: m.s(6)) {
                 Text("Morph").font(.system(size: m.s(12))).foregroundStyle(theme.muted)
@@ -211,7 +232,7 @@ extension SynthPanel {
             }
             GeometryReader { g in
                 let side = min(g.size.width, m.s(220))
-                let x = CGFloat(store.comp.synth.value("abcd.x")), y = CGFloat(store.comp.synth.value("abcd.y"))
+                let x = CGFloat(store.curSynth.value("abcd.x")), y = CGFloat(store.curSynth.value("abcd.y"))
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6).fill(theme.bg).overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
                     Path { p in p.move(to: CGPoint(x: side / 2, y: 0)); p.addLine(to: CGPoint(x: side / 2, y: side)); p.move(to: CGPoint(x: 0, y: side / 2)); p.addLine(to: CGPoint(x: side, y: side / 2)) }
@@ -260,7 +281,7 @@ extension SynthPanel {
         shell("XY pad") {
             GeometryReader { g in
                 let side = min(g.size.width, m.s(220))
-                let x = CGFloat(store.comp.synth.value("xy.x")), y = CGFloat(store.comp.synth.value("xy.y"))
+                let x = CGFloat(store.curSynth.value("xy.x")), y = CGFloat(store.curSynth.value("xy.y"))
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6).fill(theme.bg).overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
                     Path { p in p.move(to: CGPoint(x: side / 2, y: 0)); p.addLine(to: CGPoint(x: side / 2, y: side)); p.move(to: CGPoint(x: 0, y: side / 2)); p.addLine(to: CGPoint(x: side, y: side / 2)) }
@@ -295,7 +316,7 @@ private struct LfoScope: View {
     let k: Int
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
-            let s = store.comp.synth
+            let s = store.curSynth
             let wave = Int(s.value("lfo\(k).wave").rounded()), ph = Double(s.value("lfo\(k).phase"))
             let uni = s.value("lfo\(k).pol") > 0.5, sync = s.value("lfo\(k).sync") > 0.5
             let divs: [Double] = [16, 8, 4, 2, 4.0 / 3, 1.5, 1, 2.0 / 3, 0.75, 0.5, 1.0 / 3, 0.25, 1.0 / 6, 0.125]
@@ -341,7 +362,7 @@ private struct EnvelopeShape: View {
     @Environment(\.vjTheme) var theme
     let prefix: String
     var body: some View {
-        let s = store.comp.synth
+        let s = store.curSynth
         let a = Double(s.value("\(prefix).a")), d = Double(s.value("\(prefix).d")), su = Double(s.value("\(prefix).s"))
         let r = Double(s.value("\(prefix).r")), cu = Double(s.value("\(prefix).curve"))
         Canvas { ctx, size in
@@ -400,6 +421,8 @@ struct SynthKeyboardBar: View {
         }
         .frame(height: m.s(124))
         .onDisappear { (down.union(latched)).forEach { store.synthNoteOff($0) }; down = []; latched = [] }
+        // switching synth: the notes still held belong to the old one
+        .onChange(of: store.synthSel) { old, _ in (down.union(latched)).forEach { store.synthNoteOff($0, synth: old) }; down = []; latched = [] }
     }
 
     private func shiftOctave(_ d: Int) {
@@ -424,25 +447,65 @@ struct SynthKeyboardBar: View {
         .accessibilityLabel(name)
     }
 
+    /// Key layout for the visible range: white keys share the width; black keys sit on the boundaries, 60 % wide and
+    /// 60 % tall. Drawing and touch hit-testing use the same layout, so a glide always lands on the key you see.
+    fileprivate struct KeyLayout {
+        struct BlackKey: Hashable { let n: Int; let x: CGFloat }
+        let whites: [Int], blacks: [BlackKey], ww: CGFloat, size: CGSize
+        init(octave: Int, size: CGSize) {
+            let span = size.width > 900 ? 3 : 2
+            let base = 12 * (octave + 1)
+            whites = (0...(span * 12)).map { base + $0 }.filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
+            ww = size.width / CGFloat(max(1, whites.count))
+            var b: [BlackKey] = []
+            for (i, n) in whites.enumerated() where [0, 2, 5, 7, 9].contains(n % 12) && n + 1 <= base + span * 12 {
+                b.append(BlackKey(n: n + 1, x: CGFloat(i + 1) * ww - ww * 0.3))
+            }
+            blacks = b
+            self.size = size
+        }
+        /// The note under a point (black keys first: they sit on top), nil outside the keys.
+        func note(at p: CGPoint) -> Int? {
+            guard p.y >= 0, p.y <= size.height, p.x >= 0, p.x < size.width else { return nil }
+            if p.y <= size.height * 0.6, let b = blacks.first(where: { p.x >= $0.x && p.x < $0.x + ww * 0.6 }) { return b.n }
+            let i = min(whites.count - 1, max(0, Int(p.x / ww)))
+            return whites.isEmpty ? nil : whites[i]
+        }
+    }
+
     private var keys: some View {
         GeometryReader { g in
-            let span = g.size.width > 900 ? 3 : 2
-            let base = 12 * (octave + 1)
-            let whites = (0...(span * 12)).map { base + $0 }.filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
-            let ww = g.size.width / CGFloat(whites.count)
+            let L = KeyLayout(octave: octave, size: g.size)
             ZStack(alignment: .topLeading) {
-                ForEach(whites, id: \.self) { n in
-                    let i = whites.firstIndex(of: n)!
-                    key(n, black: false).frame(width: ww - 1, height: g.size.height).offset(x: CGFloat(i) * ww)
+                ForEach(Array(L.whites.enumerated()), id: \.element) { i, n in
+                    key(n, black: false).frame(width: L.ww - 1, height: g.size.height).offset(x: CGFloat(i) * L.ww)
                 }
-                ForEach(whites, id: \.self) { n in
-                    if [0, 2, 5, 7, 9].contains(n % 12), n + 1 <= base + span * 12 {
-                        let i = whites.firstIndex(of: n)!
-                        key(n + 1, black: true).frame(width: ww * 0.6, height: g.size.height * 0.6).offset(x: CGFloat(i + 1) * ww - ww * 0.3)
-                    }
+                ForEach(L.blacks, id: \.n) { b in
+                    key(b.n, black: true).frame(width: L.ww * 0.6, height: g.size.height * 0.6).offset(x: b.x)
                 }
+                // one multi-touch surface over all the keys: each finger plays the key under it and, as it slides,
+                // the next key it reaches (glissando) — no need to lift between notes; several fingers play chords
+                KeyTouchSurface(note: { L.note(at: $0) }, began: { n in press(n, fresh: true) }, moved: { old, n in
+                    if let old { release(old) }
+                    if let n { press(n, fresh: false) }
+                }, ended: { n in release(n) })
+                .accessibilityHidden(true)
             }
         }
+    }
+
+    /// A key goes down (touch or slide). In Hold mode a fresh touch toggles the latch; sliding onto keys adds them.
+    private func press(_ n: Int, fresh: Bool) {
+        if !store.curSynth.on { store.setSynthOn(true) }
+        down.insert(n)
+        if hold {
+            if latched.contains(n) { if fresh { latched.remove(n); store.synthNoteOff(n) } }
+            else { latched.insert(n); store.synthNoteOn(n, velocity: Int(velocity)) }
+        } else { store.synthNoteOn(n, velocity: Int(velocity)) }
+    }
+    private func release(_ n: Int) {
+        down.remove(n)
+        if !hold { store.synthNoteOff(n) }
     }
 
     private func key(_ n: Int, black: Bool) -> some View {
@@ -454,16 +517,55 @@ struct SynthKeyboardBar: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.black.opacity(0.6)))
             .zIndex(black ? 1 : 0)
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !down.contains(n) else { return }
-                    if !store.comp.synth.on { store.setSynthOn(true) }
-                    down.insert(n)
-                    if hold { if latched.contains(n) { latched.remove(n); store.synthNoteOff(n) } else { latched.insert(n); store.synthNoteOn(n, velocity: Int(velocity)) } }
-                    else { store.synthNoteOn(n, velocity: Int(velocity)) }
-                }
-                .onEnded { _ in down.remove(n); if !hold { store.synthNoteOff(n) } })
+            .accessibilityElement()
             .accessibilityLabel("Note \(n)")
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { press(n, fresh: true); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { release(n) } }
+    }
+}
+
+/// Multi-touch over the keyboard: tracks every finger separately and reports the note under it as it moves.
+/// A note shared by two fingers is released only when the last one leaves it.
+struct KeyTouchSurface: UIViewRepresentable {
+    let note: (CGPoint) -> Int?
+    let began: (Int) -> Void
+    let moved: (Int?, Int?) -> Void
+    let ended: (Int) -> Void
+
+    func makeUIView(context: Context) -> Surface { let v = Surface(); v.isMultipleTouchEnabled = true; v.backgroundColor = .clear; v.owner = self; return v }
+    func updateUIView(_ v: Surface, context: Context) { v.owner = self }
+    static func dismantleUIView(_ v: Surface, coordinator: ()) { v.releaseAll() }
+
+    final class Surface: UIView {
+        var owner: KeyTouchSurface?
+        private var held: [ObjectIdentifier: Int] = [:]
+        private func count(_ n: Int) -> Int { held.values.filter { $0 == n }.count }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            for t in touches {
+                guard let n = owner?.note(t.location(in: self)) else { continue }
+                let first = count(n) == 0
+                held[ObjectIdentifier(t)] = n
+                if first { owner?.began(n) }
+            }
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            for t in touches {
+                let id = ObjectIdentifier(t), old = held[id], n = owner?.note(t.location(in: self))
+                guard n != old else { continue }
+                held[id] = n
+                let releaseOld = old.map { count($0) == 0 } ?? false
+                let pressNew = n.map { count($0) == 1 } ?? false
+                if releaseOld || pressNew { owner?.moved(releaseOld ? old : nil, pressNew ? n : nil) }
+            }
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { finish(touches) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { finish(touches) }
+        private func finish(_ touches: Set<UITouch>) {
+            for t in touches {
+                guard let n = held.removeValue(forKey: ObjectIdentifier(t)) else { continue }
+                if count(n) == 0 { owner?.ended(n) }
+            }
+        }
+        func releaseAll() { let notes = Set(held.values); held = [:]; notes.forEach { owner?.ended($0) } }
     }
 }

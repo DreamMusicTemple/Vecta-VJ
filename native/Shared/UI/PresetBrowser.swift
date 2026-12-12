@@ -22,7 +22,7 @@ struct PresetBrowser: View {
     @State private var importing = false
 
     private var title: String { (kind == .synth ? SpectraParams.synthName : DrumParams.name).uppercased() + " PRESETS" }
-    private var current: String { kind == .synth ? store.comp.synth.preset : store.comp.drums.preset }
+    private var current: String { kind == .synth ? store.curSynth.preset : store.comp.drums.preset }
     private var factoryNames: [(String, String)] {
         kind == .synth ? SoundPresetsFactory.synth.map { ($0.name, $0.cat) } : SoundPresetsFactory.drums.map { ($0.name, $0.cat) }
     }

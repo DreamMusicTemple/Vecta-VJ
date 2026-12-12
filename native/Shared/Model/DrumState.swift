@@ -44,12 +44,15 @@ public struct DrumTrackSeq: Codable, Hashable, Sendable {
 
 public struct DrumPattern: Codable, Hashable, Sendable {
     public var bars = 1
+    /// The perform lane: touch-strip values and visual punch-ins on 1/16 steps (nil = empty).
+    public var lane: PerformLaneData?
     public var tr: [DrumTrackSeq] = Array(repeating: DrumTrackSeq(), count: DrumParams.tracks)
     public init() {}
     public init(bars: Int, tr: [DrumTrackSeq]) { self.bars = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1); self.tr = (0..<DrumParams.tracks).map { $0 < tr.count ? tr[$0] : DrumTrackSeq() } }
-    enum CodingKeys: String, CodingKey { case bars, tr }
+    enum CodingKeys: String, CodingKey { case bars, tr, lane }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
+        lane = try? c.decodeIfPresent(PerformLaneData.self, forKey: .lane)
         let b = (try? c.decodeIfPresent(Int.self, forKey: .bars)) ?? 1
         bars = b >= 4 ? 4 : (b >= 2 ? 2 : 1)
         let t = (try? c.decodeIfPresent([DrumTrackSeq].self, forKey: .tr)) ?? []

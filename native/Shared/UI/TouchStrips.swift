@@ -103,6 +103,11 @@ struct PulseFXPage: View {
                     Text("**\(fx.name)**: \(fx.hint)").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
                 }
             }
+            section("PERFORM LANE · PATTERN \(store.comp.drums.sel + 1)") {
+                Text("Steps for the touch strips and the visual punch-ins, played by this drum pattern (1/16 steps; tap or drag to paint). A strip step plays the strip's ticked effects at the level you pick; a punch-in step holds it. MIDI notes on the perform channel (Settings → MIDI; default 16) play them too: 36–43 the punch-ins, 44–46 the strips (velocity = position).")
+                    .font(.system(size: m.s(11))).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                PerformLaneEditor(live: store.seqLive)
+            }
             section("DRUM & PAD EFFECTS") { mixAndEffects }
             section("SENDS PER PAD") {
                 Text("Each pad's delay and reverb sends (the same effects as the drum machine's). Bit crush, rate and tone are on the MPC page.")
@@ -137,6 +142,75 @@ struct PulseFXPage: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// The perform lane grid: 3 strip rows (a level per step) and 8 punch-in rows (on/off per step), drawn in one Canvas.
+struct PerformLaneEditor: View {
+    @EnvironmentObject var store: VJStore
+    @ObservedObject var live: SeqLive
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    @State private var level: Float = 1
+    @State private var painting: Bool?
+    @State private var lastCell: (Int, Int)?
+    private let labelW: CGFloat = 70
+
+    var body: some View {
+        let p = store.comp.drums.sel
+        let lane = store.comp.drums.pats[p].lane ?? PerformLaneData()
+        let steps = min(PerformLane.steps, store.comp.drums.pats[p].bars * 16)
+        let names = PerformLane.rowNames
+        VStack(alignment: .leading, spacing: m.s(6)) {
+            HStack(spacing: m.s(6)) {
+                Text("Strip level").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
+                ForEach([0.25, 0.5, 0.75, 1.0] as [Float], id: \.self) { v in Chip(title: "\(Int(v * 100))%", on: level == v) { level = v } }
+                Spacer()
+                SmallButton(title: "Clear lane", a11y: "Clear this pattern's perform lane") { store.clearLane() }
+            }
+            GeometryReader { g in
+                let cw = (g.size.width - labelW) / CGFloat(steps), rh = g.size.height / CGFloat(names.count)
+                ZStack(alignment: .topLeading) {
+                    Canvas { ctx, size in
+                        for r in names.indices {
+                            let y = CGFloat(r) * rh
+                            ctx.draw(Text(names[r]).font(.system(size: 10, weight: .semibold)).foregroundColor(r < 3 ? theme.accent2 : theme.text),
+                                     at: CGPoint(x: 4, y: y + rh / 2), anchor: .leading)
+                            for k in 0..<steps {
+                                let rect = CGRect(x: labelW + CGFloat(k) * cw + 0.5, y: y + 1, width: cw - 1, height: rh - 2)
+                                ctx.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(k % 4 == 0 ? theme.panel2 : theme.bg))
+                                if r < 3 {
+                                    let v = CGFloat(lane.strips[r][k])
+                                    if v > 0 { ctx.fill(Path(roundedRect: CGRect(x: rect.minX, y: rect.maxY - rect.height * v, width: rect.width, height: rect.height * v), cornerRadius: 2), with: .color(theme.accent2)) }
+                                } else if (lane.punch[r - 3] >> UInt64(k)) & 1 == 1 {
+                                    ctx.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(theme.accent))
+                                }
+                            }
+                        }
+                    }
+                    if live.laneStep >= 0 && live.laneStep < steps && store.drumLive.pattern == p {
+                        Rectangle().fill(Color.white.opacity(0.18)).frame(width: cw, height: g.size.height)
+                            .offset(x: labelW + CGFloat(live.laneStep) * cw).allowsHitTesting(false)
+                    }
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        let k = Int((v.location.x - labelW) / cw), r = Int(v.location.y / rh)
+                        guard k >= 0, k < steps, r >= 0, r < names.count else { return }
+                        if let l = lastCell, l == (r, k) { return }
+                        lastCell = (r, k)
+                        let isOn = r < 3 ? lane.strips[r][k] > 0 : (lane.punch[r - 3] >> UInt64(k)) & 1 == 1
+                        if painting == nil { painting = !isOn }
+                        let on = painting ?? true
+                        if r < 3 { store.setLaneStrip(r, step: k, value: on ? level : 0) } else { store.setLanePunch(r - 3, step: k, on: on) }
+                    }
+                    .onEnded { _ in painting = nil; lastCell = nil })
+                .accessibilityElement()
+                .accessibilityLabel("Perform lane, \(steps) steps; rows: \(names.joined(separator: ", "))")
+            }
+            .frame(height: m.s(CGFloat(names.count) * 20))
         }
     }
 }

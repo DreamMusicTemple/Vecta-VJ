@@ -131,6 +131,9 @@ public struct RootView: View {
                 Button("Cancel", role: .cancel) { store.bankPicker = nil }
             }
         }
+        .sheet(isPresented: $store.showExport) {
+            ExportSheet().environmentObject(store).environment(\.vjTheme, store.theme)
+        }
         .sheet(item: Binding(get: { store.recordedURL.map(RecordingItem.init) }, set: { store.recordedURL = $0?.url })) { item in
             ShareSheet(items: [item.url])
         }
@@ -280,6 +283,9 @@ struct TopBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(store.recording ? "Stop recording" : "Record the output with sound")
+            }
+            if store.onExportVideo != nil && !store.recording {
+                IconButton(system: "film.stack", label: "Export video (renders every frame at full quality)") { store.showExport = true }
             }
             IconButton(system: "gearshape", label: "Settings") { store.showSettings = true }
         }
@@ -458,7 +464,7 @@ struct Rail: View {
                     Text("Synth").font(.system(size: m.s(10)))
                 }
                 .frame(maxWidth: .infinity, minHeight: m.s(58))
-                .foregroundStyle(store.showSynth ? theme.accent : (store.comp.synth.on ? theme.accent2 : theme.muted))
+                .foregroundStyle(store.showSynth ? theme.accent : (store.anySynthOn ? theme.accent2 : theme.muted))
                 .background(RoundedRectangle(cornerRadius: 6).fill(store.showSynth ? theme.panel2 : Color.clear))
             }
             .buttonStyle(.plain)

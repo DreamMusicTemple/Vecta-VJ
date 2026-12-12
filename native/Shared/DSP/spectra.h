@@ -106,6 +106,52 @@ int vs_active_voices(const VSSynth *s);
 /// Output peak since the last call.
 float vs_peak(VSSynth *s);
 
+/* perform lane: per drum pattern, each touch strip's value on each 1/16 step (0 = off, else 0.01…1). It plays the
+   strip's effects (as if touched at that value) while the drums play; a real touch on the strip wins. Main thread. */
+#define VDR_LANE_STEPS 64
+void vdr_set_lane(VSSynth *s, int pattern, int strip, const float *values, int n);
+/* beat inside the playing drum pattern (-1 stopped), for the perform lane's visual punch-ins */
+float vdr_position(const VSSynth *s);
+
+// ---------------------------------------------------------------- synths 2 and 3, transport, note sequencer
+/* Synth 1 is the engine vs_create returns; synths 2 and 3 live inside it and vs_render mixes all three (and the
+   drums). vs_child(s, 1 or 2) gives synths 2 and 3 to the same calls as synth 1 (parameters, MIDI, telemetry, the
+   sequence) — do not vs_destroy, vs_prepare or vs_render a child. MIDI input pushed to synth 1 (vs_push_midi_input,
+   vs_midi_rt) reaches all three; each plays the notes on its own MIDI channel. */
+VSSynth *vs_child(VSSynth *s, int index);
+/* The transport, shared by the drums and every synth's sequence: play starts on the next beat (all together), stop
+   stops them all. Call on synth 1. Main thread. */
+void vs_transport(VSSynth *s, int play);
+/* A MIDI channel (1…16, 0 = none) the app keeps for itself (the perform channel: punch-ins and touch strips):
+   vs_wants_note says no to its notes, so they reach the app's own handler. */
+void vs_reserve_channel(VSSynth *s, int ch);
+int vs_transport_running(const VSSynth *s);
+
+#define VSQ_PATTERNS 8
+#define VSQ_NOTES 256
+#define VSQ_CHAIN 16
+#define VSQ_FX (VS_REV_WIDTH - VS_CHO_MIX + 1)   /* per-pattern effects: the chorus … reverb parameters */
+typedef struct { float start, len; uint8_t note, vel, pad0, pad1; } VSQNote;   /* start and length in beats from the pattern start */
+typedef struct {
+    int bars[VSQ_PATTERNS];                  /* 1, 2 or 4 */
+    int n[VSQ_PATTERNS];
+    VSQNote notes[VSQ_PATTERNS][VSQ_NOTES];   /* sorted by start */
+    int hasFx[VSQ_PATTERNS];
+    float fx[VSQ_PATTERNS][VSQ_FX];
+    int chain[VSQ_CHAIN], chainN, chainOn, sel;
+} VSQBank;
+/* A synth's sequence. Build a bank (main thread), fill it, publish it: the audio thread swaps it in at its next
+   control tick (no allocation or lock there). vsq_collect (main thread, once a frame) frees banks it let go of. */
+VSQBank *vsq_bank_new(void);
+void vsq_bank_pattern(VSQBank *b, int pattern, int bars, const VSQNote *notes, int n, const float *fx /* VSQ_FX values or NULL */);
+void vsq_bank_chain(VSQBank *b, const int *chain, int n, int on, int selected);
+void vsq_publish(VSSynth *s, VSQBank *b);   /* takes ownership */
+void vsq_collect(VSSynth *s);
+void vsq_set_on(VSSynth *s, int on);         /* this synth's sequence plays with the transport */
+void vsq_set_record(VSSynth *s, int on);     /* notes played (screen, MIDI) while it runs are recorded */
+int vsq_pop_record(VSSynth *s, int *pattern, float *start, float *len, int *note, int *velocity);
+void vsq_get_state(const VSSynth *s, float *out, int n);   /* playing (1, 0.5 waiting), pattern, beat in pattern, pattern beats */
+
 #ifdef __cplusplus
 }
 #endif

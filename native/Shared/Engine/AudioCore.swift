@@ -192,6 +192,10 @@ final class AudioCore {
     deinit { vc_analyzer_free(analyzer) }
 
     func setSampleRate(_ sr: Double) { fallbackSampleRate = sr; vc_analyzer_set_sample_rate(analyzer, Float(sr)) }
+    /// Offline export: the analyser hears exactly the samples rendered for each frame (feed `.none` meanwhile).
+    func pushOffline(_ p: UnsafePointer<Float>, _ n: Int) { if n > 0 { vc_analyzer_push(analyzer, p, UInt32(n)) } }
+    func setAnalyzerRate(_ sr: Double) { vc_analyzer_set_sample_rate(analyzer, Float(sr)) }
+    var sampleRateInUse: Double { fallbackSampleRate }
     func setBPM(_ bpm: Float) { vc_analyzer_set_bpm(analyzer, bpm) }
     func setSync(_ s: TempoSync) { userSync = s; if !followingExternal { vc_analyzer_set_sync(analyzer, s.rustMode) } }
     func setGain(_ g: Float) { vc_analyzer_set_gain(analyzer, g) }

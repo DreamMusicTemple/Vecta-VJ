@@ -95,6 +95,13 @@ static const uint32_t kMaxChannels = 8;
             for (AUAudioFrameCount i = 0; i < frameCount; i++) mono[i] += src[i] * g;
         }
         const int idx = s->_index.load(std::memory_order_relaxed);
+        // MIDI the host routes to this Send goes on to Vektur VJ (perform channel: punch-ins and touch strips; synths)
+        for (const AURenderEvent *ev = realtimeEventListHead; ev != nullptr; ev = ev->head.next) {
+            if (ev->head.eventType != AURenderEventMIDI || ev->MIDI.length < 1) continue;
+            const uint8_t st = ev->MIDI.data[0];
+            if (st >= 0xF0) continue;
+            vj_send_midi(s->_shm, idx, st, ev->MIDI.length > 1 ? ev->MIDI.data[1] : 0, ev->MIDI.length > 2 ? ev->MIDI.data[2] : 0);
+        }
         const uint32_t before = s->_shm->slot[idx].instance;
         vj_send_write(s->_shm, idx, mono, frameCount, s->_sampleRate, clock_gettime_nsec_np(CLOCK_UPTIME_RAW), s->_instance);
         // another Send wrote this slot since our last block → two Sends share the number

@@ -40,6 +40,19 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 
 *The latest additions to the synth, the drum machine and Settings.*
 
+### Three synths with sequences, the perform lane and video export
+
+- **Three synths**: pick **1 2 3** at the top of the Synth panel. Each has its own sound, presets, MIDI channel (1 all, 2 and 3 by default) and sequence; the keyboard plays the selected one.
+- **Glide keyboard**: slide a finger along the keys to play every note it reaches; several fingers play chords.
+- **Sequences** (Synth → **Sequence**): 8 patterns of 1, 2 or 4 bars per synth, recorded from the keyboard or a MIDI keyboard (**● REC**, snapped to a grid or as played) and edited on a piano roll — tap to add or remove, drag to move, drag the right edge to lengthen. Patterns chain like the drum machine's, transpose, quantise and copy.
+- **One transport**: PLAY on the drum machine or in a sequence starts the drums and every synth's sequence together on the next beat.
+- **Effects per pattern**: a synth pattern can bring its own chorus, phaser, delay and reverb (set them, then **Capture**); the synth's own come back after it.
+- **Perform lane** (Drums → FX): paint the touch strips' levels and the punch-ins (Pulsate, Warp, Fish-eye, Explode, Strobe, Freeze, Reverse, Blackout) on the 1/16 steps of each drum pattern.
+- **Perform channel** (Settings → MIDI, default 16): MIDI notes 36–43 hold the punch-ins and 44–46 play the touch strips — from a keyboard, a DAW track, or a **Vektur VJ Send** that receives MIDI.
+- **Export video** (the film button next to ● REC): the set rendered offline — every frame drawn and encoded at full quality, up to 4K at 60 fps — with the track and the synths and drums as its soundtrack.
+- **Recording in the plug-in** places each picture at the moment its sound is heard (the host renders sound ahead of time), so picture and sound line up in the file.
+- **Smoother sliders**: a moving slider sends its value straight to the sound engine and updates the rest of the interface less often, which keeps sound and picture steady while you play.
+
 ### MPC pads and a 16-track drum machine
 
 - **16 tracks**: Vektur Pulse grows from 6 to 16 tracks, each a drum model or a sample. Older sets open with their 6 tracks unchanged.

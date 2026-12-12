@@ -144,12 +144,13 @@ public extension VJStore {
     /// `songBeat` = song position (track or host transport) when one is running.
     internal func seqTick(phase: Double, songBeat: Double?) {
         if track.loaded, let t = trackTransport {
-            if track.playing != t.isPlaying {
-                track.playing = t.isPlaying
+            let playing = t.isPlaying || engine.offlineTrackBeat != nil   // (an offline export plays the track itself)
+            if track.playing != playing {
+                track.playing = playing
                 // "Scenes follow the track": scenes start and stop with it
                 if comp.seq.follow {
-                    if t.isPlaying && !seqPlaying { seqPlaying = true; seqScene = -1 }
-                    else if !t.isPlaying && seqPlaying { seqStop() }
+                    if playing && !seqPlaying { seqPlaying = true; seqScene = -1 }
+                    else if !playing && seqPlaying { seqStop() }
                 }
             }
         }

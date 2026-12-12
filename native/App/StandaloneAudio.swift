@@ -104,6 +104,9 @@ final class StandaloneAudio {
         if wantsAudio { rebuild() }
     }
 
+    /// Video export: the live engine stops (the exporter renders the synths itself); `restart()` brings it back.
+    func pauseForExport() { engine.stop() }
+
     /// PANIC!: the engine is stopped, reset and started again with the same input and the synth node (a fresh one,
     /// prepared at the current hardware rate). Also clears a stuck "interrupted" state, since the user asked for sound.
     func restart() {

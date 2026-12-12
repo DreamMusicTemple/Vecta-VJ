@@ -28,6 +28,7 @@
 namespace vdr {
 
 constexpr int kT = VDR_TRACKS, kS = VDR_STEPS, kP = VDR_PATTERNS, kC = VDR_CHAIN, kCR = 16;
+constexpr int kLaneSteps = 64;   // perform lane: 1/16 steps over a pattern of up to 4 bars
 constexpr double kPi = 3.14159265358979323846;
 inline double clampd(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
 inline double ftz(double x) { return std::fabs(x) < 1e-18 ? 0.0 : x; }   // keep tails out of denormals
@@ -85,7 +86,8 @@ struct Drums {
     std::atomic<int> enabledFlag{0};
     std::atomic<float> tempo{120.f}; std::atomic<double> hostBeat{0.0}; std::atomic<uint32_t> beatSerial{0};
     // ---- telemetry (audio → UI)
-    std::atomic<float> tel[4 + 3 * kT];             // playing, pattern, chain position, level, then step / hits / env per track
+    std::atomic<float> tel[4 + 3 * kT];
+    std::atomic<float> posTel{-1.f};                 // beat inside the playing pattern (-1 stopped): the perform lane's visual punch-ins follow it             // playing, pattern, chain position, level, then step / hits / env per track
     // pads from the screen (main thread → audio thread): track, velocity (0 = release)
     struct PadEv { std::atomic<int> trk; std::atomic<float> vel; };
     PadEv padQ[128]; std::atomic<uint32_t> padHead{0}, padTail{0};
@@ -96,6 +98,11 @@ struct Drums {
     uint32_t curFrame = 0;
     // touch strips: value 0…1, touched, and which performance effects each one plays (bit per PerfFx)
     std::atomic<float> stripVal[3]; std::atomic<int> stripOn[3], stripMask[3];
+    // perform lane: per pattern, each strip's value on each 1/16 step (0 = off). A touch on the strip wins.
+    std::atomic<float> lane[kP][3][kLaneSteps];
+    double laneNow[3] = {};
+    // transport shared with the synth sequences: a start beat chosen by the engine that owns the drums (-1 = choose here)
+    double forceStart = -1.0;
     std::atomic<float> spos[kT];                     // sample playhead 0…1 per track (-1 silent), published per block
     struct Rec { std::atomic<int> pat, trk, stp; std::atomic<float> vel; };
     Rec rec[64]; std::atomic<uint32_t> recHead{0}, recTail{0};
@@ -141,6 +148,7 @@ struct Drums {
         for (auto &q : padQ) { q.trk.store(0); q.vel.store(0.f); }
         for (auto &q : mout) { q.msg.store(0); q.frame.store(0); }
         for (int i = 0; i < 3; ++i) { stripVal[i].store(0.5f); stripOn[i].store(0); stripMask[i].store(0); }
+        for (auto &pp : lane) for (auto &ss : pp) for (auto &x : ss) x.store(0.f, std::memory_order_relaxed);
         for (auto &x : spos) x.store(-1.f, std::memory_order_relaxed);
     }
     ~Drums() {
@@ -472,16 +480,19 @@ struct Drums {
         if (req == 1 && !running && !waiting) {
             waiting = true;
             const double fl = std::floor(beat);
-            startAt = beat - fl < 0.05 ? fl : fl + 1.0;                      // start on the beat (or right now, if just past it)
+            startAt = forceStart >= 0.0 ? forceStart : (beat - fl < 0.05 ? fl : fl + 1.0);   // start on the beat (or right now, if just past it)
+            forceStart = -1.0;
             if (chainOn.load(std::memory_order_relaxed) && chainN.load(std::memory_order_relaxed) > 0) { chainPos = 0; cur = std::clamp(chain[0].load(std::memory_order_relaxed), 0, kP - 1); }
             else cur = std::clamp(want.load(std::memory_order_relaxed), 0, kP - 1);
             jumpReq.store(0, std::memory_order_relaxed);
         } else if (req == 0) { running = waiting = false; for (int t = 0; t < kT; ++t) { ratLeft[t] = 0; if (v[t].gateBeat >= 0.0) release(t); } }
-        if (!running && !waiting) { cur = std::clamp(want.load(std::memory_order_relaxed), 0, kP - 1); return; }
+        if (!running && !waiting) { cur = std::clamp(want.load(std::memory_order_relaxed), 0, kP - 1); laneNow[0] = laneNow[1] = laneNow[2] = 0.0; return; }
         if (waiting) { if (beat < startAt) return; waiting = false; running = true; patStart = startAt; resetTracks(); }
         double patLen = 4.0 * std::clamp(patBars[cur].load(std::memory_order_relaxed), 1, 4);
         if (beat < patStart - 0.5 || beat > patStart + patLen + 4.0) { patStart = std::floor(beat); resetTracks(); }   // host relocated
         if (beat >= patStart + patLen) { patStart += patLen; nextPattern(); resetTracks(); patLen = 4.0 * std::clamp(patBars[cur].load(std::memory_order_relaxed), 1, 4); }
+        { const int li = std::clamp(int((beat - patStart) * 4.0), 0, std::min(kLaneSteps, int(patLen * 4.0)) - 1);   // the perform lane's 1/16 step
+          for (int i = 0; i < 3; ++i) laneNow[i] = lane[cur][i][li].load(std::memory_order_relaxed); }
         for (int t = 0; t < kT; ++t) {
             int guard = 0;
             while (beat >= nextBeat[t] && nextBeat[t] < patStart + patLen && guard++ < 8) { fire(t, nextIdx[t]); ++nextIdx[t]; nextBeat[t] = stepTime(t, nextIdx[t]); }
@@ -521,8 +532,9 @@ struct Drums {
         double a[7] = {-1, 0, 0, -1, -1, -1, 0}; bool any = false; int armed = 0;
         for (int i = 0; i < 3; ++i) {
             const int mk = stripMask[i].load(std::memory_order_relaxed); armed |= mk;
-            if (!mk || !stripOn[i].load(std::memory_order_relaxed)) continue;
-            const double x = clampd(stripVal[i].load(std::memory_order_relaxed), 0.0, 1.0);
+            const bool touched = stripOn[i].load(std::memory_order_relaxed) != 0;
+            if (!mk || (!touched && laneNow[i] <= 0.0)) continue;
+            const double x = clampd(touched ? double(stripVal[i].load(std::memory_order_relaxed)) : laneNow[i], 0.0, 1.0);
             for (int b = 0; b < 7; ++b) if (mk & (1 << b)) { a[b] = b == 1 || b == 2 || b == 6 ? std::max(a[b], x) : x; any = true; }
         }
         perfWas = perfOn; perfOn = any; perfArmed = armed != 0;   // armed: a strip has effects, so stutter and pitch keep their history
@@ -584,6 +596,7 @@ struct Drums {
     void publish(bool live) {
         tel[0].store(running ? 1.f : (waiting ? 0.5f : 0.f), std::memory_order_relaxed);
         tel[1].store(float(cur), std::memory_order_relaxed); tel[2].store(float(chainPos), std::memory_order_relaxed);
+        posTel.store(running ? float(beat - patStart) : -1.f, std::memory_order_relaxed);
         tel[3].store(float(clampd(outEnv * 3.0, 0.0, 1.0)), std::memory_order_relaxed);
         for (int t = 0; t < kT; ++t) {
             const int len = std::clamp(trkLen[cur][t].load(std::memory_order_relaxed), 1, kS);

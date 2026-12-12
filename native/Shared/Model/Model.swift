@@ -422,6 +422,9 @@ public struct Composition: Codable, Hashable, Sendable {
     public var drumSamples: [DrumSampleFile] = []
     /// The four tempo-synced LFOs (ModSource .lfo … .lfo4).
     public var lfos: [LFODef] = LFODef.defaults
+    /// Synths 2 and 3 (synth 1 is `synth`): each its own sound, MIDI channel (2 and 3 by default) and sequence.
+    public var synths: [SynthState] = Composition.defaultExtraSynths
+    public static var defaultExtraSynths: [SynthState] { (2...3).map { var s = SynthState(); s.p["midi.ch"] = Float($0); return s } }
 
     public init(name: String, layers: [Layer]) {
         self.name = name; bpm = 120; xf = 0.5; master = Master(); self.layers = layers; sync = .int
@@ -448,7 +451,7 @@ public struct Composition: Codable, Hashable, Sendable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case v, name, bpm, xf, master, layers, sync, scenes, seq, shaders, modifiers, macros, trackLoop, launch, output, synth, drums, fonts, drumSamples, lfos }
+    enum CodingKeys: String, CodingKey { case v, name, bpm, xf, master, layers, sync, scenes, seq, shaders, modifiers, macros, trackLoop, launch, output, synth, drums, fonts, drumSamples, lfos, synths }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         v = try c.decodeIfPresent(Int.self, forKey: .v) ?? 1
@@ -475,6 +478,8 @@ public struct Composition: Codable, Hashable, Sendable {
         var l = (try? c.decodeIfPresent([LFODef].self, forKey: .lfos)) ?? LFODef.defaults
         while l.count < 4 { l.append(LFODef.defaults[l.count]) }
         lfos = Array(l.prefix(4))
+        let xs = (try? c.decodeIfPresent([SynthState].self, forKey: .synths)) ?? []
+        synths = (0..<2).map { $0 < xs.count ? xs[$0] : Composition.defaultExtraSynths[$0] }
         if layers.isEmpty { layers = [Layer(index: 0)] }
         normalizeScenes()
     }
@@ -501,9 +506,11 @@ public struct SynthState: Codable, Hashable, Sendable {
     /// Your 16 sound preset slots, saved with the set; nil = empty. `preset`: the name of the last one loaded.
     public var user: [SynthPreset?] = Array(repeating: nil, count: SoundPresetSlots.count)
     public var preset = ""
+    /// The note sequence (NoteSeq.swift).
+    public var seq = NoteSeq()
     public init() {}
     public func value(_ key: String) -> Float { p[key] ?? SpectraParams.byKey[key]?.def ?? 0 }
-    enum CodingKeys: String, CodingKey { case on, p, links, saved, snaps, user, preset }
+    enum CodingKeys: String, CodingKey { case on, p, links, saved, snaps, user, preset, seq }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         on = (try? c.decodeIfPresent(Bool.self, forKey: .on)) ?? false
@@ -514,6 +521,7 @@ public struct SynthState: Codable, Hashable, Sendable {
         snaps = (0..<4).map { $0 < sn.count ? sn[$0] : nil }
         user = SoundPresetSlots.fit((try? c.decodeIfPresent([SynthPreset?].self, forKey: .user)) ?? [])
         preset = String(((try? c.decodeIfPresent(String.self, forKey: .preset)) ?? "").prefix(60))
+        seq = (try? c.decodeIfPresent(NoteSeq.self, forKey: .seq)) ?? NoteSeq()
     }
 }
 

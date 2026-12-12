@@ -112,7 +112,24 @@ public final class VJEngine {
     }
     private func stopBackground() { backgroundTimer?.cancel(); backgroundTimer = nil }
 
-    fileprivate func step(_ link: CADisplayLink) { frame(now: link.timestamp, draw: true) }
+    fileprivate func step(_ link: CADisplayLink) { if !offline { frame(now: link.timestamp, draw: true) } }
+
+    // MARK: offline (export) — frames on a fixed clock, as fast as the GPU and encoder allow
+
+    /// While true the display link draws nothing: the exporter calls `offlineFrame` itself.
+    public private(set) var offline = false
+    /// Song position for offline frames (the imported track's beat at that moment), instead of the track player's.
+    var offlineTrackBeat: Double?
+    public func beginOffline() { offline = true; lastTime = 0; lastBPMWrite = -10; media?.offlineFrame = 0 }
+    public func endOffline() { offline = false; offlineTrackBeat = nil; media?.offlineFrame = nil; lastTime = CACurrentMediaTime() }
+    /// One frame at time `t` (seconds from the start of the export), `dt` after the previous one.
+    func offlineFrame(t: Double, dt: Double) {
+        lastTime = t - dt
+        media?.offlineFrame = (media?.offlineFrame ?? 0) + 1
+        media?.offlineDt = dt
+        frame(now: t, draw: true)
+    }
+    var offlineRenderer: Renderer? { renderer }
 
     func setOutputSize(_ w: Int, _ h: Int) { renderer?.resize(width: w, height: h) }
 
@@ -157,7 +174,7 @@ public final class VJEngine {
         if store.comp.bpm != lastPushedBPM { audio.setBPM(store.comp.bpm); lastPushedBPM = store.comp.bpm }
         // song position: an imported track (standalone) or the AUv3 host transport in HOST sync
         var songBeat: Double?
-        if let tb = store.trackBeatIfPlaying {
+        if let tb = offlineTrackBeat ?? store.trackBeatIfPlaying {
             songBeat = tb + store.trackShift   // scene position (shifted when the track is synced to a scene range)
             audio.externalBeat = (tb, store.track.bpm)
         } else if store.comp.sync == .midi, let mc = midiClock.beat() {
@@ -168,11 +185,12 @@ public final class VJEngine {
             audio.externalBeat = nil
             if store.comp.sync == .host, let k = pluginKernel, let h = k.hostTransport(), h.playing { songBeat = h.beat }
         }
-        store.syncSynth(); store.syncDrums(); store.syncFonts()
+        store.syncSynth(); store.syncDrums(); store.syncFonts(); store.seqFrame()
         var f = audio.tick(dt: Float(realDt))
         let drumTel: [Float]? = store.comp.drums.on ? store.spectra.drumTelemetry() : nil
         if let t = drumTel { store.drumFrame(t) }   // LEDs / playhead (published only on change) and recorded steps
-        if store.comp.synth.on || store.comp.drums.on {   // tempo for synced LFOs, the arpeggiator and the drum sequencer; the analysis as modulation sources
+        store.laneFrame()                            // the perform lane's punch-ins on the current step
+        if store.anySynthOn || store.comp.drums.on {   // tempo for synced LFOs, the arpeggiator and the drum sequencer; the analysis as modulation sources
             store.spectra.setTempo(f.bpm, beat: Double(f.phase))
             store.spectra.setAudioFeatures(level: f.level, bass: f.low, mid: f.mid, high: f.high, transient: f.onset)
         }
@@ -188,6 +206,7 @@ public final class VJEngine {
         store.seqTick(phase: currentPhase, songBeat: songBeat)
         // Vektur VJ Send plug-ins on other channels: analyse the ones a layer listens to
         let wantedSends = Set(store.comp.layers.map(\.audioFrom).filter { $0 > 0 })
+        if sends.onMIDI == nil { sends.onMIDI = { [unowned store] st, d1, d2 in store.handleMIDI(status: st, data1: d1, data2: d2) } }
         sends.tick(wanted: wantedSends, dt: Float(min(0.1, realDt)), main: f, gain: store.prefs.gain, sensitivity: store.prefs.sensitivity)
         if sends.live != store.sendsLive { store.sendsLive = sends.live }
         // a detected / followed tempo is written to the set at most twice a second: each write re-checks every view
@@ -343,7 +362,7 @@ public final class VJEngine {
         }
         sync(PP.masterSpeed, ui: store.comp.master.speed) { store.comp.master.speed = $0 }
         for (i, key) in ["xy.x", "xy.y", "mac1.val", "mac2.val", "mac3.val", "mac4.val", "abcd.x", "abcd.y"].enumerated() {
-            sync(PP.synth(i), ui: store.comp.synth.value(key)) { v in store.setSynth(key, v) }
+            sync(PP.synth(i), ui: store.comp.synth.value(key)) { v in store.setSynth(key, v, synth: 0) }
         }
         sync(PP.hue, ui: store.comp.master.hue) { store.comp.master.hue = $0 }
         sync(PP.saturation, ui: store.comp.master.sat) { store.comp.master.sat = $0 }

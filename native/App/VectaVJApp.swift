@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import AVFoundation
 import VectaVJKit
 
 @main
@@ -45,8 +46,8 @@ final class AppModel {
         audio.spectra = store.spectra
         store.connectSynthRing(audio.synthRing)
         // the synth's audio node runs while the synth or the drum machine is on (they share it)
-        store.onSynthPower = { [weak self, weak store] _ in self?.audio.synthOn = (store?.comp.synth.on ?? false) || (store?.comp.drums.on ?? false) }
-        audio.synthOn = store.comp.synth.on || store.comp.drums.on
+        store.onSynthPower = { [weak self, weak store] _ in self?.audio.synthOn = (store?.anySynthOn ?? false) || (store?.comp.drums.on ?? false) }
+        audio.synthOn = store.anySynthOn || store.comp.drums.on
 
         // Hardware MIDI: synth and drum notes go from the CoreMIDI thread straight to the audio engine's lock-free queue;
         // the rest reaches the store with one hop to the main thread (MIDIInput already delivers on it).
@@ -73,6 +74,8 @@ final class AppModel {
         audio.trackSampleRate = { MainActor.assumeIsolated { track.file?.processingFormat.sampleRate } }
         store.onTrackFile = { [weak self] url in self?.loadTrack(url) }
         store.onRecordToggle = { [weak self] in self?.toggleRecording() }
+        store.onExportVideo = { [weak self] o in self?.exportVideo(o) }
+        store.onExportCancel = { [weak self] in self?.exporter?.cancel() }
 
         audio.hearDemo = store.prefs.hearDemo
         store.$comp.map(\.bpm).removeDuplicates().sink { [weak self] b in self?.audio.bpm = Double(b) }.store(in: &bag)
@@ -214,6 +217,37 @@ final class AppModel {
                 if let url { store.recordedURL = url; store.flash("Recording finished: save or share it") }
                 else { store.flash("Nothing was recorded") }
             }
+        }
+    }
+
+    // MARK: video export (offline: every frame rendered, the sound with it)
+
+    private var exporter: OfflineExporter?
+    private func exportVideo(_ opts: ExportOptions) {
+        guard exporter == nil, !store.recording else { return }
+        var o = opts
+        o.trackURL = store.track.loaded ? track.url : nil
+        let hw = AVAudioSession.sharedInstance().sampleRate
+        o.sampleRate = [44100, 48000, 96000].contains(hw) ? hw : 48000
+        let wasPlaying = track.isPlaying
+        if wasPlaying { track.pause() }
+        audio.pauseForExport()
+        let ex = OfflineExporter(store: store)
+        exporter = ex
+        store.exportProgress = 0
+        let store = self.store
+        Task { @MainActor in
+            do {
+                let url = try await ex.run(o) { p in store.exportProgress = p }
+                store.showExport = false
+                store.recordedURL = url
+                store.flash("Export finished: save or share it")
+            } catch {
+                store.flash((error as? LocalizedError)?.errorDescription ?? "Export failed")
+            }
+            store.exportProgress = nil
+            self.exporter = nil
+            self.audio.restart()
         }
     }
 

@@ -19,6 +19,10 @@ public final class OutputRecorder: @unchecked Sendable {
     public private(set) var url: URL?
     /// Plug-in recording: frames of sound queued so far (their time stamps count from the first video frame).
     private var audioFrames: Int64 = 0
+    /// Plug-in recording: host time (seconds) at which the first queued sample is heard. With it, each sample is
+    /// placed at the moment it is heard and each picture at the moment its sound is heard (see PluginRecorder).
+    private var audioAnchor: CFTimeInterval?
+    public func setAudioAnchor(_ t: CFTimeInterval) { q.async { [self] in if audioAnchor == nil { audioAnchor = t } } }
 
     public init() {}
 
@@ -65,7 +69,7 @@ public final class OutputRecorder: @unchecked Sendable {
         }
         guard w.startWriting() else { throw w.error ?? CocoaError(.fileWriteUnknown) }
         q.sync {
-            writer = w; video = vi; audio = ai; adaptor = ad; start = nil; lastVideo = .invalid; url = u; audioFrames = 0
+            writer = w; video = vi; audio = ai; adaptor = ad; start = nil; lastVideo = .invalid; url = u; audioFrames = 0; audioAnchor = nil
             audioRate = audioFormat?.sampleRate ?? 0; audioChannels = audioFormat?.channelCount ?? 0
         }
     }
@@ -123,10 +127,14 @@ public final class OutputRecorder: @unchecked Sendable {
         buf.frameLength = AVAudioFrameCount(frames)
         for f in 0..<frames { ch[0][f] = samples[2 * f]; ch[1][f] = samples[2 * f + 1] }
         q.async { [self] in
-            guard let w = writer, w.status == .writing, let ai = audio, start != nil, sampleRate == audioRate else { return }
-            let pts = CMTime(value: audioFrames, timescale: CMTimeScale(sampleRate))
+            guard let w = writer, w.status == .writing, let ai = audio, let s0 = start, sampleRate == audioRate else { return }
+            var pts = CMTime(value: audioFrames, timescale: CMTimeScale(sampleRate))
+            if let a = audioAnchor {   // placed where it is heard, relative to the first picture
+                let t = a - s0 + Double(audioFrames) / sampleRate
+                pts = CMTime(seconds: t, preferredTimescale: CMTimeScale(sampleRate))
+            }
             audioFrames += Int64(frames)
-            guard ai.isReadyForMoreMediaData, let sb = OutputRecorder.sampleBuffer(buf, pts: pts) else { return }
+            guard pts.seconds >= 0, ai.isReadyForMoreMediaData, let sb = OutputRecorder.sampleBuffer(buf, pts: pts) else { return }
             ai.append(sb)
         }
     }

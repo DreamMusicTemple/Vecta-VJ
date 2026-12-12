@@ -16,7 +16,20 @@ struct VJSlider: View {
     var marker: Float?
     var height: CGFloat?
     var label: String = ""
+    /// Optional fast path while dragging: called on every touch event (e.g. straight to the audio engine). The bound
+    /// value — the set, which every view observes — is then written at most `commitHz` times a second, and once more
+    /// when the finger lifts, instead of on every touch event (up to 240 a second on a ProMotion iPad).
+    var live: ((Float) -> Void)? = nil
     @State private var learnedThisTouch = false
+    @State private var dragValue: Float?
+    @State private var lastCommit: CFTimeInterval = 0
+    private var shown: Float { dragValue ?? value }
+    private func set(_ v: Float) {
+        dragValue = v
+        live?(v)
+        let now = CACurrentMediaTime()
+        if now - lastCommit >= (live == nil ? 1.0 / 60 : 1.0 / 20) { value = v; lastCommit = now }
+    }
 
     private func frac(_ v: Float) -> CGFloat {
         CGFloat(min(max((v - range.lowerBound) / (range.upperBound - range.lowerBound), 0), 1))
@@ -24,7 +37,7 @@ struct VJSlider: View {
 
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, t = frac(value)
+            let w = g.size.width, t = frac(shown)
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(theme.bg)
                 Rectangle().fill(theme.line).frame(width: w * t)
@@ -45,9 +58,13 @@ struct VJSlider: View {
                             return
                         }
                         let f = Float(min(max(v.location.x / max(w, 1), 0), 1))
-                        value = range.lowerBound + f * (range.upperBound - range.lowerBound)
+                        set(range.lowerBound + f * (range.upperBound - range.lowerBound))
                     }
-                    .onEnded { _ in learnedThisTouch = false }
+                    .onEnded { _ in
+                        learnedThisTouch = false
+                        if let d = dragValue { value = d }   // the final position always lands in the set
+                        dragValue = nil
+                    }
             )
             .simultaneousGesture(TapGesture(count: 2).onEnded { if !store.midiLearn { value = def } })
         }
@@ -60,7 +77,7 @@ struct VJSlider: View {
         )
         .accessibilityElement()
         .accessibilityLabel(label)
-        .accessibilityValue(String(format: "%.2f", value))
+        .accessibilityValue(String(format: "%.2f", shown))
         .accessibilityAdjustableAction { dir in
             let step = (range.upperBound - range.lowerBound) / 20
             value = min(max(value + (dir == .increment ? step : -step), range.lowerBound), range.upperBound)
@@ -377,6 +394,8 @@ struct VJDial: View {
     var path: String?
     var marker: Float?
     @State private var learned = false
+    @State private var dragValue: Float?
+    @State private var lastCommit: CFTimeInterval = 0
 
     static func isDial(_ d: ParamDef) -> Bool { ["Yaw", "Pitch", "Bank", "Rotate"].contains(d.name) && d.max - d.min >= 180 }
 
@@ -386,7 +405,7 @@ struct VJDial: View {
         let size = m.s(52)
         ZStack {
             Circle().fill(theme.bg).overlay(Circle().stroke(theme.line, lineWidth: 2))
-            Capsule().fill(theme.accent).frame(width: 3, height: size * 0.42).offset(y: -size * 0.21).rotationEffect(angle(value))
+            Capsule().fill(theme.accent).frame(width: 3, height: size * 0.42).offset(y: -size * 0.21).rotationEffect(angle(dragValue ?? value))
             if let mk = marker {
                 Circle().fill(theme.accent2).frame(width: 7, height: 7).offset(y: -size * 0.42).rotationEffect(angle(mk))
             }
@@ -400,9 +419,12 @@ struct VJDial: View {
                 if store.midiLearn, let p = path { store.beginLearn(p); learned = true; return }
                 let dx = Double(g.location.x - size / 2), dy = Double(g.location.y - size / 2)
                 let a = atan2(dx, -dy) / .pi   // -1…1, 0 = up
-                value = def.min + Float((a + 1) / 2) * (def.max - def.min)
+                let v = def.min + Float((a + 1) / 2) * (def.max - def.min)
+                dragValue = v
+                let now = CACurrentMediaTime()
+                if now - lastCommit >= 1.0 / 60 { value = v; lastCommit = now }
             }
-            .onEnded { _ in learned = false })
+            .onEnded { _ in learned = false; if let d = dragValue { value = d }; dragValue = nil })
         .simultaneousGesture(TapGesture(count: 2).onEnded { value = def.def })
         .accessibilityElement()
         .accessibilityLabel(def.name)
@@ -520,10 +542,13 @@ struct VJKnob: View {
     var size: CGFloat = 44
     var path: String? = nil
     var showLabel = true
+    var live: ((Float) -> Void)? = nil
     @State private var start: Float?
+    @State private var dragValue: Float?
+    @State private var lastCommit: CFTimeInterval = 0
 
     var body: some View {
-        let s = m.s(size), t = CGFloat(min(max(value, 0), 1)), c = CGFloat(center ?? 0)
+        let s = m.s(size), t = CGFloat(min(max(dragValue ?? value, 0), 1)), c = CGFloat(center ?? 0)
         let lo = center == nil ? 0 : min(t, c), hi = center == nil ? t : max(t, c)
         VStack(spacing: m.s(2)) {
             if showLabel { Text(label.uppercased()).font(.system(size: m.s(8.5), weight: .bold)).kerning(1.1).foregroundStyle(HW.print).lineLimit(1) }
@@ -549,9 +574,12 @@ struct VJKnob: View {
                         start = value
                     }
                     guard let s0 = start, s0.isFinite else { return }
-                    value = min(max(s0 - Float(g.translation.height) / 160, 0), 1)
+                    let v = min(max(s0 - Float(g.translation.height) / 160, 0), 1)
+                    dragValue = v; live?(v)   // the knob moves with the finger; the set is written at most 60 / 20 times a second
+                    let now = CACurrentMediaTime()
+                    if now - lastCommit >= (live == nil ? 1.0 / 60 : 1.0 / 20) { value = v; lastCommit = now }
                 }
-                .onEnded { _ in start = nil })
+                .onEnded { _ in start = nil; if let d = dragValue { value = d }; dragValue = nil })
             .simultaneousGesture(TapGesture(count: 2).onEnded { value = def })
             Text(text).font(.system(size: m.s(9), weight: .semibold).monospacedDigit()).foregroundStyle(HW.legend)
                 .padding(.horizontal, m.s(4)).padding(.vertical, 1)

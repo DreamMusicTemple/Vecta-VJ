@@ -1,6 +1,7 @@
 #import "VDRenderBlockFactory.h"
 #include "vecta_dsp.h"
 #include "spectra.h"
+#include <mach/mach_time.h>
 
 @implementation VDRenderBlockFactory {
     VDKernel *_kernel;
@@ -25,6 +26,8 @@
         const AUAudioUnitStatus err = pullInputBlock(&pullFlags, timestamp, frameCount, 0, input);
         if (err != noErr) return err;
 
+        // look-ahead: when this block will be heard (recording places the picture there, see PluginRecorder)
+        if (timestamp && (timestamp->mFlags & kAudioTimeStampHostTimeValid)) vd_kernel_note_time(kernel, timestamp->mHostTime, mach_absolute_time());
         // Host tempo and beat position first ("Host" tempo sync), so the drum sequencer runs on this block's beat
         AUHostMusicalContextBlock ctx = weakSelf->_musicalContext;
         if (ctx) {

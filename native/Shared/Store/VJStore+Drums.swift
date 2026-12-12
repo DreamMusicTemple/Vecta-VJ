@@ -54,7 +54,7 @@ extension VJStore {
         if a == nil || a!.chain != d.chain || a!.chainOn != d.chainOn { spectra.setDrumChain(d.chain, on: d.chainOn) }
         if a == nil || a!.sel != d.sel { spectra.selectDrumPattern(d.sel) }
         if a == nil || a!.strips != d.strips { syncStrips(d.strips) }
-        if a?.on != d.on { spectra.drumsEnabled = d.on; onSynthPower?(comp.synth.on) }   // the shared audio node follows synth || drums
+        if a?.on != d.on { spectra.drumsEnabled = d.on; onSynthPower?(anySynthOn) }   // the shared audio node follows synth || drums
         appliedDrums = d
         syncDrumSamples()
     }
@@ -87,7 +87,8 @@ extension VJStore {
         spectra.drumPad(track, velocity: 0)
         padReleased(track)
     }
-    public func drumPlay(_ on: Bool) { if on && !comp.drums.on { setDrumsOn(true) }; spectra.drumPlay(on) }
+    /// The drum machine's PLAY is the transport: the drums and every synth sequence start together on the next beat.
+    public func drumPlay(_ on: Bool) { if on && !comp.drums.on { setDrumsOn(true) }; setTransport(on) }
     public func setDrumRecord(_ on: Bool) { drumRec = on; spectra.drumRecord(on) }
 
     // ---- pattern editing (each edit goes to the engine at once; syncDrums then finds nothing to do)

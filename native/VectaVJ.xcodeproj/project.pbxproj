@@ -25,6 +25,7 @@
 		06BA1D129A88C86D1192EF74 = {isa = PBXBuildFile; fileRef = 8DF467F92499609DC5867BC2;};
 		072378E319A305675AAE52F9 = {isa = PBXBuildFile; fileRef = 8C77FADC5B500BC055E9A8E8;};
 		097AA0D09FF119D5550123D5 = {isa = PBXBuildFile; fileRef = 26065F332F980BA4C39849D5;};
+		0C98072BFBB875E762996609 = {isa = PBXBuildFile; fileRef = 2F7D9D985F6EB640915C22BF;};
 		0D7F072054945445A02CE20B = {isa = PBXBuildFile; fileRef = 4E43BEEBA998F1BC53D12F01;};
 		0EFDFD232067EC591DA38CD8 = {isa = PBXBuildFile; fileRef = F4057C794F95F0029BA125EE;};
 		0F1A4C9CD1E3354FE37F1238 = {isa = PBXBuildFile; fileRef = DAB136AF19A5284FA6F4DA7E;};
@@ -72,16 +73,19 @@
 		4812211534059A95C1884C26 = {isa = PBXBuildFile; fileRef = 1CE769EEADDD1D5547E288F9;};
 		494B2453180AA9E147CFDBCB = {isa = PBXBuildFile; fileRef = 373480EB64EF0E0F025D18D9;};
 		49D992B2D931261350855955 = {isa = PBXBuildFile; fileRef = 0C2E4A1BB98D4208CFDE7C9C;};
+		4D8CF77C24790708EC20FD48 = {isa = PBXBuildFile; fileRef = 118719AF8FEBCD358E42FECA;};
 		4E69E54D257B3A3485B3CDBD = {isa = PBXBuildFile; fileRef = 72C498CD93C1A1B952CC5F0B;};
 		4F773E1A70316B1F56FFAF19 = {isa = PBXBuildFile; fileRef = 92621AC7D1D4B695B2741E65;};
 		509E836FC04D6C69E64CB7EF = {isa = PBXBuildFile; fileRef = 6F448C357EF867987A6088A3;};
 		51377DB624BDF4D6D666DC31 = {isa = PBXBuildFile; fileRef = CAE9BA42E1C7B16ACEE5A685;};
 		513FCF9E4AD9E36B3F2F665A = {isa = PBXBuildFile; fileRef = 0CCE9E70867A42A854F7EEAC;};
+		5182A742F410C5D1DF77141A = {isa = PBXBuildFile; fileRef = E781B6434A0F6B7C00DA21C7;};
 		51CC88FDDBB6EA9DC664FB30 = {isa = PBXBuildFile; fileRef = 663D316BC8A5247E4C8AF9A6;};
 		5359E8203332E4C85235E79F = {isa = PBXBuildFile; fileRef = D3E84685DB6D6E5A2D4D9235;};
 		54C1EA1B3FBBEF2D3D467D9F = {isa = PBXBuildFile; fileRef = 6C252FE80F40CB22AC56B192;};
 		55C4337CDB42BCD62ADFA9FF = {isa = PBXBuildFile; fileRef = A46638933EC9ABB2FE491ADD;};
 		583695443B45F6D72C15E2D1 = {isa = PBXBuildFile; fileRef = 9326A1E0B87FD84CF49EB266;};
+		58F7B25A58282F84D7686EB4 = {isa = PBXBuildFile; fileRef = EAB1115B3C76820978D799E5;};
 		595D6438AAF774F22BFB03B2 = {isa = PBXBuildFile; fileRef = 9625C1EC11248F5E5319E0C8;};
 		59A9693676DC2168D320A026 = {isa = PBXBuildFile; fileRef = 0CB177F39953D12CC4A8C92A;};
 		5CA6A88709FF1F54662C2D22 = {isa = PBXBuildFile; fileRef = 27BBDCBE19E24A323A17F245;};
@@ -103,6 +107,7 @@
 		77ECD20643518FDB2504BAE3 = {isa = PBXBuildFile; fileRef = EB8481283821B21EC4AD521D;};
 		782558FA7CB210148757FBE6 = {isa = PBXBuildFile; fileRef = F73DD01E12A03DE87B7E6906;};
 		7866EE6D32036E2F802D7380 = {isa = PBXBuildFile; fileRef = 9CC6C5B5A3E15AF81864F442;};
+		78CE178A93983B118AA58EFC = {isa = PBXBuildFile; fileRef = 2BF75D8E6D1C174D25B7A98F;};
 		7DAE05BF4A86B31D3B6C9CBC = {isa = PBXBuildFile; fileRef = D0049AC4BF1E1A281CCCBD54;};
 		7E81087F3C90B0BD5616BA63 = {isa = PBXBuildFile; fileRef = 7A1F90B66A0A1B039EE9DBD3;};
 		7EB2FC30DF035BD8B6BA34C5 = {isa = PBXBuildFile; fileRef = 541F1F22EB50CDBFEE7E3AB9;};
@@ -146,6 +151,7 @@
 		AFBA97CA2FDB2291D08E90AC = {isa = PBXBuildFile; fileRef = DDDFBA5AD8FC3D19D14C89E8;};
 		B0874C2A01A61A080EFC193F = {isa = PBXBuildFile; fileRef = 5978F9FF727DFBEE1AAED796;};
 		B0CBC2EA8EC4151B5D887F16 = {isa = PBXBuildFile; fileRef = 49192AEE51CE874CED11DF2E;};
+		B2BD059CB9DF190BCADD2E7B = {isa = PBXBuildFile; fileRef = 1DF9D24B7EC787791F3B6BD7;};
 		B70E8958D3D439DFFD1844D1 = {isa = PBXBuildFile; fileRef = 13128F25CA7DE80B70D6E6DD;};
 		B82CED8CC19D809283019198 = {isa = PBXBuildFile; fileRef = D8EB5D0CED7886ACEC84A74A;};
 		B9901C86F07D2023CC501367 = {isa = PBXBuildFile; fileRef = F9642397C7E8FFE0C65145EF;};
@@ -182,6 +188,7 @@
 		E2FA16AAFA619A9C85A12425 = {isa = PBXBuildFile; fileRef = AC173ED454DEF0758D89075B;};
 		E5F48937CEAAB4AA735BAB43 = {isa = PBXBuildFile; fileRef = 680E7CCA6074BA8958E793C3;};
 		E670BDF5B19FD0667134A544 = {isa = PBXBuildFile; fileRef = D60893F92C715353C4B405F8;};
+		E763277030A16EAB1F1F2586 = {isa = PBXBuildFile; fileRef = 0559A0228B474562265E277D;};
 		EA3C8884A86CC42DCEEBA555 = {isa = PBXBuildFile; fileRef = 4D6A225737D903BA7ACE0EBC;};
 		EA6829039C507B4278081006 = {isa = PBXBuildFile; fileRef = 7DFBC8A6DD4391FA840C296C;};
 		EB7EFCEBB5D8F8DA34BCFEC2 = {isa = PBXBuildFile; fileRef = F924609B6BD6A09F4B9B4EDB;};
@@ -240,6 +247,7 @@
 /* Begin PBXFileReference section */
 		00D46789029528F395AC4C1D = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "VectaVJAU-Bridging-Header.h"; sourceTree = "<group>";};
 		0472EA44FB404EFE483E80E7 = {isa = PBXFileReference; lastKnownFileType = file; path = project.yml; sourceTree = "<group>";};
+		0559A0228B474562265E277D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+PerformLane.swift"; sourceTree = "<group>";};
 		07482323BB971DDA03B6B34C = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VectaCBridge.h; sourceTree = "<group>";};
 		07AAE75EC22BD3A51783F830 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>";};
 		090EF5A744BACBB4D94FE19C = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VDRenderBlockFactory.h; sourceTree = "<group>";};
@@ -255,6 +263,7 @@
 		10091AF3424E9DBA292F6971 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-zendots.ttf"; sourceTree = "<group>";};
 		1065DC69501375CFAD9ABECF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>";};
 		10F5A27F16E4F8FBF94DE24A = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VJSendRender.h; sourceTree = "<group>";};
+		118719AF8FEBCD358E42FECA = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceTests.swift; sourceTree = "<group>";};
 		13128F25CA7DE80B70D6E6DD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sequencer.swift; sourceTree = "<group>";};
 		1349E9232C11C8CA299A52C2 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
 		139DF501E012A260D2085D81 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextLibrary.swift; sourceTree = "<group>";};
@@ -263,6 +272,7 @@
 		1CA15BA0F52CDEE1AF4F614B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPCPage.swift; sourceTree = "<group>";};
 		1CB8DD711BF46A332B08DF7B = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VectaVJTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
 		1CE769EEADDD1D5547E288F9 = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = VectaVJKit.framework; sourceTree = BUILT_PRODUCTS_DIR;};
+		1DF9D24B7EC787791F3B6BD7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+SynthSeq.swift"; sourceTree = "<group>";};
 		1ECB062C9D52DB5043F9762D = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-redhatmono.ttf"; sourceTree = "<group>";};
 		2041F8D91CAE36A06A14A70B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetBrowser.swift; sourceTree = "<group>";};
 		2081E392B596BDB9CE1B7488 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VJEngine.swift; sourceTree = "<group>";};
@@ -275,8 +285,10 @@
 		2B650AA1C794EF61E1F88816 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchStrips.swift; sourceTree = "<group>";};
 		2B727FCE7C9A318938C8D0C7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = sound_models.hpp; sourceTree = "<group>";};
 		2BA9C230AACD539D65AE9303 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "VJSend-Bridging-Header.h"; sourceTree = "<group>";};
+		2BF75D8E6D1C174D25B7A98F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>";};
 		2C21067FFF18C62453F0EC1F = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		2EE679BE86AEC1667D754916 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = spectra.h; sourceTree = "<group>";};
+		2F7D9D985F6EB640915C22BF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynthSeqEditor.swift; sourceTree = "<group>";};
 		317C67AB6F4996CE9F5C6A48 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Shaders.swift"; sourceTree = "<group>";};
 		34BD9760F9F1E094AA20E13A = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
 		362248B9D8F7E1621DBB8FB8 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>";};
@@ -413,9 +425,11 @@
 		E54C67733E5D857CD24CCF2B = {isa = PBXFileReference; lastKnownFileType = text; path = "ChakraPetch-OFL.txt"; sourceTree = "<group>";};
 		E55FAF754FB9DB2B09F88B47 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-ios.sh"; sourceTree = "<group>";};
 		E71FA53DA8457180791B3C71 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Dice.swift"; sourceTree = "<group>";};
+		E781B6434A0F6B7C00DA21C7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSeq.swift; sourceTree = "<group>";};
 		E7C380F09A761B6BA428D437 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveViews.swift; sourceTree = "<group>";};
 		E8679F4417D5C286FBDAAAE7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = drums_params.h; sourceTree = "<group>";};
 		EA47637D9959E018D0381875 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-audiowide.ttf"; sourceTree = "<group>";};
+		EAB1115B3C76820978D799E5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineExporter.swift; sourceTree = "<group>";};
 		EB8481283821B21EC4AD521D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioUnitViewController.swift; sourceTree = "<group>";};
 		EC146F7DD2DA52BB36ADABD1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VJStore+Synth.swift"; sourceTree = "<group>";};
 		ECDB52C3A8492F523B51111F = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-oxanium.ttf"; sourceTree = "<group>";};
@@ -573,6 +587,7 @@
 				B460ACA26B83D796BF4C55F8,
 				BCE03EEE34D2F8CCD807D57F,
 				95BF5E7408FDCE88BE6B9752,
+				EAB1115B3C76820978D799E5,
 				4EE4DE68573B41E8C55869F3,
 				433AF667ECE409AA62E641CF,
 				3CA57F05CB840CAD87E9E31E,
@@ -735,6 +750,7 @@
 				461EEB1BBC7112EADAE52FB2,
 				541F1F22EB50CDBFEE7E3AB9,
 				439A82B296AB744670722EF4,
+				2BF75D8E6D1C174D25B7A98F,
 				FFDAC5885EE6DA0E2FDF7434,
 				C9D5F9E82A3953A787C9BEC7,
 				BA6617125869B0BE52D56F3C,
@@ -755,6 +771,7 @@
 				DF3513EA9C91166D075F20CF,
 				6C252FE80F40CB22AC56B192,
 				BA3479E71DD81960B275B89B,
+				2F7D9D985F6EB640915C22BF,
 				77BDB3D18AEC5E13125B9215,
 				D0049AC4BF1E1A281CCCBD54,
 				2B650AA1C794EF61E1F88816,
@@ -781,6 +798,7 @@
 				1065DC69501375CFAD9ABECF,
 				575BBEF87744AC2B64B52034,
 				D584B213C3C745396CDA25D8,
+				E781B6434A0F6B7C00DA21C7,
 				71692997E911465ACEE512DC,
 				0E75325B13E0735140BA8619,
 				EFD6E1D103370839B9FF49CE,
@@ -810,6 +828,7 @@
 			children = (
 				8068F0C9A12038873A858C9C,
 				3BE0B476C2F934A80FBC4694,
+				118719AF8FEBCD358E42FECA,
 				362248B9D8F7E1621DBB8FB8,
 			);
 			isa = PBXGroup;
@@ -828,11 +847,13 @@
 				8DF467F92499609DC5867BC2,
 				FB06C9797F8AAE05B66EC85F,
 				9B87C52D20A86DFA8F602A75,
+				0559A0228B474562265E277D,
 				D3B102ADA96EEB3FD58E521E,
 				69A2FDA85A276BF5BAE99885,
 				7DFBC8A6DD4391FA840C296C,
 				317C67AB6F4996CE9F5C6A48,
 				EC146F7DD2DA52BB36ADABD1,
+				1DF9D24B7EC787791F3B6BD7,
 				0CB177F39953D12CC4A8C92A,
 			);
 			isa = PBXGroup;
@@ -1139,6 +1160,7 @@
 			files = (
 				8F1D6BCC151068BDB856D94B,
 				3CDA9085A88E9DA960196618,
+				4D8CF77C24790708EC20FD48,
 				F03CC3AC28919D961D7FEA04,
 			);
 			isa = PBXSourcesBuildPhase;
@@ -1165,6 +1187,7 @@
 				9234407559D661E100CD8D56,
 				A4F8E24CE7FEADB762AED675,
 				1655AC00FE941AA0D0B2B055,
+				58F7B25A58282F84D7686EB4,
 				FF959028E70E7EA41E8F2036,
 				1765CEF30BEB33B6D532078F,
 				1B96CE0BE03F5FAA698012A5,
@@ -1188,6 +1211,7 @@
 				342BC237FD4CC7D18DE4BDB1,
 				2D4ED2F193680F7DEE1ECAB5,
 				88ED4206A101CB28E8656FFC,
+				5182A742F410C5D1DF77141A,
 				6FA6DE44DCCA702FAFB32806,
 				DBB28C48FEEDCFE05BD8A8D5,
 				8A91E9FDD1F270E52B4FF952,
@@ -1207,11 +1231,13 @@
 				06BA1D129A88C86D1192EF74,
 				82B13C5F709DD383410AE79F,
 				2BAB070FA7209109798F8FEB,
+				E763277030A16EAB1F1F2586,
 				21DA6F156F1E4FA3B8E0C6D0,
 				12590C53ED50CBA56FE94CB3,
 				EA6829039C507B4278081006,
 				C2E9EAD2DC3971EFF59FA90E,
 				BCE94F9C374E77098FCAFEEB,
+				B2BD059CB9DF190BCADD2E7B,
 				59A9693676DC2168D320A026,
 				6F3EEBF1DEA084059A28470E,
 				E5F48937CEAAB4AA735BAB43,
@@ -1221,6 +1247,7 @@
 				CDD596BF202D74E57532F781,
 				7EB2FC30DF035BD8B6BA34C5,
 				AD9BD6E125343AB2F437F6BA,
+				78CE178A93983B118AA58EFC,
 				3483A20E6E25F830C6E3F333,
 				CD1F77D350C828EF8D73D186,
 				765655FE5BB110CAC5FA94E6,
@@ -1241,6 +1268,7 @@
 				2EAAAA1048523FC9F1321F25,
 				54C1EA1B3FBBEF2D3D467D9F,
 				958BCBE2DFABFCFBABB7C307,
+				0C98072BFBB875E762996609,
 				31535A82B2F568316D1A9155,
 				7DAE05BF4A86B31D3B6C9CBC,
 				31D67078D1D400A368356B58,

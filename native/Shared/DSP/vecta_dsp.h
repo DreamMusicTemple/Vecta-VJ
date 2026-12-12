@@ -72,6 +72,11 @@ void vd_kernel_set_host_context(VDKernel *k, double beat, double tempo, int play
 uint32_t vd_kernel_read_audio(VDKernel *k, float *dst, uint32_t max);
 /// Recording inside the plug-in: while enabled, each block's output is queued as interleaved stereo floats.
 void vd_kernel_rec_enable(VDKernel *k, int on);
+/// [RT] Each render block: the block's host time (mHostTime: when it is heard) and now (mach_absolute_time). Keeps
+/// how far ahead the host renders, and while recording the host time of the first recorded sample.
+void vd_kernel_note_time(VDKernel *k, uint64_t block_host_time, uint64_t now);
+uint64_t vd_kernel_rec_anchor(VDKernel *k);   /* 0 until the first recorded block */
+int64_t vd_kernel_lead_ticks(VDKernel *k);
 /// Drains up to max_floats queued floats (an even number: L, R pairs). Returns the number copied.
 uint32_t vd_kernel_rec_read(VDKernel *k, float *dst, uint32_t max_floats);
 /// Copies up to max_messages 3-byte MIDI messages into dst (3 bytes each). Returns message count.
