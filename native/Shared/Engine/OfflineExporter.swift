@@ -41,8 +41,7 @@ public final class OfflineExporter {
     public func cancel() { cancelled = true }
 
     public func run(_ o: ExportOptions, progress: @escaping (Double) -> Void) async throws -> URL {
-        let engine = store.engine
-        guard let renderer = engine.offlineRenderer else { throw ExportError.gpu }
+        guard let engine = store.engine, let renderer = engine.offlineRenderer else { throw ExportError.gpu }
         let sr = o.sampleRate, fps = Double(o.fps)
         let total = max(1, Int((o.seconds * fps).rounded()))
 
