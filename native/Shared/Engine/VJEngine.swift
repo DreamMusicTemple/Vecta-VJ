@@ -133,7 +133,36 @@ public final class VJEngine {
     }
     var offlineRenderer: Renderer? { renderer }
 
-    func setOutputSize(_ w: Int, _ h: Int) { renderer?.resize(width: w, height: h) }
+    // MARK: adaptive resolution — when the GPU can't keep up, the set renders smaller (and scales up), so the frame
+    // rate holds; it climbs back when there is room again. Never while recording or exporting (those keep full size).
+    private var requestedSize = (w: 1280, h: 720)
+    public private(set) var renderScale = 1.0
+    private var gpuSlow = 0, gpuFast = 0, lastScaleChange: CFTimeInterval = 0
+    func setOutputSize(_ w: Int, _ h: Int) {
+        requestedSize = (w, h)
+        applyScale(fullSizeNeeded ? 1 : renderScale)
+    }
+    /// The size the set asked for (what maps, recordings and exports use), whatever the live scale is.
+    public var requestedOutputSize: (width: Int, height: Int) { (requestedSize.w, requestedSize.h) }
+    /// Back to full size now (before a recording reads the output size).
+    public func prepareFullSize() { gpuSlow = 0; lastScaleChange = CACurrentMediaTime(); applyScale(1) }
+    private func applyScale(_ s: Double) {
+        renderScale = s
+        let w = max(320, Int((Double(requestedSize.w) * s / 8).rounded()) * 8), h = max(180, Int((Double(requestedSize.h) * s / 8).rounded()) * 8)
+        if renderer?.outW != w || renderer?.outH != h { renderer?.resize(width: w, height: h) }
+    }
+    /// Recording (app or plug-in: anything tapping the frames) and offline export always render the full size.
+    private var fullSizeNeeded: Bool { offline || store.recording || renderer?.recordHook != nil }
+    private func adaptResolution(now: CFTimeInterval, gpuMs: Double) {
+        if fullSizeNeeded { if renderScale != 1 { applyScale(1) }; return }
+        let budget = 1000.0 / ((batterySaver || thermalHot) ? 30 : 60)
+        if gpuMs > budget * 0.85 { gpuSlow += 1; gpuFast = 0 } else if gpuMs < budget * 0.4 { gpuFast += 1; gpuSlow = 0 } else { gpuSlow = max(0, gpuSlow - 1); gpuFast = max(0, gpuFast - 1) }
+        guard now - lastScaleChange > 2.5 else { return }
+        let steps = [1.0, 0.85, 0.7, 0.55]
+        let i = steps.firstIndex(where: { abs($0 - renderScale) < 0.01 }) ?? 0
+        if gpuSlow > 45, i < steps.count - 1 { applyScale(steps[i + 1]); lastScaleChange = now; gpuSlow = 0 }
+        else if gpuFast > 240, i > 0 { applyScale(steps[i - 1]); lastScaleChange = now; gpuFast = 0 }
+    }
 
     /// Output size in pixels (what a recording is made at).
     public var outputPixelSize: (width: Int, height: Int) { (renderer?.outW ?? 1280, renderer?.outH ?? 720) }
@@ -304,6 +333,7 @@ public final class VJEngine {
         input.warpTime = Float((Date().timeIntervalSinceReferenceDate - store.pads.warpStart) * Double(comp.bpm) / 120)
         renderer.renderFrame(input)
         store.perf.frame(now: now, gpuMs: renderer.gpuTime.value * 1000)
+        adaptResolution(now: now, gpuMs: renderer.gpuTime.value * 1000)
 
         // ---- one thumbnail per frame
         if !thumbQueue.isEmpty {

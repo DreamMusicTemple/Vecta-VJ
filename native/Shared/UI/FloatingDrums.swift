@@ -64,9 +64,10 @@ struct FloatingWindow<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line, lineWidth: 1))
             .overlay(alignment: .bottomTrailing) { resizeHandle(f, g.size) }
-            // the shadow belongs to a plain shape behind the window: a shadow on the window itself is re-computed from
-            // its whole (constantly changing) content every frame, an expensive off-screen pass over the live output
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color.black).shadow(color: .black.opacity(0.55), radius: 22, y: 8))
+            // no blurred shadow: over the live output the system re-renders a shadow off screen on every displayed
+            // frame (60 a second), which halved the visuals' frame rate while the window was open. Two flat, offset
+            // translucent shapes give the lift for free.
+            .background(WindowLift(radius: 14))
             .position(x: f.origin.x + f.size.width / 2, y: f.origin.y + f.size.height / 2)
         }
         .transition(.opacity)
@@ -106,5 +107,20 @@ struct FloatingWindow<Content: View>: View {
                 .onEnded { _ in commit(); sizeStart = nil })
             .accessibilityLabel("Resize the \(title) window").accessibilityAddTraits(.isButton)
             .accessibilityHint("Drag to make it wider or narrower, taller or shorter")
+    }
+}
+
+
+/// A floating window's lift off the page without a blurred shadow (those are re-rendered off screen on every frame
+/// while the output underneath moves): an opaque base and two flat translucent rims, offset downwards.
+struct WindowLift: View {
+    let radius: CGFloat
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: radius + 6).fill(Color.black.opacity(0.18)).padding(-8).offset(y: 6)
+            RoundedRectangle(cornerRadius: radius + 3).fill(Color.black.opacity(0.3)).padding(-3).offset(y: 3)
+            RoundedRectangle(cornerRadius: radius).fill(Color.black)
+        }
+        .allowsHitTesting(false)
     }
 }

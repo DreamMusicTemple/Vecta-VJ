@@ -189,7 +189,7 @@ struct SliceOverlay: View {
 
     var body: some View {
         let M = store.comp.output
-        let (ow, oh) = store.engine.outputPixelSize
+        let (ow, oh) = store.engine.requestedOutputSize
         let ar = Double(ow) / Double(max(1, oh))
         GeometryReader { g in
             // the picture is letterboxed inside the monitor

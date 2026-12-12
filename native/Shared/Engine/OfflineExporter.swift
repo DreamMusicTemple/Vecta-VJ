@@ -91,7 +91,7 @@ public final class OfflineExporter {
         w.startSession(atSourceTime: .zero)
 
         // ---- engine into offline mode
-        let oldSize = engine.outputPixelSize
+        let oldSize = engine.requestedOutputSize
         let oldFeed = engine.audio.feed, oldAux = engine.audio.auxRing, oldRate = engine.audio.sampleRateInUse
         engine.beginOffline()
         engine.setOutputSize(o.width, o.height)

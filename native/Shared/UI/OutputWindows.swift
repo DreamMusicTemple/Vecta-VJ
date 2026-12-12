@@ -78,7 +78,7 @@ struct FloatingOutput: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.accent, lineWidth: 1.5))
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black).shadow(color: .black.opacity(0.5), radius: 16, y: 6))   // (not on the live picture itself)
+        .background(WindowLift(radius: 8))   // flat, no blurred shadow (see WindowLift)
     }
 
     private var fullscreen: some View {
@@ -169,7 +169,7 @@ struct BigCloseButton: View {
                 .frame(width: 128, height: 128)
                 .background(Circle().fill(.black.opacity(0.55)))
                 .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 3))
-                .shadow(color: .black.opacity(0.6), radius: 12)
+                .background(Circle().fill(.black.opacity(0.3)).padding(-8))   // flat halo, no blurred shadow over the output
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close the output")

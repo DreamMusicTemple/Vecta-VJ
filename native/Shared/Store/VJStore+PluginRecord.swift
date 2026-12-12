@@ -14,6 +14,7 @@ final class PluginRecorder {
     init(kernel: PluginKernel) { self.kernel = kernel }
 
     func start(store: VJStore) throws {
+        store.engine.prepareFullSize()
         let size = store.engine.outputPixelSize
         let sr = kernel.sampleRate > 0 ? kernel.sampleRate : 48000
         try recorder.begin(width: size.width, height: size.height,

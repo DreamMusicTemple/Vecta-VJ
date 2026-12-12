@@ -145,8 +145,13 @@ public final class VJStore: ObservableObject {
     @Published public var prefs: Prefs { didSet { if prefs != oldValue { savePrefs(); prefsChanged(oldValue) } } }
     @Published public var pads = Pads()
     @Published public var thumbs: [String: CGImage] = [:]
-    @Published public var midiLearn = false
-    @Published public var learnPath: String?
+    @Published public var midiLearn = false { didSet { if learn.midiLearn != midiLearn { learn.midiLearn = midiLearn } } }
+    /// The learn modes on their own, for the controls: hundreds of sliders and knobs watch these instead of the whole
+    /// store, so a set change (a clip launched by a drum hit, the next scene) doesn't re-evaluate every one of them.
+    public let learn = LearnState()
+    /// The store the controls act on (they don't observe it; see `learn`).
+    public static weak var current: VJStore?
+    @Published public var learnPath: String? { didSet { if learn.learnPath != learnPath { learn.learnPath = learnPath } } }
     @Published public var toast: String?
     /// Find boxes at the top of the Sources and Effects lists (kept while the app runs).
     @Published public var libraryFind: [LibrarySection: String] = [:]
@@ -221,7 +226,7 @@ public final class VJStore: ObservableObject {
     public internal(set) var seqBeat: Double = 0 {
         didSet { let b = Int(max(0, seqBeat) / 4); if b != seqBar { seqBar = b } }
     }
-    @Published public internal(set) var seqBar = 0
+    public internal(set) var seqBar = 0   // not published: nothing on screen reads it, and publishing it redrew every view once a bar
     /// Scene editor sheet (scene index).
     @Published public var sceneSheet: Int?
     /// Clip whose motion path editor is open (long-press a clip → Motion path…).
@@ -242,7 +247,7 @@ public final class VJStore: ObservableObject {
 
     // MARK: modifiers, macros, patches (see VJStore+Live.swift)
     @Published public var modifierEditor: String?
-    @Published public var macroLearn: Int?
+    @Published public var macroLearn: Int? { didSet { if learn.macroLearn != macroLearn { learn.macroLearn = macroLearn } } }
     @Published public var patchEditor: SlotRef?
     @Published public var patchSelection: String?
     /// Floating, resizable output window over the interface, and its full-screen state.
@@ -343,6 +348,7 @@ public final class VJStore: ObservableObject {
         LaunchClock.mark("shaders")
         loadBanks()
         LaunchClock.mark("banks")
+        VJStore.current = self
     }
 
     // MARK: - lookup
@@ -961,5 +967,17 @@ public final class VJStore: ObservableObject {
     /// Standalone: switch the analysis feed between the app's own audio and the plug-in bridge.
     public func useBridgeFeed(_ on: Bool, ring: AudioRing) {
         engine.audio.feed = on ? .bridge : .ring(ring)
+    }
+}
+
+
+/// MIDI-learn / macro-learn state, published on its own (see `VJStore.learn`).
+public final class LearnState: ObservableObject {
+    @Published public var midiLearn = false
+    @Published public var learnPath: String?
+    @Published public var macroLearn: Int?
+    /// Whether a control at `path` shows the dashed "learn" ring.
+    public func marks(_ path: String?) -> Bool {
+        (midiLearn && learnPath != nil && learnPath == path) || (macroLearn != nil && path != nil && !(path?.hasPrefix("macro:") ?? true))
     }
 }

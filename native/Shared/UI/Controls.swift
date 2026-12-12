@@ -6,7 +6,9 @@ import MetalKit
 /// Drag anywhere on the bar to set the value; double-tap resets. Each slider tracks
 /// its own finger, so several can be moved at once on a multi-touch screen.
 struct VJSlider: View {
-    @EnvironmentObject var store: VJStore
+    @Environment(\.vjStoreRef) private var storeRef
+    /// Acted on, not observed: these controls redraw for their own value and the learn ring only.
+    private var store: VJStore { storeRef.store ?? VJStore.current! }
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     @Binding var value: Float
@@ -71,11 +73,7 @@ struct VJSlider: View {
         }
         .frame(height: height ?? m.s(40))
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(
-            RoundedRectangle(cornerRadius: 4)
-                .stroke(theme.accent2, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                .opacity((store.midiLearn && store.learnPath != nil && store.learnPath == path) || (store.macroLearn != nil && path != nil && !(path?.hasPrefix("macro:") ?? true)) ? 1 : 0)
-        )
+        .overlay(LearnRing(learn: store.learn, path: path, color: theme.accent2))
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(String(format: "%.2f", shown))
@@ -387,7 +385,9 @@ public final class OutputViewController: UIViewController, MTKViewDelegate {
 /// Rotary dial for angle parameters (Yaw, Pitch, Bank, Rotate): the needle points at the angle. Drag around it to set,
 /// double-tap to reset. MIDI learn and macro assignment work as on sliders. Same as the web build's dial.
 struct VJDial: View {
-    @EnvironmentObject var store: VJStore
+    @Environment(\.vjStoreRef) private var storeRef
+    /// Acted on, not observed: these controls redraw for their own value and the learn ring only.
+    private var store: VJStore { storeRef.store ?? VJStore.current! }
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     @Binding var value: Float
@@ -640,7 +640,9 @@ enum HW {
 /// each caller keeps its own range and taper. Drag up / down; double-tap returns to `def`; VoiceOver can adjust it.
 /// It redraws only when its value changes.
 struct VJKnob: View {
-    @EnvironmentObject var store: VJStore
+    @Environment(\.vjStoreRef) private var storeRef
+    /// Acted on, not observed: these controls redraw for their own value and the learn ring only.
+    private var store: VJStore { storeRef.store ?? VJStore.current! }
     @Environment(\.vjMetrics) var m
     @Binding var value: Float
     let label: String
@@ -667,7 +669,7 @@ struct VJKnob: View {
                 Circle()
                     .fill(RadialGradient(colors: [Color(white: 0.36), Color(white: 0.21), Color(white: 0.115)], center: UnitPoint(x: 0.5, y: 0.22), startRadius: 0, endRadius: s * 0.42))
                     .overlay(Circle().stroke(LinearGradient(colors: [Color.white.opacity(0.25), Color.black.opacity(0.6)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.75), radius: s * 0.05, y: s * 0.06)
+                    .background(Circle().fill(Color.black.opacity(0.6)).offset(y: s * 0.05))   // flat drop, no blurred shadow
                     .padding(s * 0.17)
                 Capsule().fill(Color(red: 0.94, green: 0.91, blue: 0.86)).frame(width: max(2, s * 0.045), height: s * 0.22)
                     .offset(y: -s * 0.2).rotationEffect(.degrees(Double(t) * 270 - 135))
@@ -715,4 +717,19 @@ struct TypingField: ViewModifier {
 }
 extension View {
     func typingField() -> some View { modifier(TypingField()) }
+}
+
+
+/// The dashed ring a control shows while MIDI learn or a macro is waiting for it. Only this small view watches the
+/// learn state.
+struct LearnRing: View {
+    @ObservedObject var learn: LearnState
+    let path: String?
+    let color: Color
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .stroke(color, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+            .opacity(learn.marks(path) ? 1 : 0)
+            .allowsHitTesting(false)
+    }
 }

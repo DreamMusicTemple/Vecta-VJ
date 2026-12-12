@@ -190,6 +190,7 @@ final class AppModel {
     }
 
     private func startRecording() {
+        store.engine.prepareFullSize()
         let size = store.engine.outputPixelSize
         let silent = store.prefs.audioInput == .off || store.prefs.audioInput == .bridge
         do {

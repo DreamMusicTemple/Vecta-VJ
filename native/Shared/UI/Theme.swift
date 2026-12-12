@@ -80,10 +80,14 @@ public struct VJMetrics: Equatable, Sendable {
 private struct ThemeKey: EnvironmentKey { static let defaultValue = VJTheme.all[0] }
 private struct MetricsKey: EnvironmentKey { static let defaultValue = VJMetrics() }
 private struct ZoomKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+private struct StoreRefKey: EnvironmentKey { static let defaultValue = WeakStore() }
+/// A reference to the store that views can act on without observing it.
+public struct WeakStore { weak var store: VJStore? }
 
 public extension EnvironmentValues {
     var vjTheme: VJTheme { get { self[ThemeKey.self] } set { self[ThemeKey.self] = newValue } }
     var vjMetrics: VJMetrics { get { self[MetricsKey.self] } set { self[MetricsKey.self] = newValue } }
     /// Zoom the interface is drawn at (see VJMetrics.zoom); Metal monitors match their pixel size to it.
     var vjZoom: CGFloat { get { self[ZoomKey.self] } set { self[ZoomKey.self] = newValue } }
+    var vjStoreRef: WeakStore { get { self[StoreRefKey.self] } set { self[StoreRefKey.self] = newValue } }
 }

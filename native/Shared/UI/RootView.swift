@@ -27,7 +27,7 @@ public struct RootView: View {
                         .frame(maxHeight: .infinity)
                         .padding(.leading, m.railW + 2)
                         .padding(.top, m.topH + 2)
-                        .background(Rectangle().fill(Color.black).shadow(color: .black.opacity(0.35), radius: 12).padding(.leading, m.railW + 2).padding(.top, m.topH + 2))
+                        .background(ZStack(alignment: .leading) { Rectangle().fill(Color.black.opacity(0.25)).padding(.trailing, -6); Rectangle().fill(Color.black) }.padding(.leading, m.railW + 2).padding(.top, m.topH + 2))
                         .transition(.move(edge: .leading))
                 }
                 if let t = store.toast {
@@ -70,6 +70,7 @@ public struct RootView: View {
         .overlay { if store.floatingOutput { FloatingOutput().environmentObject(store).environment(\.vjTheme, store.theme) } }
         .environment(\.vjTheme, store.theme)
         .environmentObject(store)
+        .environment(\.vjStoreRef, WeakStore(store: store))
         .preferredColorScheme(store.theme.isLight ? .light : .dark)
         .tint(store.theme.accent)
         .fileImporter(isPresented: $store.pickAudioFile, allowedContentTypes: [.audio], allowsMultipleSelection: false) { r in

@@ -38,9 +38,10 @@ struct TouchStripsBar: View {
                     RoundedRectangle(cornerRadius: 8).stroke(on ? col : theme.line, lineWidth: on ? 2 : 1)
                     Rectangle().fill(theme.line).frame(width: 1).offset(x: g.size.width / 2)   // centre: filter and pitch rest here
                     if on {
+                        Capsule().fill(col.opacity(0.3)).frame(width: m.s(14), height: g.size.height - m.s(4))   // flat glow
+                            .offset(x: max(0, min(g.size.width - m.s(14), v * g.size.width - m.s(7))))
                         Capsule().fill(col).frame(width: m.s(6), height: g.size.height - m.s(8))
                             .offset(x: max(0, min(g.size.width - m.s(6), v * g.size.width - m.s(3))))
-                            .shadow(color: col, radius: 6)
                     }
                 }
                 .contentShape(Rectangle())

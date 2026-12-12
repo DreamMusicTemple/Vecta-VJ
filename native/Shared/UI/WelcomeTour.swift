@@ -111,7 +111,7 @@ private struct WelcomeCard: View {
             .frame(maxWidth: 440)
             .background(RoundedRectangle(cornerRadius: 16).fill(theme.panel))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
-            .shadow(color: .black.opacity(0.5), radius: 24)
+            .background(WindowLift(radius: 16))
             .padding(24)
         }
         .accessibilityAddTraits(.isModal)
@@ -175,7 +175,7 @@ private struct TourCard: View {
         .frame(width: 380)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.panel))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.accent.opacity(0.7), lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.45), radius: 18)
+        .background(WindowLift(radius: 14))
         .offset(x: settled.width + drag.width, y: settled.height + drag.height)
         .gesture(DragGesture().onChanged { drag = $0.translation }.onEnded { v in
             settled.width += v.translation.width; settled.height += v.translation.height; drag = .zero

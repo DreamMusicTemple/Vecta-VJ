@@ -9,8 +9,6 @@ struct SynthPanel: View {
     @Environment(\.vjMetrics) var m
     @Environment(\.dismiss) private var dismiss
     @State private var collapsed: Set<String> = []
-    @State private var voices = 0
-    @State private var peak: Float = 0
     @State private var tab = "Sound"
     @State private var showPresets = false
     /// XY / morph pad positions while a finger is on them (the engine follows every move; the set 4× a second)
@@ -24,7 +22,6 @@ struct SynthPanel: View {
         ("Sequence", []),
         ("Visual link", []),
     ]
-    private let meterTimer = Timer.publish(every: 1.0 / 15, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(spacing: m.s(6)) {
@@ -47,10 +44,7 @@ struct SynthPanel: View {
         }
         .padding(m.s(10))
         .background(theme.panel)
-        .onReceive(meterTimer) { _ in
-            voices = store.curSynth.on ? store.curEngine.activeVoices : 0
-            peak = max(peak * 0.7, store.spectra.takePeak())
-        }
+
     }
 
     private var header: some View {
@@ -75,11 +69,7 @@ struct SynthPanel: View {
             Chip(title: store.curSynth.on ? "ON" : "OFF", on: store.curSynth.on) { store.setSynthOn(!store.curSynth.on) }
                 .accessibilityLabel("Synth \(store.synthSel + 1) power")
             Text("ch \(Int(store.curSynth.value("midi.ch")) == 0 ? "all" : String(Int(store.curSynth.value("midi.ch"))))").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
-            ZStack(alignment: .leading) {
-                Capsule().fill(theme.line)
-                Capsule().fill(theme.accent2).frame(width: m.s(80) * CGFloat(min(1, peak * 1.25)))
-            }.frame(width: m.s(80), height: m.s(6))
-            Text("\(voices) voice\(voices == 1 ? "" : "s")").font(.system(size: m.s(11))).foregroundStyle(theme.muted).monospacedDigit()
+            SynthMeter()   // its own little view: its 15 Hz updates don't redraw the whole panel
             Spacer()
             SmallButton(title: store.curSynth.preset.isEmpty ? "Presets" : "Presets · " + store.curSynth.preset, a11y: "Synth presets") { showPresets = true }
                 .lineLimit(1)
@@ -262,7 +252,7 @@ extension SynthPanel {
                             .overlay(RoundedRectangle(cornerRadius: 4).stroke(snaps[i] != nil ? Color.clear : theme.line))
                             .position(x: i % 2 == 0 ? m.s(14) : side - m.s(14), y: i < 2 ? m.s(14) : side - m.s(14))
                     }
-                    Circle().fill(theme.accent).frame(width: m.s(22), height: m.s(22)).shadow(color: theme.accent, radius: 8)
+                    ZStack { Circle().fill(theme.accent.opacity(0.3)).frame(width: m.s(34), height: m.s(34)); Circle().fill(theme.accent).frame(width: m.s(22), height: m.s(22)) }
                         .position(x: x * side, y: (1 - y) * side)
                 }
                 .frame(width: side, height: side)
@@ -300,7 +290,7 @@ extension SynthPanel {
                     RoundedRectangle(cornerRadius: 6).fill(theme.bg).overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
                     Path { p in p.move(to: CGPoint(x: side / 2, y: 0)); p.addLine(to: CGPoint(x: side / 2, y: side)); p.move(to: CGPoint(x: 0, y: side / 2)); p.addLine(to: CGPoint(x: side, y: side / 2)) }
                         .stroke(theme.line)
-                    Circle().fill(theme.accent).frame(width: m.s(22), height: m.s(22)).shadow(color: theme.accent, radius: 8)
+                    ZStack { Circle().fill(theme.accent.opacity(0.3)).frame(width: m.s(34), height: m.s(34)); Circle().fill(theme.accent).frame(width: m.s(22), height: m.s(22)) }
                         .position(x: x * side, y: (1 - y) * side)
                 }
                 .frame(width: side, height: side)
@@ -578,5 +568,29 @@ struct KeyTouchSurface: UIViewRepresentable {
             }
         }
         func releaseAll() { let notes = Set(held.values); held = [:]; notes.forEach { owner?.ended($0) } }
+    }
+}
+
+
+/// Level meter and voice count: polled 15 times a second inside this small view only (the panel around it — hundreds
+/// of controls — isn't re-evaluated by it).
+private struct SynthMeter: View {
+    @EnvironmentObject var store: VJStore
+    @Environment(\.vjTheme) var theme
+    @Environment(\.vjMetrics) var m
+    private final class Hold { var peak: Float = 0 }
+    @State private var hold = Hold()
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1.0 / 15)) { _ in
+            let v = store.curSynth.on ? store.curEngine.activeVoices : 0
+            let p = { hold.peak = max(hold.peak * 0.7, store.spectra.takePeak()); return hold.peak }()
+            HStack(spacing: m.s(8)) {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.line)
+                    Capsule().fill(theme.accent2).frame(width: m.s(80) * CGFloat(min(1, p * 1.25)))
+                }.frame(width: m.s(80), height: m.s(6))
+                Text("\(v) voice\(v == 1 ? "" : "s")").font(.system(size: m.s(11))).foregroundStyle(theme.muted).monospacedDigit()
+            }
+        }
     }
 }

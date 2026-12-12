@@ -87,7 +87,7 @@ extension VJStore {
         flash("\(m.slices.count) slices imported")
     }
     public func outputMapURL() -> URL? {
-        let (w, h) = engine.outputPixelSize
+        let (w, h) = engine.requestedOutputSize
         let safe = comp.name.replacingOccurrences(of: "[^A-Za-z0-9_-]+", with: "_", options: .regularExpression)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(safe) output map.xml")
         do { try MapGeometry.xml(comp.output, width: w, height: h).write(to: url, atomically: true, encoding: .utf8); return url } catch { return nil }
