@@ -33,6 +33,7 @@ enum Kind { K_BASS, K_PAD, K_LEAD, K_IMPACT, K_LASER, K_RISER, K_TEXTURE, K_AMBI
             K_VOICE, K_WHISPER, K_RADIO,                                                       // voices
             K_SABER, K_SONAR, K_MODEM, K_TELEPORT, K_SCAN, K_UI, K_TRANSFORM, K_ENERGY,        // sci-fi
             K_HOOVER, K_808, K_FALL, K_ACID, K_DRONE, K_PULSES,                                // synth
+            K_NEURO, K_REESE, K_TALK, K_JUMPUP, K_GROWL, K_DNBKICK, K_DNBSNARE, K_NEUROHIT, K_SUBDNB, K_RESAMPLE,   // drum & bass
             K_COUNT, K_FIRST_MODEL = K_DROPLET };
 inline const char* kindName(int k) {
     static const char* n[K_COUNT] = {"Bass", "Pad", "Synth", "Impact", "Laser", "Riser", "Texture", "Ambience", "Creature", "Robot voice",
@@ -43,15 +44,16 @@ inline const char* kindName(int k) {
                                      "Birdsong", "Cat", "Big cat growl", "Whale song", "Dolphin", "Baby laughter", "Breathing",
                                      "Singing & choir", "Whisper", "Radio transmission",
                                      "Energy blade", "Sonar & radar", "Modem & data", "Teleport", "Scanner", "Interface sounds", "Mech transform", "Energy pulse",
-                                     "Hoover", "808 sub drop", "Synth fall", "Acid sweep", "Dark drone", "Rhythmic pulses"};
+                                     "Hoover", "808 sub drop", "Synth fall", "Acid sweep", "Dark drone", "Rhythmic pulses",
+                                     "Neuro bass", "Reese bass", "Talking bass", "Jump-up bass", "FM growl", "DnB kick", "DnB snare crack", "Neuro hit & stab", "Clean DnB sub", "Resampled monster"};
     return n[std::max(0, std::min(K_COUNT - 1, k))];
 }
 /// UI grouping: 0 Original, 1 Water & foley, 2 Impacts, 3 Vehicles, 4 Animals, 5 Voices, 6 Sci-fi, 7 Synth.
 inline int kindCategory(int k) {
     if (k < K_FIRST_MODEL) return 0; if (k <= K_CLINK) return 1; if (k <= K_CINEHIT) return 2; if (k <= K_SKID) return 3;
-    if (k <= K_BREATH) return 4; if (k <= K_RADIO) return 5; if (k <= K_ENERGY) return 6; return 7;
+    if (k <= K_BREATH) return 4; if (k <= K_RADIO) return 5; if (k <= K_ENERGY) return 6; if (k <= K_PULSES) return 7; return 8;
 }
-inline const char* categoryName(int c) { static const char* n[8] = {"Original", "Water & foley", "Impacts", "Vehicles", "Animals", "Voices", "Sci-fi", "Synth"}; return n[std::max(0, std::min(7, c))]; }
+inline const char* categoryName(int c) { static const char* n[9] = {"Original", "Water & foley", "Impacts", "Vehicles", "Animals", "Voices", "Sci-fi", "Synth", "Drum & bass"}; return n[std::max(0, std::min(8, c))]; }
 
 /// User controls. Every one of them changes the render (tests check that).
 struct Controls {
@@ -165,6 +167,16 @@ inline Recipe interpret(const std::string& prompt) {
         {"hoover", K_HOOVER, 7}, {"rave", K_HOOVER, 4}, {"808", K_808, 6}, {"sub drop", K_808, 6}, {"bass drop", K_808, 5}, {"kick drop", K_808, 5},
         {"downlifter", K_FALL, 6}, {"synth fall", K_FALL, 6}, {"descend", K_FALL, 4}, {"acid", K_ACID, 6}, {"303", K_ACID, 6}, {"squelch", K_ACID, 5},
         {"dark drone", K_DRONE, 6}, {"cinematic drone", K_DRONE, 6}, {"drone", K_DRONE, 2.4}, {"pulses", K_PULSES, 5}, {"rhythmic synth", K_PULSES, 6}, {"pulsing", K_PULSES, 4}, {"gated", K_PULSES, 4},
+        // drum & bass / neurofunk / jump up
+        {"neuro", K_NEURO, 7}, {"neurofunk", K_NEURO, 8}, {"neuro bass", K_NEURO, 8}, {"dnb bass", K_NEURO, 6}, {"drum and bass bass", K_NEURO, 6}, {"filthy", K_NEURO, 3}, {"edgy", K_NEURO, 2}, {"gnarly", K_NEURO, 3},
+        {"reese", K_REESE, 7}, {"detuned bass", K_REESE, 6}, {"talking", K_TALK, 6}, {"talking bass", K_TALK, 8}, {"yoi", K_TALK, 7}, {"yoy", K_TALK, 7}, {"vowel bass", K_TALK, 7}, {"wow bass", K_TALK, 6},
+        {"jump up", K_JUMPUP, 8}, {"jump-up", K_JUMPUP, 8}, {"jumpup", K_JUMPUP, 8}, {"wobble", K_JUMPUP, 3}, {"bouncy bass", K_JUMPUP, 5},
+        {"fm growl", K_GROWL, 8}, {"growl bass", K_GROWL, 8}, {"metallic bass", K_GROWL, 6}, {"fm bass", K_GROWL, 6},
+        {"dnb kick", K_DNBKICK, 8}, {"drum and bass kick", K_DNBKICK, 8}, {"punchy kick", K_DNBKICK, 4}, {"tight kick", K_DNBKICK, 4},
+        {"dnb snare", K_DNBSNARE, 8}, {"snare crack", K_DNBSNARE, 7}, {"crack snare", K_DNBSNARE, 7}, {"tight snare", K_DNBSNARE, 4},
+        {"neuro hit", K_NEUROHIT, 8}, {"stab", K_NEUROHIT, 3}, {"bass stab", K_NEUROHIT, 6}, {"metallic hit", K_NEUROHIT, 5}, {"dnb hit", K_NEUROHIT, 7},
+        {"dnb sub", K_SUBDNB, 8}, {"clean sub", K_SUBDNB, 7}, {"sub bass", K_SUBDNB, 4},
+        {"resample", K_RESAMPLE, 8}, {"monster bass", K_RESAMPLE, 7}, {"brutal", K_RESAMPLE, 4}, {"heavy bass", K_RESAMPLE, 4},
         {"whoosh", K_WHOOSH, 4}, {"swoosh", K_WHOOSH, 4}, {"swish", K_WHOOSH, 3}, {"fly-by", K_WHOOSH, 3}, {"flyby", K_WHOOSH, 3}, {"pass by", K_WHOOSH, 2.5},
     };
     for (const V& v : votes) if (has(p, v.w)) { r.score[v.k] += v.v; r.understood.push_back(v.w); }
@@ -272,6 +284,7 @@ struct Result { int sampleRate = 48000; std::vector<float> L, R; Recipe recipe; 
 
 }} // namespace vv::sd
 #include "sound_models.hpp"
+#include "dnb_models.hpp"
 namespace vv { namespace sd {
 
 inline void renderModel(const std::string& prompt, const Controls& c, int kind, Rng& rng, Result& out) {
@@ -291,6 +304,9 @@ inline void renderModel(const std::string& prompt, const Controls& c, int kind, 
     case K_SCAN: scanner(x); break; case K_UI: uiBlips(x); break; case K_TRANSFORM: transform(x); break; case K_ENERGY: energy(x); break;
     case K_HOOVER: hoover(x); break; case K_808: sub808(x); break; case K_FALL: fall(x); break; case K_ACID: acid(x); break;
     case K_DRONE: drone(x); break; case K_PULSES: pulses(x); break;
+    case K_NEURO: dnb::neuro(x); break; case K_REESE: dnb::reese(x); break; case K_TALK: dnb::talking(x); break; case K_JUMPUP: dnb::jumpUp(x); break;
+    case K_GROWL: dnb::growl(x); break; case K_DNBKICK: dnb::kick(x); break; case K_DNBSNARE: dnb::snare(x); break; case K_NEUROHIT: dnb::hit(x); break;
+    case K_SUBDNB: dnb::sub(x); break; case K_RESAMPLE: dnb::resampled(x); break;
     default: break;
     }
 }

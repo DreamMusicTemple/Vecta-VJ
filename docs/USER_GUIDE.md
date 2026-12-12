@@ -53,6 +53,8 @@ Sets (compositions), banks and shaders are shared between the app and the plug-i
 - **Recording in the plug-in** places each picture at the moment its sound is heard (the host renders sound ahead of time), so picture and sound line up in the file.
 - **Clip menu** (hold a clip): now a scrolling popover — **Attach to a drum pad…** adds the clip to that pad's clips, **Attach to a synth…** makes it launch on that synth's notes, and **Move or swap…** then tap the destination slot.
 - **Clip triggers** (hold a clip → Clip triggers…, or the MPC page): every pad and synth that launches clips on one screen — which clip, how it plays, **length** (until replaced, 4 / 2 / 1 bars, ½ bar, 1/4, 1/8, 1/16), every Nth hit, chance, softest hit, **after N launches** go to a scene / next / random scene / stop, **choke groups** (pads use their drum choke group) and a **punch-in** held while the clip plays.
+- **64 synth presets** (twice as many), including a drum & bass set — neuro, reese, talking, jump-up and FM growl basses.
+- **GENERATE: Drum & bass**: neuro, reese, talking ("yoy") and jump-up basses, FM growls, a resampled monster bass, a clean DnB sub, DnB kick, snare crack and neuro stabs — FM and detuned sources, noise fur, mid-focused diode drive, tempo-synced talking motion, a second resampling stage and a mono sub below 110 Hz.
 - **Smoother sliders**: a moving slider sends its value straight to the sound engine and updates the rest of the interface less often, which keeps sound and picture steady while you play.
 
 ### MPC pads and a 16-track drum machine
@@ -1211,7 +1213,7 @@ The starter patch: Tunnel → Kaleidoscope → Mix (Add) → Out, with the Mix o
 
 ### Presets
 
-- Tap **Presets** at the top of the panel. **Factory** holds 32 sounds — Temple Sub, Rubber Acid, Reese Grinder, Velvet Pad, Glass Choir, Nebula Strings, Solar Lead, Sync Screamer, Square Hero, Crystal Pluck, Kalimba Drops, Pyramid Arp, Electric Tines, Dusty Organ, Stargate Drone, Cymatic Sweep, Wobble Monolith, Sub Quake, Dark Matter Pad, Shimmer Keys, Analog Brass, Lo-Fi Rhodes, Hoover Rave, Hollow Flute, Chiptune Pulse, Pluto Bell, Metallic Rain, Comb Harp, Ice Arp, Tidal Drone, Laser Zap, Riser Storm — tap one to load it.
+- Tap **Presets** at the top of the panel. **Factory** holds 64 sounds — Temple Sub, Rubber Acid, Reese Grinder, Velvet Pad, Glass Choir, Nebula Strings, Solar Lead, Sync Screamer, Square Hero, Crystal Pluck, Kalimba Drops, Pyramid Arp, Electric Tines, Dusty Organ, Stargate Drone, Cymatic Sweep, Wobble Monolith, Sub Quake, Dark Matter Pad, Shimmer Keys, Analog Brass, Lo-Fi Rhodes, Hoover Rave, Hollow Flute, Chiptune Pulse, Pluto Bell, Metallic Rain, Comb Harp, Ice Arp, Tidal Drone, Laser Zap, Riser Storm, and the drum & bass set: Neuro Talker, Reese Cathedral, Yoi Machine, Jump-Up Bouncer, FM Growl Engine, Diode Monster, Liquid Roller Sub, Wasp Neuro, Hollow Stab, Amen Laser Bass, Halftime Grit, Robot Throat — plus 20 more leads, pads, keys, arps and FX — tap one to load it.
 - **Yours** has 16 slots, saved with the set (so they travel with the set file). Tap an empty slot to save the current sound there and name it. Select one of yours to save over it, rename, delete or export it.
 - **Export** writes the selected preset to a file (.spectra.json); **Export all yours** writes all your slots to one file. **Import…** reads such a file into your empty slots.
 - Loading a preset never changes the MIDI channel you play on. The button shows the name of the last preset you loaded.

@@ -261,6 +261,7 @@
 		0E3DB0EB15088B03FA54099C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeTemplates.generated.swift; sourceTree = "<group>";};
 		0E75325B13E0735140BA8619 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Patch.swift; sourceTree = "<group>";};
 		0E79E973B4F8377593E9997A = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = sound_gen.h; sourceTree = "<group>";};
+		0F4937F3E00940D4CC8F9EA6 = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = dnb_models.hpp; sourceTree = "<group>";};
 		10091AF3424E9DBA292F6971 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-zendots.ttf"; sourceTree = "<group>";};
 		1065DC69501375CFAD9ABECF = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>";};
 		10F5A27F16E4F8FBF94DE24A = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VJSendRender.h; sourceTree = "<group>";};
@@ -606,6 +607,7 @@
 		};
 		7FAB2BB08BDAF812FD01BEC9 = {
 			children = (
+				0F4937F3E00940D4CC8F9EA6,
 				4D5C9CFBE39DDDCAB217E021,
 				2B727FCE7C9A318938C8D0C7,
 			);

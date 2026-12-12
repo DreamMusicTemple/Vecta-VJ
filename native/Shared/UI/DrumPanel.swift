@@ -423,7 +423,7 @@ struct DrumPanel: View {
                 if let p = DrumParams.byKey[key] {
                     PulseBar(title: names[i], text: DrumParams.format(p, d.value(key)), tint: tint, path: "drums:" + key,
                              value: Binding(get: { DrumParams.norm(p, d.value(key)) }, set: { store.setDrum(key, DrumParams.denorm(p, $0)) }),
-                             def: DrumParams.norm(p, p.def))
+                             def: DrumParams.norm(p, p.def), live: { store.setDrumLive(key, DrumParams.denorm(p, $0)) })
                 }
             }
         }
@@ -722,6 +722,7 @@ struct PulseBar: View {
     let path: String?
     @Binding var value: Float
     let def: Float
+    var live: ((Float) -> Void)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: m.s(3)) {
             HStack {
@@ -730,7 +731,7 @@ struct PulseBar: View {
                 Spacer(minLength: 4)
                 Text(text).font(.system(size: m.s(11), weight: .semibold, design: .monospaced)).foregroundStyle(theme.text).lineLimit(1)
             }
-            VJSlider(value: $value, range: 0...1, def: def, path: path, height: m.s(28), label: title)
+            VJSlider(value: $value, range: 0...1, def: def, path: path, height: m.s(28), label: title, live: live)
         }
     }
 }

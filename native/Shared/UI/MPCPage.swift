@@ -186,7 +186,7 @@ struct MPCPage: View {
                 if let p = DrumParams.byKey[k + key] {
                     PulseBar(title: names[i], text: DrumParams.format(p, d.value(p.key)), tint: col, path: "drums:" + p.key,
                              value: Binding(get: { DrumParams.norm(p, d.value(p.key)) }, set: { store.setDrum(p.key, DrumParams.denorm(p, $0)) }),
-                             def: DrumParams.norm(p, p.def))
+                             def: DrumParams.norm(p, p.def), live: { store.setDrumLive(p.key, DrumParams.denorm(p, $0)) })
                 }
             }
         }

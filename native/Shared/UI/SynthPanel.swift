@@ -13,6 +13,9 @@ struct SynthPanel: View {
     @State private var peak: Float = 0
     @State private var tab = "Sound"
     @State private var showPresets = false
+    /// XY / morph pad positions while a finger is on them (the engine follows every move; the set 4× a second)
+    @State private var padLive: [String: Float] = [:]
+    @State private var padCommit: CFTimeInterval = 0
     private let tabs: [(String, [String])] = [
         ("Sound", ["Osc 1", "Osc 2", "Oscillators", "Sub", "Noise", "Mixer", "Filter", "Amp envelope", "Filter envelope", "Mod envelope"]),
         ("Modulation", ["LFO 1", "LFO 2", "LFO 3", "Mod matrix"]),
@@ -147,6 +150,20 @@ struct SynthPanel: View {
 }
 
 extension SynthPanel {
+    func padGesture(_ kx: String, _ ky: String, _ side: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { e in
+                let x = Float(min(max(e.location.x / side, 0), 1)), y = Float(min(max(1 - e.location.y / side, 0), 1))
+                padLive[kx] = x; padLive[ky] = y
+                store.setSynthLive(kx, x); store.setSynthLive(ky, y)
+                let now = CACurrentMediaTime()
+                if now - padCommit >= 0.25 { padCommit = now; store.setSynth(kx, x); store.setSynth(ky, y) }
+            }
+            .onEnded { _ in
+                if let x = padLive[kx], let y = padLive[ky] { store.setSynth(kx, x); store.setSynth(ky, y) }
+                padLive[kx] = nil; padLive[ky] = nil
+            }
+    }
     /// A compact dropdown for one choice parameter.
     func menu(_ key: String) -> some View {
         let p = SpectraParams.byKey[key]!
@@ -232,7 +249,7 @@ extension SynthPanel {
             }
             GeometryReader { g in
                 let side = min(g.size.width, m.s(220))
-                let x = CGFloat(store.curSynth.value("abcd.x")), y = CGFloat(store.curSynth.value("abcd.y"))
+                let x = CGFloat(padLive["abcd.x"] ?? store.curSynth.value("abcd.x")), y = CGFloat(padLive["abcd.y"] ?? store.curSynth.value("abcd.y"))
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6).fill(theme.bg).overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
                     Path { p in p.move(to: CGPoint(x: side / 2, y: 0)); p.addLine(to: CGPoint(x: side / 2, y: side)); p.move(to: CGPoint(x: 0, y: side / 2)); p.addLine(to: CGPoint(x: side, y: side / 2)) }
@@ -251,10 +268,7 @@ extension SynthPanel {
                 .frame(width: side, height: side)
                 .opacity(on ? 1 : 0.55)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { e in
-                    store.setSynth("abcd.x", Float(min(max(e.location.x / side, 0), 1)))
-                    store.setSynth("abcd.y", Float(min(max(1 - e.location.y / side, 0), 1)))
-                })
+                .gesture(padGesture("abcd.x", "abcd.y", side))
                 .onTapGesture(count: 2) { store.setSynth("abcd.x", 0.5); store.setSynth("abcd.y", 0.5) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Morph pad")
@@ -281,7 +295,7 @@ extension SynthPanel {
         shell("XY pad") {
             GeometryReader { g in
                 let side = min(g.size.width, m.s(220))
-                let x = CGFloat(store.curSynth.value("xy.x")), y = CGFloat(store.curSynth.value("xy.y"))
+                let x = CGFloat(padLive["xy.x"] ?? store.curSynth.value("xy.x")), y = CGFloat(padLive["xy.y"] ?? store.curSynth.value("xy.y"))
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6).fill(theme.bg).overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
                     Path { p in p.move(to: CGPoint(x: side / 2, y: 0)); p.addLine(to: CGPoint(x: side / 2, y: side)); p.move(to: CGPoint(x: 0, y: side / 2)); p.addLine(to: CGPoint(x: side, y: side / 2)) }
@@ -291,10 +305,7 @@ extension SynthPanel {
                 }
                 .frame(width: side, height: side)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { e in
-                    store.setSynth("xy.x", Float(min(max(e.location.x / side, 0), 1)))
-                    store.setSynth("xy.y", Float(min(max(1 - e.location.y / side, 0), 1)))
-                })
+                .gesture(padGesture("xy.x", "xy.y", side))
                 .onTapGesture(count: 2) { store.setSynth("xy.x", 0.5); store.setSynth("xy.y", 0.5) }
                 .accessibilityLabel("XY pad")
                 .frame(maxWidth: .infinity)

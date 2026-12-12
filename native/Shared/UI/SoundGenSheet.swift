@@ -24,9 +24,13 @@ struct SoundGenSheet: View {
     @State private var busy = false
     @State private var info = ""
     @State private var last: (data: Data, name: String)?
+    @State private var pickKind = false
+    @State private var pickPad = false
+    @State private var openCat: String?
 
     static let ideas = ["punchy kick", "tight snare crack", "crisp closed hat", "808 sub drop", "metal clank", "glass shatter",
-                        "laser zap", "deep cinematic hit", "water droplet", "whip crack", "vinyl noise burst", "robot voice"]
+                        "laser zap", "deep cinematic hit", "water droplet", "whip crack", "vinyl noise burst", "robot voice",
+                        "neuro bass", "talking bass yoy", "jump up bass", "reese bass", "fm growl", "dnb snare crack", "dnb kick", "neuro hit", "resampled monster bass"]
 
     private static let kinds: [(category: String, items: [(Int, String)])] = {
         var cats: [String: [(Int, String)]] = [:], order: [String] = []
@@ -39,6 +43,33 @@ struct SoundGenSheet: View {
     }()
     private var kindName: String { kind < 0 ? "From the description" : String(cString: vsg_kind_name(Int32(kind))) }
 
+    private var kindList: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                kindRow("From the description", -1)
+                ForEach(Self.kinds, id: \.category) { c in
+                    Button { openCat = openCat == c.category ? nil : c.category } label: {
+                        HStack {
+                            Text(c.category).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
+                            Spacer()
+                            Image(systemName: openCat == c.category ? "chevron.down" : "chevron.right").foregroundStyle(theme.muted)
+                        }.padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    if openCat == c.category { ForEach(c.items, id: \.0) { k in kindRow(k.1, k.0, indent: 14) } }
+                }
+            }.padding(.vertical, 6)
+        }
+        .frame(width: 300).frame(minHeight: 300, idealHeight: 560, maxHeight: 700)
+        .background(theme.panel)
+        .onAppear { if kind >= 0 { openCat = Self.kinds.first { $0.items.contains { $0.0 == kind } }?.category } }
+    }
+    private func kindRow(_ t: String, _ k: Int, indent: CGFloat = 0) -> some View {
+        Button { kind = k; pickKind = false } label: {
+            HStack { Text(t).foregroundStyle(theme.text); Spacer(); if kind == k { Image(systemName: "checkmark").foregroundStyle(theme.accent) } }
+                .padding(.leading, 14 + indent).padding(.trailing, 14).frame(minHeight: 40).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -48,17 +79,24 @@ struct SoundGenSheet: View {
                     FlowChips { ForEach(Self.ideas, id: \.self) { i in Chip(title: i, on: prompt == i) { prompt = i } } }
                     HStack {
                         Text("Sound type").foregroundStyle(theme.muted)
-                        Menu {
-                            Button("From the description") { kind = -1 }
-                            ForEach(Self.kinds, id: \.category) { c in
-                                Menu(c.category) { ForEach(c.items, id: \.0) { k in Button(k.1) { kind = k.0 } } }
-                            }
-                        } label: { Text(kindName).font(.system(size: 15, weight: .semibold)) }
+                        // popovers, not system menus: they scroll and don't blur the live output behind them
+                        Button { pickKind = true } label: { Text(kindName).font(.system(size: 15, weight: .semibold)) }
+                            .popover(isPresented: $pickKind) { kindList }
                         Spacer()
                         Text("Pad").foregroundStyle(theme.muted)
-                        Menu { ForEach(0..<DrumParams.tracks, id: \.self) { p in Button("Pad \(p + 1)") { pad = p } } } label: {
-                            Text("\(pad + 1)").font(.system(size: 15, weight: .semibold, design: .monospaced))
-                        }
+                        Button { pickPad = true } label: { Text("\(pad + 1)").font(.system(size: 15, weight: .semibold, design: .monospaced)) }
+                            .popover(isPresented: $pickPad) {
+                                LazyVGrid(columns: Array(repeating: GridItem(.fixed(56), spacing: 6), count: 4), spacing: 6) {
+                                    ForEach(0..<DrumParams.tracks, id: \.self) { p in
+                                        Button { pad = p; pickPad = false } label: {
+                                            Text("\(p + 1)").font(.system(size: 16, weight: .bold)).frame(width: 56, height: 48)
+                                                .foregroundStyle(pad == p ? theme.bg : theme.text)
+                                                .background(RoundedRectangle(cornerRadius: 6).fill(pad == p ? theme.accent : theme.panel2))
+                                        }.buttonStyle(.plain).accessibilityLabel("Pad \(p + 1)")
+                                    }
+                                }
+                                .padding(12).background(theme.panel)
+                            }
                     }
                     slider("Length", String(format: "%.2f s", seconds), $seconds, 0.1...8, 1)
                     slider("Brightness", pct(bright), $bright, 0...1, 0.5)

@@ -28,6 +28,11 @@ public final class DrumLive: ObservableObject {
 /// engine, anything else that changes `comp.drums` (loading a set, undo, the plug-in restoring a project) is picked up
 /// by `syncDrums()` once per frame, which only sends what changed.
 extension VJStore {
+    /// While a slider is dragged: straight to the engine; the set catches up at a lower rate.
+    public func setDrumLive(_ key: String, _ value: Float) {
+        guard let p = DrumParams.byKey[key] else { return }
+        spectra.setDrum(key, min(max(value, p.min), p.max))
+    }
     public func setDrum(_ key: String, _ value: Float) {
         guard let p = DrumParams.byKey[key] else { return }
         var v = min(max(value, p.min), p.max)

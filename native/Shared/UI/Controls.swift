@@ -28,7 +28,8 @@ struct VJSlider: View {
         dragValue = v
         live?(v)
         let now = CACurrentMediaTime()
-        if now - lastCommit >= (live == nil ? 1.0 / 60 : 1.0 / 20) { value = v; lastCommit = now }
+        // engine parameters (a live path) reach the set 4× a second; visual ones 30× (they draw from the set)
+        if now - lastCommit >= (live == nil ? 1.0 / 30 : 0.25) { value = v; lastCommit = now }
     }
 
     private func frac(_ v: Float) -> CGFloat {

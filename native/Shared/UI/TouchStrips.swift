@@ -138,7 +138,8 @@ struct PulseFXPage: View {
                     if let pp = DrumParams.byKey[k + "." + p.0] {
                         Text(p.1).font(.system(size: m.s(9), weight: .bold)).foregroundStyle(theme.muted)
                         VJSlider(value: Binding(get: { DrumParams.norm(pp, d.value(pp.key)) }, set: { store.setDrum(pp.key, DrumParams.denorm(pp, $0)) }),
-                                 range: 0...1, def: 0, path: "drums:" + pp.key, height: m.s(24), label: "Pad \(t + 1) \(p.1)")
+                                 range: 0...1, def: 0, path: "drums:" + pp.key, height: m.s(24), label: "Pad \(t + 1) \(p.1)",
+                                 live: { store.setDrumLive(pp.key, DrumParams.denorm(pp, $0)) })
                     }
                 }
             }

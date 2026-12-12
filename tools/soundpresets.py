@@ -154,6 +154,138 @@ SYNTH = [
         "noise.type": "White", "noise.level": 1, "o1.level": 0, "o2.level": 0, "flt.type": "HP 12", "flt.cutoff": 300, "flt.res": .4,
         "lfo1.wave": "Saw up", "lfo1.rate": .1, "lfo1.dst": "Cutoff", "lfo1.amt": .9, "aenv.a": 3.0, "aenv.s": 1, "aenv.r": 2.0,
         "pha.mix": .3, "rev.mix": .6, "rev.size": .9, "mix.level": .8}),
+    # ---- 32 more (Vektur VJ 1.0): drum & bass, neurofunk and jump-up basses, plus leads, pads, keys and FX
+    dict(name="Neuro Talker", cat="DnB Bass", sound={
+        "o1.wave": "Saw", "o2.wave": "Square", "o1.oct": -1, "o2.oct": -1, "o2.fine": 9, "ring.level": .35, "sub.level": .7, "sub.wave": "Sine",
+        "flt.type": "BP 24", "flt.cutoff": 900, "flt.res": .55, "flt.drive": .6, "flt.sat": .5, "mix.drive": .6,
+        "lfo1.wave": "Sine", "lfo1.sync": 1, "lfo1.div": "1/8", "lfo1.dst": "Cutoff", "lfo1.amt": .6, "lfo1.retrig": "On each note",
+        "lfo2.wave": "Triangle", "lfo2.sync": 1, "lfo2.div": "1/4", "lfo2.dst": "Ring mod", "lfo2.amt": .4,
+        "voice.mode": "Mono", "glide.time": .03, "aenv.a": .002, "aenv.s": 1, "aenv.r": .06, "mix.level": .8}),
+    dict(name="Reese Cathedral", cat="DnB Bass", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o1.oct": -1, "o2.oct": -1, "o2.fine": 24, "uni.voices": 5, "uni.detune": .45, "uni.spread": .6,
+        "sub.level": .75, "flt.type": "Ladder", "flt.cutoff": 1100, "flt.res": .3, "flt.drive": .5,
+        "lfo1.wave": "Smooth random", "lfo1.rate": .25, "lfo1.dst": "Unison detune", "lfo1.amt": .35, "pha.mix": .35, "pha.rate": .12,
+        "voice.mode": "Mono", "glide.time": .05, "mix.drive": .45, "mix.level": .72, "aenv.r": .12}),
+    dict(name="Yoi Machine", cat="DnB Bass", sound={
+        "o1.wave": "Morph", "o1.morph": .6, "o2.wave": "Saw", "o1.oct": -1, "o2.oct": -1, "o2.level": .6, "sub.level": .7,
+        "flt.type": "BP 12", "flt.cutoff": 700, "flt.res": .7, "flt.drive": .5, "flt.morph": .5,
+        "lfo1.wave": "Triangle", "lfo1.sync": 1, "lfo1.div": "1/8 T", "lfo1.dst": "Cutoff", "lfo1.amt": .7, "lfo1.retrig": "On each note",
+        "lfo2.wave": "Sine", "lfo2.sync": 1, "lfo2.div": "1/8 T", "lfo2.dst": "Morph 1", "lfo2.amt": .6, "lfo2.retrig": "On each note",
+        "voice.mode": "Mono", "glide.time": .04, "mix.drive": .55, "mix.level": .78}),
+    dict(name="Jump-Up Bouncer", cat="DnB Bass", sound={
+        "o1.wave": "Square", "o2.wave": "Sine", "o1.oct": -1, "o2.oct": 0, "o2.level": .5, "sub.level": .8,
+        "flt.type": "LP 24", "flt.cutoff": 500, "flt.res": .5, "flt.env": .6, "fenv.a": .001, "fenv.d": .12, "fenv.s": .1,
+        "menv.dest": "Pitch", "menv.amt": .25, "menv.a": .001, "menv.d": .06, "menv.s": 0,
+        "lfo1.wave": "Square", "lfo1.sync": 1, "lfo1.div": "1/16", "lfo1.dst": "Cutoff", "lfo1.amt": .4,
+        "voice.mode": "Mono", "glide.time": .07, "mix.drive": .5, "mix.level": .82}),
+    dict(name="FM Growl Engine", cat="DnB Bass", sound={
+        "o1.wave": "Sine", "o2.wave": "Sine", "o1.oct": -1, "o2.oct": 0, "o2.semi": 7, "ring.level": .7, "o2.level": .6, "sub.level": .6,
+        "flt.type": "Comb", "flt.cutoff": 1500, "flt.res": .6, "mix.drive": .7, "flt.drive": .6,
+        "lfo1.wave": "Saw down", "lfo1.sync": 1, "lfo1.div": "1/8", "lfo1.dst": "Ring mod", "lfo1.amt": .5,
+        "lfo2.wave": "Chaos", "lfo2.rate": 3, "lfo2.dst": "Cutoff", "lfo2.amt": .3, "voice.mode": "Mono", "mix.level": .75}),
+    dict(name="Diode Monster", cat="DnB Bass", sound={
+        "o1.wave": "Pulse", "o1.pw": .2, "o1.pwm": .5, "o2.wave": "Saw", "o1.oct": -1, "o2.oct": -1, "o2.fine": -12, "sub.level": .7,
+        "noise.type": "Digital", "noise.level": .12, "flt.type": "SEM", "flt.cutoff": 1300, "flt.res": .4, "flt.morph": .7, "flt.drive": .8, "flt.sat": .7,
+        "lfo1.wave": "Sample & hold", "lfo1.sync": 1, "lfo1.div": "1/16", "lfo1.dst": "Cutoff", "lfo1.amt": .45,
+        "voice.mode": "Mono", "mix.drive": .8, "mix.level": .7}),
+    dict(name="Liquid Roller Sub", cat="DnB Bass", sound={
+        "o1.wave": "Sine", "o2.wave": "Triangle", "o1.oct": -1, "o2.oct": -1, "o2.level": .3, "sub.level": .9, "sub.wave": "Sine",
+        "flt.type": "LP 24", "flt.cutoff": 600, "flt.res": .05, "mix.drive": .2, "voice.mode": "Legato", "glide.time": .08,
+        "aenv.a": .004, "aenv.s": 1, "aenv.r": .2, "mix.level": .85}),
+    dict(name="Wasp Neuro", cat="DnB Bass", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.sync": 1, "o2.semi": 12, "o1.oct": -1, "o2.oct": -1, "sub.level": .65,
+        "flt.type": "BP 24", "flt.cutoff": 1600, "flt.res": .6, "flt.drive": .7, "mix.drive": .6,
+        "menv.dest": "Sync sweep", "menv.amt": .8, "menv.a": .001, "menv.d": .25, "menv.s": .2,
+        "lfo1.wave": "Triangle", "lfo1.sync": 1, "lfo1.div": "1/16 T", "lfo1.dst": "Sync sweep", "lfo1.amt": .5,
+        "voice.mode": "Mono", "glide.time": .02, "mix.level": .72}),
+    dict(name="Hollow Stab", cat="DnB Bass", sound={
+        "o1.wave": "Square", "o2.wave": "Saw", "o2.semi": 7, "o2.level": .6, "flt.type": "BP 12", "flt.cutoff": 1200, "flt.res": .45,
+        "flt.env": .5, "fenv.a": .001, "fenv.d": .15, "fenv.s": 0, "aenv.a": .001, "aenv.d": .25, "aenv.s": 0, "aenv.r": .1,
+        "mix.drive": .55, "rev.mix": .2, "dly.mix": .2, "dly.div": "1/8 T", "mix.level": .8}),
+    dict(name="Amen Laser Bass", cat="DnB Bass", sound={
+        "o1.wave": "Saw", "o1.oct": -1, "o2.level": 0, "sub.level": .7, "flt.type": "Acid", "flt.cutoff": 450, "flt.res": .75, "flt.env": .8,
+        "fenv.a": .001, "fenv.d": .1, "fenv.s": 0, "menv.dest": "Pitch", "menv.amt": .4, "menv.a": .001, "menv.d": .04, "menv.s": 0,
+        "voice.mode": "Mono", "glide.time": .03, "mix.drive": .5, "mix.level": .8}),
+    dict(name="Halftime Grit", cat="DnB Bass", sound={
+        "o1.wave": "Morph", "o1.morph": .8, "o2.wave": "Pulse", "o2.pw": .1, "o1.oct": -1, "o2.oct": -1, "sub.level": .75,
+        "noise.type": "Metallic", "noise.level": .1, "flt.type": "Notch", "flt.cutoff": 800, "flt.res": .5, "flt.drive": .7,
+        "lfo1.wave": "Sine", "lfo1.sync": 1, "lfo1.div": "1/4", "lfo1.dst": "Cutoff", "lfo1.amt": .7,
+        "voice.mode": "Mono", "mix.drive": .7, "mix.level": .72}),
+    dict(name="Robot Throat", cat="DnB Bass", sound={
+        "o1.wave": "Pulse", "o1.pw": .35, "o2.wave": "Morph", "o2.morph": .3, "o1.oct": -1, "o2.oct": -1, "sub.level": .7, "ring.level": .25,
+        "flt.type": "BP 24", "flt.cutoff": 500, "flt.res": .8, "flt.drive": .5,
+        "mm1.src": "Mod wheel", "mm1.dst": "Cutoff", "mm1.amt": .8, "mm2.src": "XY X", "mm2.dst": "Morph 2", "mm2.amt": .7,
+        "lfo1.wave": "Smooth random", "lfo1.sync": 1, "lfo1.div": "1/8", "lfo1.dst": "Cutoff", "lfo1.amt": .35,
+        "voice.mode": "Mono", "mix.drive": .6, "mix.level": .75}),
+    dict(name="Supersaw Anthem", cat="Lead", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.fine": 10, "uni.voices": 7, "uni.detune": .4, "uni.spread": 1,
+        "flt.type": "LP 24", "flt.cutoff": 6000, "flt.res": .15, "aenv.a": .01, "aenv.s": .9, "aenv.r": .4,
+        "cho.mix": .3, "dly.mix": .25, "dly.div": "1/8.", "rev.mix": .35, "rev.size": .75, "mix.level": .65}),
+    dict(name="Vowel Lead", cat="Lead", sound={
+        "o1.wave": "Morph", "o1.morph": .4, "o2.wave": "Saw", "o2.level": .4, "flt.type": "BP 12", "flt.cutoff": 1400, "flt.res": .5,
+        "lfo1.wave": "Triangle", "lfo1.rate": 1.2, "lfo1.dst": "Cutoff", "lfo1.amt": .45, "wheel.vib": .7, "voice.mode": "Legato", "glide.time": .08,
+        "dly.mix": .2, "rev.mix": .2}),
+    dict(name="Detroit Stab", cat="Keys", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.semi": 7, "o2.fine": 5, "flt.type": "LP 24", "flt.cutoff": 2200, "flt.res": .3, "flt.env": .5,
+        "fenv.a": .001, "fenv.d": .2, "fenv.s": .1, "aenv.a": .001, "aenv.d": .35, "aenv.s": 0, "aenv.r": .2, "dly.mix": .3, "dly.div": "1/8.", "rev.mix": .3}),
+    dict(name="Glass Mallets", cat="Keys", sound={
+        "o1.wave": "Sine", "o2.wave": "Sine", "o2.oct": 2, "o2.semi": 7, "o2.level": .35, "ring.level": .2,
+        "aenv.a": .001, "aenv.d": .8, "aenv.s": 0, "aenv.r": .6, "flt.type": "LP 12", "flt.cutoff": 8000, "rev.mix": .4, "rev.size": .7}),
+    dict(name="Warm Juno Pad", cat="Pad", sound={
+        "o1.wave": "Saw", "o2.wave": "Pulse", "o2.pw": .4, "o2.pwm": .5, "flt.type": "LP 24", "flt.cutoff": 1500, "flt.res": .1,
+        "aenv.a": .9, "aenv.s": .9, "aenv.r": 2, "cho.mix": .6, "cho.depth": .6, "rev.mix": .35, "mix.level": .65}),
+    dict(name="Frozen Horizon", cat="Pad", sound={
+        "o1.wave": "Morph", "o1.morph": .1, "o2.wave": "Triangle", "o2.oct": 1, "o2.level": .4, "uni.voices": 3, "uni.detune": .2, "uni.spread": .9,
+        "noise.type": "Pink", "noise.level": .08, "flt.type": "LP 12", "flt.cutoff": 2500, "aenv.a": 2.5, "aenv.s": 1, "aenv.r": 4,
+        "lfo1.wave": "Smooth random", "lfo1.rate": .1, "lfo1.dst": "Morph 1", "lfo1.amt": .5, "pha.mix": .25, "rev.mix": .6, "rev.size": .95}),
+    dict(name="Sacred Choir", cat="Pad", sound={
+        "o1.wave": "Morph", "o1.morph": .35, "o2.wave": "Morph", "o2.morph": .65, "o2.fine": 6, "flt.type": "BP 12", "flt.cutoff": 1100, "flt.res": .3,
+        "aenv.a": 1.2, "aenv.s": .9, "aenv.r": 3, "lfo1.wave": "Sine", "lfo1.rate": .15, "lfo1.dst": "Cutoff", "lfo1.amt": .25,
+        "cho.mix": .5, "rev.mix": .55, "rev.size": .9, "mix.level": .65}),
+    dict(name="Gated Trance Pad", cat="Pad", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.fine": 9, "uni.voices": 5, "uni.detune": .3, "uni.spread": .9, "flt.type": "LP 24", "flt.cutoff": 3500,
+        "lfo1.wave": "Square", "lfo1.sync": 1, "lfo1.div": "1/16", "lfo1.dst": "Amp level", "lfo1.amt": .9, "lfo1.pol": "Unipolar +",
+        "aenv.a": .05, "aenv.s": 1, "aenv.r": .6, "dly.mix": .2, "rev.mix": .35, "mix.level": .62}),
+    dict(name="Twin Arp", cat="Arp", sound={
+        "o1.wave": "Square", "o2.wave": "Saw", "o2.semi": 12, "o2.level": .4, "flt.type": "LP 24", "flt.cutoff": 2600, "flt.env": .4,
+        "fenv.d": .15, "fenv.s": .1, "aenv.a": .001, "aenv.d": .2, "aenv.s": .3, "arp.on": 1, "arp.mode": "Up / Down", "arp.oct": 2, "arp.div": "1/16",
+        "dly.mix": .3, "dly.div": "1/8.", "rev.mix": .2}),
+    dict(name="Random Ritual Arp", cat="Arp", sound={
+        "o1.wave": "Triangle", "o2.wave": "Sine", "o2.oct": 1, "o2.level": .5, "aenv.a": .001, "aenv.d": .3, "aenv.s": 0, "aenv.r": .3,
+        "arp.on": 1, "arp.mode": "Random", "arp.oct": 3, "arp.div": "1/16 T", "arp.latch": 1, "pha.mix": .3, "dly.mix": .35, "dly.div": "1/4 T", "rev.mix": .4}),
+    dict(name="Deep Organ", cat="Keys", sound={
+        "o1.wave": "Sine", "o2.wave": "Sine", "o2.oct": 1, "o2.level": .6, "sub.level": .5, "sub.wave": "Sine", "aenv.a": .005, "aenv.s": 1, "aenv.r": .08,
+        "lfo1.wave": "Sine", "lfo1.rate": 6, "lfo1.dst": "Amp level", "lfo1.amt": .1, "cho.mix": .4, "rev.mix": .25}),
+    dict(name="Bit Lead", cat="Lead", sound={
+        "o1.wave": "Pulse", "o1.pw": .25, "o2.wave": "Square", "o2.semi": 12, "o2.level": .3, "noise.type": "Digital", "noise.level": .05,
+        "voice.mode": "Mono", "glide.time": .04, "flt.type": "LP 12", "flt.cutoff": 7000, "dly.mix": .25, "dly.div": "1/16", "mix.level": .65}),
+    dict(name="Cosmic Sweep FX", cat="FX", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o2.fine": 30, "noise.type": "White", "noise.level": .3, "flt.type": "BP 24", "flt.cutoff": 400, "flt.res": .7,
+        "lfo1.wave": "Saw up", "lfo1.rate": .15, "lfo1.dst": "Cutoff", "lfo1.amt": .95, "aenv.a": 1.5, "aenv.s": 1, "aenv.r": 3,
+        "pha.mix": .4, "dly.mix": .3, "rev.mix": .6, "rev.size": .9}),
+    dict(name="Alarm Siren FX", cat="FX", sound={
+        "o1.wave": "Square", "o2.level": 0, "lfo1.wave": "Triangle", "lfo1.rate": 1.5, "lfo1.dst": "Pitch", "lfo1.amt": .5,
+        "flt.type": "LP 12", "flt.cutoff": 4000, "aenv.s": 1, "dly.mix": .2, "rev.mix": .3}),
+    dict(name="Impact Drop FX", cat="FX", sound={
+        "o1.wave": "Sine", "o2.wave": "Saw", "o1.oct": -1, "o2.level": .3, "noise.type": "Pink", "noise.level": .4, "sub.level": .8,
+        "menv.dest": "Pitch", "menv.amt": 1, "menv.a": .001, "menv.d": 1.2, "menv.s": 0, "flt.type": "LP 24", "flt.cutoff": 1500,
+        "aenv.a": .001, "aenv.d": 2, "aenv.s": 0, "aenv.r": 1, "mix.drive": .5, "rev.mix": .45, "rev.size": .85}),
+    dict(name="Dub Chord", cat="Keys", sound={
+        "o1.wave": "Saw", "o2.wave": "Square", "o2.semi": 3, "o2.level": .6, "flt.type": "LP 24", "flt.cutoff": 1300, "flt.res": .35, "flt.env": .4,
+        "fenv.d": .25, "fenv.s": .05, "aenv.a": .002, "aenv.d": .3, "aenv.s": 0, "aenv.r": .3, "dly.mix": .45, "dly.div": "1/4.", "dly.fb": .6, "rev.mix": .3}),
+    dict(name="Shimmer Bells", cat="Keys", sound={
+        "o1.wave": "Sine", "o2.wave": "Triangle", "o2.oct": 2, "o2.level": .4, "ring.level": .3, "aenv.a": .001, "aenv.d": 1.5, "aenv.s": 0, "aenv.r": 1.5,
+        "cho.mix": .3, "dly.mix": .3, "dly.div": "1/8.", "rev.mix": .55, "rev.size": .9}),
+    dict(name="Tape Wobble Keys", cat="Keys", sound={
+        "o1.wave": "Triangle", "o2.wave": "Sine", "o2.oct": 1, "o2.level": .4, "lfo1.wave": "Smooth random", "lfo1.rate": .8, "lfo1.dst": "Fine tune", "lfo1.amt": .25,
+        "flt.type": "LP 12", "flt.cutoff": 2500, "aenv.a": .003, "aenv.d": .8, "aenv.s": .3, "aenv.r": .5, "cho.mix": .35, "rev.mix": .25}),
+    dict(name="Pulsar Drone", cat="Drone", sound={
+        "o1.wave": "Saw", "o2.wave": "Saw", "o1.oct": -2, "o2.oct": -1, "o2.fine": 7, "sub.level": .5, "voice.mode": "Drone",
+        "flt.type": "LP 36", "flt.cutoff": 500, "flt.res": .4, "lfo1.wave": "Sine", "lfo1.sync": 1, "lfo1.div": "1/4", "lfo1.dst": "Cutoff", "lfo1.amt": .4,
+        "aenv.a": 2, "aenv.s": 1, "aenv.r": 4, "rev.mix": .5, "rev.size": .9, "mix.level": .7}),
+    dict(name="Vortex Pluck", cat="Pluck", sound={
+        "o1.wave": "Saw", "o2.wave": "Square", "o2.semi": 12, "o2.level": .3, "flt.type": "LP 24", "flt.cutoff": 900, "flt.res": .35, "flt.env": .7,
+        "fenv.a": .001, "fenv.d": .18, "fenv.s": 0, "aenv.a": .001, "aenv.d": .3, "aenv.s": 0, "aenv.r": .25, "dly.mix": .3, "dly.div": "1/8.", "rev.mix": .3}),
 ]
 
 # ------------------------------------------------------------------------------------------------ Vektur Pulse
@@ -418,7 +550,7 @@ def resolve_synth():
             assert q["min"] <= v <= q["max"], (pr["name"], k, v)
             p[k] = float(v)
         out.append(dict(name=pr["name"], cat=pr["cat"], p=p))
-    assert len(out) == 32 and len({o["name"] for o in out}) == 32
+    assert len(out) == 64 and len({o["name"] for o in out}) == 64
     return out
 
 
@@ -462,12 +594,12 @@ def swift_steps(st):
 
 def main():
     S, D = resolve_synth(), resolve_drums()
-    js = ("/* Generated by tools/soundpresets.py — do not edit. Factory presets: 32 Vektur Spectra sounds, 32 Vektur Pulse kits with grooves. */\n"
+    js = ("/* Generated by tools/soundpresets.py — do not edit. Factory presets: 64 Vektur Spectra sounds, 32 Vektur Pulse kits with grooves. */\n"
           "const SYNTH_FACTORY = " + json.dumps(S, ensure_ascii=False) + ";\n"
           "const DRUM_FACTORY = " + json.dumps(D, ensure_ascii=False) + ";\n")
     open(os.path.join(ROOT, "web/sound-presets.js"), "w").write(js)
     sw = ["// Generated by tools/soundpresets.py — do not edit.", "import Foundation", "",
-          "/// Factory presets: 32 Vektur Spectra sounds and 32 Vektur Pulse kits with their grooves.",
+          "/// Factory presets: 64 Vektur Spectra sounds and 32 Vektur Pulse kits with their grooves.",
           "public enum SoundPresetsFactory {",
           "    public static let synth: [SynthPreset] = ["]
     for r in S:
