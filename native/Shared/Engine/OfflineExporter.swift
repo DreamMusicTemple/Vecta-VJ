@@ -49,8 +49,13 @@ public final class OfflineExporter {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
         guard let dir = OutputRecorder.folder else { throw ExportError.writer("no Recordings folder") }
         let url = dir.appendingPathComponent("Vektur VJ export \(f.string(from: Date())).\(o.hevc ? "mov" : "mp4")")
+        // Picture and sound are written to two files and joined at the end (no re-encoding): one writer with two
+        // non-real-time inputs can stall, each waiting for the other to get ahead (AVAssetWriter interleaving).
+        let tmp = FileManager.default.temporaryDirectory
+        let vURL = tmp.appendingPathComponent("vj-export-video.\(o.hevc ? "mov" : "mp4")"), aURL = tmp.appendingPathComponent("vj-export-audio.m4a")
+        try? FileManager.default.removeItem(at: vURL); try? FileManager.default.removeItem(at: aURL)
         let w: AVAssetWriter
-        do { w = try AVAssetWriter(outputURL: url, fileType: o.hevc ? .mov : .mp4) } catch { throw ExportError.writer(error.localizedDescription) }
+        do { w = try AVAssetWriter(outputURL: vURL, fileType: o.hevc ? .mov : .mp4) } catch { throw ExportError.writer(error.localizedDescription) }
         let px = o.width * o.height
         let bitrate = Int(Double(px) * fps * (o.hevc ? 0.12 : 0.2))   // generous: offline, quality over size
         let vi = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -64,9 +69,18 @@ public final class OfflineExporter {
         guard w.canAdd(vi) else { throw ExportError.writer("video settings not supported") }
         w.add(vi)
         let afmt = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)!
-        let ai = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 2, AVSampleRateKey: sr, AVEncoderBitRateKey: 256_000])
-        ai.expectsMediaDataInRealTime = false
-        if w.canAdd(ai) { w.add(ai) }
+        var af: AVAudioFile?   // set to nil to close the file before the join
+        do {
+            af = try AVAudioFile(forWriting: aURL, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 2, AVSampleRateKey: sr, AVEncoderBitRateKey: 256_000],
+                                 commonFormat: .pcmFormatFloat32, interleaved: false)
+        } catch { throw ExportError.writer("audio: " + error.localizedDescription) }
+        let abuf = AVAudioPCMBuffer(pcmFormat: afmt, frameCapacity: 4096)!
+        func writeAudio(_ L: [Float], _ R: [Float], _ n: Int) throws {
+            guard let ch = abuf.floatChannelData else { return }
+            for j in 0..<n { ch[0][j] = L[j]; ch[1][j] = R[j] }
+            abuf.frameLength = AVAudioFrameCount(n)
+            try af?.write(from: abuf)
+        }
         guard w.startWriting() else { throw ExportError.writer(w.error?.localizedDescription ?? "start") }
         w.startSession(atSourceTime: .zero)
 
@@ -95,7 +109,7 @@ public final class OfflineExporter {
         var tL = [Float](repeating: 0, count: 4096), tR = tL
         var sampleDone = 0
         for i in 0..<total {
-            if cancelled { w.cancelWriting(); try? FileManager.default.removeItem(at: url); throw ExportError.cancelled }
+            if cancelled { w.cancelWriting(); try? FileManager.default.removeItem(at: vURL); try? FileManager.default.removeItem(at: aURL); throw ExportError.cancelled }
             let t = Double(i) / fps
             // sound up to this frame's moment, then the frame (it sees the analysis of exactly that sound)
             let sampleEnd = Int((t * sr).rounded())
@@ -106,7 +120,7 @@ public final class OfflineExporter {
                 if let tr = track { tr.read(&tL, &tR, k); for j in 0..<k { L[j] += tL[j]; R[j] += tR[j] } }
                 for j in 0..<k { mono[j] = 0.5 * (L[j] + R[j]) }
                 mono.withUnsafeBufferPointer { engine.audio.pushOffline($0.baseAddress!, k) }
-                if w.inputs.contains(ai) { try await appendAudio(L, R, k, at: sampleDone, fmt: afmt, to: ai, writer: w) }
+                try writeAudio(L, R, k)
                 sampleDone += k; n -= k
             }
             if let tr = track { engine.offlineTrackBeat = store.track.secToBeat(min(t, tr.duration)) + store.trackShift }
@@ -138,13 +152,32 @@ public final class OfflineExporter {
             let k = min(endSample - sampleDone, 4096)
             store.spectra.render(&L, &R, frames: k)
             if let tr = track { tr.read(&tL, &tR, k); for j in 0..<k { L[j] += tL[j]; R[j] += tR[j] } }
-            if w.inputs.contains(ai) { try await appendAudio(L, R, k, at: sampleDone, fmt: afmt, to: ai, writer: w) }
+            try writeAudio(L, R, k)
             sampleDone += k
         }
-        vi.markAsFinished(); ai.markAsFinished()
+        vi.markAsFinished()
+        af = nil
         await w.finishWriting()
-        progress(1)
         guard w.status == .completed else { throw ExportError.writer(w.error?.localizedDescription ?? "finish") }
+        // join picture and sound (passthrough: nothing is encoded again)
+        let comp = AVMutableComposition()
+        let va = AVURLAsset(url: vURL), aa = AVURLAsset(url: aURL)
+        let dur = CMTime(value: CMTimeValue(total), timescale: CMTimeScale(o.fps))
+        if let src = try await va.loadTracks(withMediaType: .video).first, let dst = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            try dst.insertTimeRange(CMTimeRange(start: .zero, duration: dur), of: src, at: .zero)
+        }
+        if let src = try await aa.loadTracks(withMediaType: .audio).first, let dst = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let ad = try await aa.load(.duration)
+            try dst.insertTimeRange(CMTimeRange(start: .zero, duration: CMTimeMinimum(ad, dur)), of: src, at: .zero)
+        }
+        guard let es = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetPassthrough) else { throw ExportError.writer("join") }
+        es.outputURL = url; es.outputFileType = o.hevc ? .mov : .mp4
+        final class Box: @unchecked Sendable { let s: AVAssetExportSession; init(_ s: AVAssetExportSession) { self.s = s } }
+        let box = Box(es)
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in box.s.exportAsynchronously { c.resume() } }
+        try? FileManager.default.removeItem(at: vURL); try? FileManager.default.removeItem(at: aURL)
+        guard es.status == .completed else { throw ExportError.writer(es.error?.localizedDescription ?? "join") }
+        progress(1)
         return url
     }
 
@@ -153,19 +186,6 @@ public final class OfflineExporter {
         while left > 0 { let k = min(left, 4096); store.spectra.render(&l, &r, frames: k); left -= k }
     }
 
-    private func appendAudio(_ L: [Float], _ R: [Float], _ n: Int, at sample: Int, fmt: AVAudioFormat, to ai: AVAssetWriterInput, writer w: AVAssetWriter) async throws {
-        guard let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(n)), let ch = buf.floatChannelData else { return }
-        buf.frameLength = AVAudioFrameCount(n)
-        for j in 0..<n { ch[0][j] = L[j]; ch[1][j] = R[j] }
-        var fd: CMAudioFormatDescription?
-        guard CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: fmt.streamDescription, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &fd) == noErr else { return }
-        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: CMTimeScale(fmt.sampleRate)), presentationTimeStamp: CMTime(value: CMTimeValue(sample), timescale: CMTimeScale(fmt.sampleRate)), decodeTimeStamp: .invalid)
-        var sb: CMSampleBuffer?
-        guard CMSampleBufferCreate(allocator: kCFAllocatorDefault, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: fd, sampleCount: CMItemCount(n), sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &sb) == noErr, let s = sb,
-              CMSampleBufferSetDataBufferFromAudioBufferList(s, blockBufferAllocator: kCFAllocatorDefault, blockBufferMemoryAllocator: kCFAllocatorDefault, flags: 0, bufferList: buf.audioBufferList) == noErr else { return }
-        while !ai.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000); if w.status == .failed { throw ExportError.writer(w.error?.localizedDescription ?? "") } }
-        ai.append(s)
-    }
 }
 
 /// The imported track as stereo float at the export's rate, read in order.

@@ -48,15 +48,36 @@ jobs:
         if: failure()
         run: python3 tools/ci/annotate.py "$RUNNER_TEMP/build.log" 0 20
       - name: Unit tests on every iPad
+        timeout-minutes: 100
         working-directory: native
         run: |
           set +e; status=0
           while read id name; do
             echo "::group::Unit tests · $name"
-            xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
-              -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJTests -test-timeouts-enabled YES \
-              -resultBundlePath "$RUNNER_TEMP/results/unit-${name// /_}.xcresult" 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|measured" | tail -60
-            [ "${PIPESTATUS[0]}" = "0" ] || status=1
+            # watchdog as for the UI tests: a hang is reported with the log's last lines instead of using up the job
+            ( xcodebuild test-without-building -project VectaVJ.xcodeproj -scheme VectaVJ -derivedDataPath "$RUNNER_TEMP/dd" \
+                -destination "platform=iOS Simulator,id=$id" -only-testing:VectaVJTests -test-timeouts-enabled YES \
+                -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 300 \
+                -resultBundlePath "$RUNNER_TEMP/results/unit-${name// /_}.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1; echo $? > "$RUNNER_TEMP/unit.rc" ) &
+            pid=$!; waited=0; done_at=0
+            while kill -0 $pid 2>/dev/null && [ $waited -lt 900 ]; do
+              sleep 10; waited=$((waited+10))
+              if grep -q "^Test Suite 'All tests' \(passed\|failed\)" "$RUNNER_TEMP/unit.log"; then
+                [ $done_at = 0 ] && done_at=$waited
+                if [ $((waited-done_at)) -ge 60 ]; then
+                  pkill -f "xcodebuild test-without-building"; sleep 5
+                  if grep -q "^Test Suite 'All tests' passed" "$RUNNER_TEMP/unit.log"; then echo 0; else echo 1; fi > "$RUNNER_TEMP/unit.rc"
+                  break
+                fi
+              fi
+            done
+            if kill -0 $pid 2>/dev/null; then
+              echo "::error::Unit tests on $name did not finish within 15 minutes; last lines:"; tail -40 "$RUNNER_TEMP/unit.log"
+              pkill -f "xcodebuild test-without-building"; sleep 5; echo 124 > "$RUNNER_TEMP/unit.rc"
+            fi
+            wait $pid 2>/dev/null
+            grep -E "Test (Case|Suite).*(passed|failed)|error:|measured|VJ-EXPORT" "$RUNNER_TEMP/unit.log" | tail -60
+            [ "$(cat "$RUNNER_TEMP/unit.rc")" = "0" ] || status=1
             echo "::endgroup::"
           done < "$RUNNER_TEMP/ipads.txt"
           exit $status
