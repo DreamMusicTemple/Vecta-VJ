@@ -94,14 +94,14 @@ struct BanksPanel: View {
                     var it = BankItem(type: .clip, name: c.name); var cc = c; cc.missing = nil; it.clip = cc
                     store.addItem(it, to: b.id)
                 }
-                Menu {
+                PopMenu {
                     ForEach(store.comp.shaders.keys.sorted(), id: \.self) { id in
                         Button("Shader: " + (store.comp.shaders[id]?.name ?? id)) { store.addSetShaderToBank(id, bankID: b.id) }
                     }
                     ForEach(store.comp.modifiers) { md in Button("Modifier: " + md.name) { store.addModifierToBank(md.id, bankID: b.id) } }
                 } label: { rowLabel("+ Add shaders / modifiers from this set…", icon: "chevron.left.forwardslash.chevron.right") }
             }
-            Menu { bankMenu(b) } label: { rowLabel("Bank options…", icon: "ellipsis.circle") }
+            PopMenu { bankMenu(b) } label: { rowLabel("Bank options…", icon: "ellipsis.circle") }
             let items = b.items.filter { store.bankFilter == .all || $0.section == store.bankFilter }
             ForEach(BankSection.allCases.dropFirst(), id: \.self) { s in
                 let list = items.filter { $0.section == s }

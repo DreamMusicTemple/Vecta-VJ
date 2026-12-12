@@ -96,15 +96,15 @@ struct VisualLinkCards: View {
         let l = link(i)
         return HStack(spacing: m.s(6)) {
             Text("\(i + 1)").font(.system(size: m.s(11)).monospacedDigit()).foregroundStyle(theme.muted).frame(width: m.s(16))
-            Menu {
+            PopMenu {
                 Button("— off —") { l.wrappedValue.src = "" }
-                Section("Synth") { ForEach(VisualLink.synthSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "syn:" + s.key } } }
-                Section("Drums") { ForEach(VisualLink.drumSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "syn:" + s.key } } }
-                Section("Audio (any input)") { ForEach(VisualLink.audioSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "aud:" + s.key } } }
+                PopSection("Synth") { ForEach(VisualLink.synthSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "syn:" + s.key } } }
+                PopSection("Drums") { ForEach(VisualLink.drumSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "syn:" + s.key } } }
+                PopSection("Audio (any input)") { ForEach(VisualLink.audioSignals, id: \.key) { s in Button(s.name) { l.wrappedValue.src = "aud:" + s.key } } }
             } label: { pill(l.wrappedValue.src.isEmpty ? "— off —" : VisualLink.signalName(l.wrappedValue.src)) }
             .accessibilityLabel("Route \(i + 1) signal")
             Image(systemName: "arrow.right").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
-            Menu {
+            PopMenu {
                 Button("— none —") { l.wrappedValue.dst = "" }
                 ForEach(VisualLink.targets, id: \.key) { t in Button(t.name) { l.wrappedValue.dst = t.key } }
             } label: { pill(l.wrappedValue.dst.isEmpty ? "— none —" : VisualLink.targetName(l.wrappedValue.dst)) }

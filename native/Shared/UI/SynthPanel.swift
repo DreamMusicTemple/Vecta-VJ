@@ -127,7 +127,7 @@ struct SynthPanel: View {
             HStack(alignment: .firstTextBaseline, spacing: m.s(6)) {
                 Text(p.name).font(.system(size: m.s(12))).foregroundStyle(theme.muted).frame(width: m.s(86), alignment: .trailing)
                 if opts.count > 12 || opts.joined().count > 64 {
-                    Menu {
+                    PopMenu {
                         ForEach(opts.indices, id: \.self) { i in Button(opts[i]) { store.setSynth(p.key, Float(i)) } }
                     } label: { Text(opts[min(max(cur, 0), opts.count - 1)]).font(.system(size: m.s(12), weight: .semibold)).foregroundStyle(theme.text)
                         .padding(.horizontal, m.s(10)).frame(minHeight: m.s(34)).overlay(Capsule().stroke(theme.line)) }
@@ -168,7 +168,7 @@ extension SynthPanel {
     func menu(_ key: String) -> some View {
         let p = SpectraParams.byKey[key]!
         let cur = min(max(Int(store.curSynth.value(key).rounded()), 0), p.choices.count - 1)
-        return Menu {
+        return PopMenu {
             ForEach(p.choices.indices, id: \.self) { i in Button(p.choices[i]) { store.setSynth(key, Float(i)) } }
         } label: {
             Text(p.choices[cur]).font(.system(size: m.s(12), weight: .semibold)).foregroundStyle(theme.text).lineLimit(1)

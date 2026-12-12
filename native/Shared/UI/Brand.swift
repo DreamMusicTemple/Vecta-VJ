@@ -149,7 +149,7 @@ struct ZoomDropUp: View {
     @Environment(\.vjTheme) var theme
     @Environment(\.vjMetrics) var m
     var body: some View {
-        Menu {
+        PopMenu {
             // listed bottom-up, so 100 % sits next to the button when the menu opens upwards
             ForEach([0.5, 0.75, 1.0], id: \.self) { z in
                 Button { store.prefs.uiZoom = z } label: {

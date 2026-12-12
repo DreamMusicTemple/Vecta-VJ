@@ -101,7 +101,7 @@ struct TriggerRulesEditor: View {
             label("WHICH CLIP")
             FlowChips { ForEach(PadClip.picks, id: \.0) { p in Chip(title: p.1, on: pc.pick == p.0) { set { $0.pick = p.0; if $0.play == "off" { $0.play = "launch" } } } } }
             if pc.usesLayer {
-                Menu {
+                PopMenu {
                     ForEach(layers.indices, id: \.self) { l in Button("Layer \(l + 1) · \(layers[l].name)") { set { $0.layer = l } } }
                 } label: { Text("Layer \(pc.layer + 1)").font(.system(size: 13, weight: .semibold)) }
             }
@@ -130,7 +130,7 @@ struct TriggerRulesEditor: View {
             if pc.count > 0 {
                 FlowChips { ForEach(PadClip.actions, id: \.0) { a in Chip(title: a.1, on: pc.action == a.0) { set { $0.action = a.0 } } } }
                 if pc.action == "scene" {
-                    Menu {
+                    PopMenu {
                         ForEach(0..<store.sceneCount, id: \.self) { i in Button(store.sceneName(i)) { set { $0.scene = i } } }
                     } label: { Text("Scene: \(store.sceneName(min(pc.scene, max(0, store.sceneCount - 1))))").font(.system(size: 13, weight: .semibold)) }
                 }

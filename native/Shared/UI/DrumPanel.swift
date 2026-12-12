@@ -227,15 +227,15 @@ struct DrumPanel: View {
             Text(String(format: "%02d", tr.len)).font(.system(size: m.s(12), weight: .semibold, design: .monospaced)).foregroundStyle(theme.text).frame(width: m.s(24))
                 .accessibilityLabel("Lane \(t + 1) length \(tr.len)")
             round("+", on: false, color: theme.muted) { store.setDrumLength(t, tr.len + 1) }.accessibilityLabel("Lane \(t + 1) longer")
-            Menu {
+            PopMenu {
                 ForEach(DrumParams.divNames.indices, id: \.self) { i in Button(DrumParams.divNames[i]) { store.setDrumDivision(t, i) } }
             } label: {
                 Text(DrumParams.divNames[tr.div]).font(.system(size: m.s(11), weight: .semibold, design: .monospaced)).foregroundStyle(theme.text)
                     .frame(width: m.s(44), height: m.s(30)).background(RoundedRectangle(cornerRadius: 6).stroke(theme.line))
             }
             .accessibilityLabel("Lane \(t + 1) timing division")
-            Menu {
-                Section("Euclidean fill") {
+            PopMenu {
+                PopSection("Euclidean fill") {
                     ForEach([2, 3, 4, 5, 6, 7, 8], id: \.self) { k in Button("\(k) hits over \(tr.len)") { store.euclidDrumLane(t, hits: k) } }
                 }
                 Button { store.shiftDrumLane(t, by: -1) } label: { Label("Shift left", systemImage: "arrow.left") }
@@ -342,7 +342,7 @@ struct DrumPanel: View {
             label("DELAY & REVERB")
             HStack(spacing: m.s(8)) {
                 Text("DELAY TIME").font(.system(size: m.s(10), weight: .bold)).foregroundStyle(theme.muted)
-                Menu {
+                PopMenu {
                     ForEach(DrumParams.divNames.indices, id: \.self) { i in Button(DrumParams.divNames[i]) { store.setDrum("dr.dlydiv", Float(i)) } }
                 } label: {
                     Text(DrumParams.divNames[min(DrumParams.divNames.count - 1, Int(d.value("dr.dlydiv").rounded()))])
@@ -356,7 +356,7 @@ struct DrumPanel: View {
             label("PLAYING")
             HStack(spacing: m.s(8)) {
                 pill("HAT CHOKE", on: d.value("dr.choke") > 0.5) { store.setDrum("dr.choke", d.value("dr.choke") > 0.5 ? 0 : 1) }
-                Menu {
+                PopMenu {
                     ForEach(0...16, id: \.self) { c in Button(c == 0 ? "Any channel" : "Channel \(c)") { store.setDrum("dr.ch", Float(c)) } }
                 } label: {
                     Text(Int(d.value("dr.ch")) == 0 ? "MIDI · ANY CHANNEL" : "MIDI · CHANNEL \(Int(d.value("dr.ch")))")
@@ -374,7 +374,7 @@ struct DrumPanel: View {
                 divider
                 pill("MIDI OUT", on: d.value("dr.mout") > 0.5) { store.setDrum("dr.mout", d.value("dr.mout") > 0.5 ? 0 : 1) }
                     .accessibilityHint("Pad hits and sequencer steps are sent as MIDI notes")
-                Menu {
+                PopMenu {
                     ForEach(1...16, id: \.self) { c in Button("Channel \(c)") { store.setDrum("dr.moch", Float(c)) } }
                 } label: {
                     Text("OUT CH \(Int(d.value("dr.moch")))")

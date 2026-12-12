@@ -127,6 +127,7 @@
 		9234407559D661E100CD8D56 = {isa = PBXBuildFile; fileRef = B460ACA26B83D796BF4C55F8;};
 		94456725F3B91AD718BBDD7B = {isa = PBXBuildFile; fileRef = E7C380F09A761B6BA428D437;};
 		951123F76BA905887D4D9013 = {isa = PBXBuildFile; fileRef = DE4278D0252568843A51455C;};
+		9518ACE5FAFAB98799C78595 = {isa = PBXBuildFile; fileRef = E8D05245474E6917E89B6EAC;};
 		958BCBE2DFABFCFBABB7C307 = {isa = PBXBuildFile; fileRef = BA3479E71DD81960B275B89B;};
 		96760F83CD0FCB37C03844D4 = {isa = PBXBuildFile; fileRef = 07AAE75EC22BD3A51783F830;};
 		9B2C56FB8B1BA6EFCB83094F = {isa = PBXBuildFile; fileRef = 1ECB062C9D52DB5043F9762D;};
@@ -431,6 +432,7 @@
 		E781B6434A0F6B7C00DA21C7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSeq.swift; sourceTree = "<group>";};
 		E7C380F09A761B6BA428D437 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveViews.swift; sourceTree = "<group>";};
 		E8679F4417D5C286FBDAAAE7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = drums_params.h; sourceTree = "<group>";};
+		E8D05245474E6917E89B6EAC = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopMenu.swift; sourceTree = "<group>";};
 		EA47637D9959E018D0381875 = {isa = PBXFileReference; lastKnownFileType = file; path = "VJ-audiowide.ttf"; sourceTree = "<group>";};
 		EAB1115B3C76820978D799E5 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineExporter.swift; sourceTree = "<group>";};
 		EB8481283821B21EC4AD521D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioUnitViewController.swift; sourceTree = "<group>";};
@@ -768,6 +770,7 @@
 				E0FB033F4C7E6E39E1F02A8A,
 				B2A684AF9AFED3F6EA92DE68,
 				5E8E4B2DE189417B6A26A5E0,
+				E8D05245474E6917E89B6EAC,
 				2041F8D91CAE36A06A14A70B,
 				686C89C11C55FA0F1289B5E4,
 				07AAE75EC22BD3A51783F830,
@@ -1266,6 +1269,7 @@
 				43B347577A99FC6F5950E361,
 				62CC261C5FF34053A85A7928,
 				84FC28B9B731DBB303641B91,
+				9518ACE5FAFAB98799C78595,
 				7FDDCC674E0AEEAA7CA5B2FC,
 				BE5AA6291FA6CD4DCD5E2E04,
 				96760F83CD0FCB37C03844D4,

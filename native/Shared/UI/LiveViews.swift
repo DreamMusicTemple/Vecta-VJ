@@ -346,14 +346,14 @@ struct PatchEditorView: View {
 
     private func tools(_ slot: SlotRef, _ g: PatchGraph) -> some View {
         FlowChips {
-            Menu {
+            PopMenu {
                 ForEach(Library.gens) { gd in Button(gd.name) { store.addPatchNode(slot, .gen, key: gd.key) } }
             } label: { menuLabel("+ Source") }
-            Menu {
+            PopMenu {
                 ForEach(Library.categories, id: \.self) { cat in
                     let list = Library.effects.filter { $0.category == cat }
                     if !list.isEmpty {
-                        Section(cat) { ForEach(list) { f in Button(f.name) { store.addPatchNode(slot, .fx, key: f.key) } } }
+                        PopSection(cat) { ForEach(list) { f in Button(f.name) { store.addPatchNode(slot, .fx, key: f.key) } } }
                     }
                 }
             } label: { menuLabel("+ Effect") }

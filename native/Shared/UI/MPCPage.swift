@@ -119,7 +119,7 @@ struct MPCPage: View {
                             Chip(title: DrumParams.sampleModes[i], on: Int(d.value(k + ".smode").rounded()) == i) { store.setDrum(k + ".smode", Float(i)) }
                         }
                         Chip(title: "Reverse", on: d.value(k + ".srev") > 0.5) { store.setDrum(k + ".srev", d.value(k + ".srev") > 0.5 ? 0 : 1) }
-                        Menu {
+                        PopMenu {
                             Button("No group") { store.setDrum(k + ".choke", 0) }
                             ForEach(1...8, id: \.self) { g in Button("Group \(g)") { store.setDrum(k + ".choke", Float(g)) } }
                         } label: {
@@ -145,7 +145,7 @@ struct MPCPage: View {
                     }
                     FlowChips {
                         Chip(title: "Detect hits") { store.detectTransients(pad, sensitivity: sens) }
-                        Menu {
+                        PopMenu {
                             ForEach(0..<DrumParams.tracks, id: \.self) { p in Button("Pads \(p + 1)…\(min(16, p + max(1, store.drumMarks(pad).count)))") { sliceFrom = p; store.sliceToPads(pad, firstPad: p) } }
                         } label: { Text("Slice to pads →").font(.system(size: m.s(12), weight: .semibold)) }
                         Chip(title: "Clear markers") { store.setDrumMarks(pad, []) }

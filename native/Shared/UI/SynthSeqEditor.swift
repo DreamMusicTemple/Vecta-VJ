@@ -39,12 +39,12 @@ struct SynthSeqEditor: View {
             Chip(title: q.on ? "Plays" : "Muted", on: q.on) { store.setSeqOn(!q.on) }.accessibilityLabel("This synth's sequence plays with the transport")
             Spacer(minLength: m.s(4))
             Text("Snap").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
-            Menu {
+            PopMenu {
                 Button("Off (as played)") { quant = -1 }
                 ForEach(SeqGrid.names.indices, id: \.self) { i in Button(SeqGrid.names[i]) { quant = i } }
             } label: { pill(quant >= 0 ? SeqGrid.names[quant] : "Off") }.accessibilityLabel("Recording snaps to")
             Text("Draw").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
-            Menu { ForEach(SeqGrid.names.indices, id: \.self) { i in Button(SeqGrid.names[i]) { newLen = i } } } label: { pill(SeqGrid.names[newLen]) }
+            PopMenu { ForEach(SeqGrid.names.indices, id: \.self) { i in Button(SeqGrid.names[i]) { newLen = i } } } label: { pill(SeqGrid.names[newLen]) }
                 .accessibilityLabel("Length of drawn notes")
         }
     }
@@ -86,7 +86,7 @@ struct SynthSeqEditor: View {
             SmallButton(title: "+1", a11y: "Transpose up a semitone") { store.transposeSeqPattern(1) }
             SmallButton(title: "+12", a11y: "Transpose up an octave") { store.transposeSeqPattern(12) }
             SmallButton(title: "Quantise", a11y: "Snap the pattern's notes to the grid") { store.quantizeSeqPattern(SeqGrid.beats[max(0, quant)]) }
-            Menu { ForEach(0..<NoteSeq.patterns, id: \.self) { p in if p != q.sel { Button("To pattern \(p + 1)") { store.copySeqPattern(to: p) } } } } label: { pill("Copy…") }
+            PopMenu { ForEach(0..<NoteSeq.patterns, id: \.self) { p in if p != q.sel { Button("To pattern \(p + 1)") { store.copySeqPattern(to: p) } } } } label: { pill("Copy…") }
             SmallButton(title: "Clear", a11y: "Clear the pattern") { store.clearSeqPattern() }
             Spacer(minLength: m.s(4))
             Text("Effects").font(.system(size: m.s(11))).foregroundStyle(theme.muted)

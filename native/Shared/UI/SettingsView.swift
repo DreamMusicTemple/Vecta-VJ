@@ -116,7 +116,7 @@ struct SettingsView: View {
                     }
                     HStack(spacing: 8) {
                         Text("Perform channel").font(.system(size: 13)).foregroundStyle(theme.text)
-                        Menu {
+                        PopMenu {
                             Button("Off") { store.prefs.performCh = 0 }
                             ForEach(1...16, id: \.self) { c in Button("Channel \(c)") { store.prefs.performCh = c } }
                         } label: { Text(store.prefs.performCh == 0 ? "Off" : "Channel \(store.prefs.performCh)").font(.system(size: 13, weight: .semibold)) }

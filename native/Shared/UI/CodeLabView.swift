@@ -39,7 +39,7 @@ struct CodeLabView: View {
                 if isST {
                     HStack(spacing: 10) {
                         ForEach(0..<4, id: \.self) { i in
-                            Menu {
+                            PopMenu {
                                 ForEach(ISFShader.channelKinds, id: \.key) { k in
                                     Button(k.name) { setChannel(i, k.key) }
                                 }
@@ -97,11 +97,11 @@ struct CodeLabView: View {
             } else if let i = id {
                 Chip(title: store.shaderKind(i) == "filter" ? "Add to selected" : "Load into slot") { store.useShader(i) }
             }
-            Menu {
+            PopMenu {
                 ForEach(CodeTemplates.all) { t in
                     Button("\(t.name) (\(t.lang == "isf" ? "ISF" : "GLSL") \(t.kind == "filter" ? "effect" : "source"))") { applyTemplate(t) }
                 }
-                Section("ISF examples") {
+                PopSection("ISF examples") {
                     ForEach(ISFExamples.all.indices, id: \.self) { i in
                         Button(ISFExamples.all[i].name) { applyTemplate(CodeTemplate(key: ISFExamples.all[i].id, name: ISFExamples.all[i].name, lang: "isf", kind: (try? ISFShader.parse(ISFExamples.all[i].src))?.kind ?? "generator", src: ISFExamples.all[i].src)) }
                     }
