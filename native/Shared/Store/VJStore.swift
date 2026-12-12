@@ -312,13 +312,14 @@ public final class VJStore: ObservableObject {
     public static let uiTesting = ProcessInfo.processInfo.arguments.contains("-vj-uitest")
 
     public init(mode: Mode) {
+        LaunchClock.mark("store-begin")
         self.mode = mode
         prefsKey = mode == .plugin ? "vectavj.prefs.plugin" : "vectavj.prefs"
         let defaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard
         var p = (defaults.data(forKey: prefsKey)).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()
         if mode == .plugin { p.audioInput = .host } else if p.audioInput == .host { p.audioInput = .off }
         prefs = p
-        if VJStore.uiTesting { p = Prefs() }   // UI tests: default settings, no saved session, no welcome
+        if VJStore.uiTesting { p = Prefs(); prefs = p }   // UI tests: default settings, no saved session, no welcome
         if mode == .standalone, !VJStore.uiTesting, let url = VJStore.autosaveURL, let d = try? Data(contentsOf: url), let c = Composition.decode(d) {
             comp = c
         } else {
@@ -327,11 +328,15 @@ public final class VJStore: ObservableObject {
             comp = .empty()
         }
         sel = SlotRef(l: min(2, comp.layers.count - 1), c: 1)
+        LaunchClock.mark("comp")
         engine = VJEngine(store: self, camerasAllowed: mode == .standalone)
+        LaunchClock.mark("engine")
         applyOutputResolution()
         shaderLibrary = VJStore.loadShaderLibrary()
         refreshShaders()
+        LaunchClock.mark("shaders")
         loadBanks()
+        LaunchClock.mark("banks")
     }
 
     // MARK: - lookup

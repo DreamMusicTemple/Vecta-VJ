@@ -50,7 +50,9 @@ jobs:
           while kill -0 $pid 2>/dev/null && [ $waited -lt 2100 ]; do sleep 10; waited=$((waited+10))
             if grep -q "^Test Suite 'All tests' \(passed\|failed\)" "$RUNNER_TEMP/smoke.log" && [ $waited -gt 0 ]; then sleep 60; pkill -f "xcodebuild test" ; break; fi; done
           kill -0 $pid 2>/dev/null && { echo "::error::smoke tests hung; last lines:"; tail -60 "$RUNNER_TEMP/smoke.log"; pkill -f "xcodebuild test"; }
-          grep -E "error:|Test Case .*(passed|failed)|VJ-EXPORT|VJ-LAUNCH|Executed|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/smoke.log" | tail -60
+          grep -E "error:|Test Case .*(passed|failed|skipped)|VJ-EXPORT|VJ-LAUNCH|Executed|TEST (SUCCEEDED|FAILED)|BUILD FAILED|crash|signal" "$RUNNER_TEMP/smoke.log" | tail -80
+          echo "---- unit-test part of the log"; grep -n "SequenceTests" "$RUNNER_TEMP/smoke.log" | head -40
+          awk '/SequenceTests testLaneEditing/{f=1} f' "$RUNNER_TEMP/smoke.log" | grep -v "^ *t = " | head -120
           grep -q "^Test Suite 'All tests' passed" "$RUNNER_TEMP/smoke.log"
   simulators:
     runs-on: xcode-27

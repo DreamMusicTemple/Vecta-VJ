@@ -155,6 +155,7 @@ public struct RootView: View {
             if VJStore.uiTesting, let t = launchSeconds {
                 Color.clear.frame(width: 1, height: 1)
                     .accessibilityElement().accessibilityIdentifier("vj-launch-seconds").accessibilityLabel(String(format: "%.3f", t))
+                    .accessibilityValue(LaunchClock.summary)
             }
         }
         .onAppear {
@@ -494,7 +495,11 @@ private struct RecordingItem: Identifiable { let url: URL; var id: String { url.
 
 /// Seconds from the kernel starting this process to now: the honest in-app launch time (pre-main, app setup and the
 /// first SwiftUI pass), independent of test-harness overhead.
-enum LaunchClock {
+public enum LaunchClock {
+    /// Launch phases (name, seconds since process start), shown to the UI tests with the launch time.
+    nonisolated(unsafe) static var marks: [(String, Double)] = []
+    public static func mark(_ name: String) { if VJStore.uiTesting, let t = secondsSinceProcessStart() { marks.append((name, t)) } }
+    static var summary: String { marks.map { "\($0.0) \(String(format: "%.2f", $0.1))" }.joined(separator: ", ") }
     static func secondsSinceProcessStart() -> Double? {
         var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]

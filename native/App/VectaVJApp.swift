@@ -38,6 +38,7 @@ final class AppModel {
     private var audioFile: URL?
 
     private init() {
+        LaunchClock.mark("app-model")
         // All stored properties must be set before `self` is used.
         osc = OSCServer { m in Task { @MainActor in AppModel.shared.store.handleOSC(m) } }
         let store = self.store

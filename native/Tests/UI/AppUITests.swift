@@ -35,7 +35,7 @@ final class AppUITests: XCTestCase {
         let marker = app.descendants(matching: .any)["vj-launch-seconds"]
         XCTAssertTrue(marker.waitForExistence(timeout: 5), "the app didn't report its launch time")
         let inApp = Double(marker.label) ?? .infinity
-        print(String(format: "VJ-LAUNCH-SECONDS harness %.2f app %.3f", secs, inApp))
+        print(String(format: "VJ-LAUNCH-SECONDS harness %.2f app %.3f", secs, inApp), "phases:", (marker.value as? String) ?? "")
         XCTAssertLessThan(inApp, 4, "the app took \(inApp) s from process start to its first screen")
         XCTAssertLessThan(secs, 30, "launch through the harness took \(secs) s")
         shot("main-landscape")

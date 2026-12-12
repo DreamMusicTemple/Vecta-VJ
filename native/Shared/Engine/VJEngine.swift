@@ -46,8 +46,10 @@ public final class VJEngine {
     init(store: VJStore, camerasAllowed: Bool) {
         self.store = store
         renderer = Renderer()
+        LaunchClock.mark("renderer")
         media = renderer.map { MediaManager(device: $0.device, camerasAllowed: camerasAllowed) }
         renderer?.warmUp()
+        LaunchClock.mark("warm-up")
         // iOS asks for memory back (likely inside a DAW, where plug-ins get less): drop every target not drawn this frame
         thermalObserver = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.thermalChanged() }
