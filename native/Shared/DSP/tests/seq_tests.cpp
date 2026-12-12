@@ -130,6 +130,17 @@ static void test_transport_with_drums_and_children() {
     vs_destroy(s);
 }
 
+static void test_eight_bars() {
+    VSSynth *s = fresh(); vs_set_enabled(s, 1); vsq_set_on(s, 1);
+    publish(s, 0, 8, {N(0, 0.2f, 60), N(30, 0.2f, 62)});   // an 8-bar pattern: notes on beat 1 and beat 31
+    render(s, 256); vs_transport(s, 1);
+    std::vector<int> t = onsets(s, s, 24000 * 31);
+    CHECK(t.size() == 2);
+    if (t.size() == 2) CHECK(std::abs(t[1] - (30 * 24000 - 256)) <= 48);
+    float st[4]; vsq_get_state(s, st, 4); CHECK(st[3] == 32.f);
+    vs_transport(s, 0); render(s, 4800); vs_destroy(s);
+}
+
 static void test_record() {
     VSSynth *s = fresh(); vs_set_enabled(s, 1); vsq_set_on(s, 1);
     publish(s, 0, 1, {});
@@ -248,6 +259,7 @@ int main() {
     test_sequence_timing();
     test_chain_and_select();
     test_transport_with_drums_and_children();
+    test_eight_bars();
     test_record();
     test_pattern_fx();
     test_edit_while_playing_and_collect();

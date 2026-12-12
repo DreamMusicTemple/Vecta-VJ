@@ -1,6 +1,6 @@
 import Foundation
 
-/// A synth's note sequence: 8 patterns of 1, 2 or 4 bars, each a list of notes (start and length in beats from the
+/// A synth's note sequence: 8 patterns of 1 to 8 bars, each a list of notes (start and length in beats from the
 /// pattern start), an optional set of effects the pattern brings while it plays, a chain, and the selected pattern.
 /// Plays on the transport shared with the drum machine (Spectra.cpp, `VSQBank`).
 public struct SeqNote: Codable, Hashable, Sendable {
@@ -33,8 +33,8 @@ public struct SeqPattern: Codable, Hashable, Sendable {
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         let b = (try? c.decodeIfPresent(Int.self, forKey: .bars)) ?? 1
-        bars = b >= 4 ? 4 : (b >= 2 ? 2 : 1)
-        notes = Array(((try? c.decodeIfPresent([SeqNote].self, forKey: .notes)) ?? []).filter { $0.s < Float(4 * (b >= 4 ? 4 : (b >= 2 ? 2 : 1))) }.prefix(Self.maxNotes))
+        bars = min(8, max(1, b))
+        notes = Array(((try? c.decodeIfPresent([SeqNote].self, forKey: .notes)) ?? []).filter { $0.s < Float(4 * min(8, max(1, b))) }.prefix(Self.maxNotes))
         fx = try? c.decodeIfPresent([String: Float].self, forKey: .fx)
     }
     /// The synth's effect parameters, in engine order (VS_CHO_MIX … VS_REV_WIDTH).

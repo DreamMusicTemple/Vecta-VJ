@@ -1025,7 +1025,7 @@ struct VSSynth {
     }
 
     // ---------------------------------------------------------------- the note sequencer [RT]
-    int sqPatBars(int p) const { return sq ? std::clamp(sq->bars[p], 1, 4) : 1; }
+    int sqPatBars(int p) const { return sq ? std::clamp(sq->bars[p], 1, 8) : 1; }
     double sqLen() const { return 4.0 * sqPatBars(sqCur); }
     int sqFirstAfter(double pos) const {   // index of the first note of the current pattern that starts after `pos`
         if (!sq) return 0;
@@ -1308,7 +1308,7 @@ VSQBank *vsq_bank_new(void) {
 }
 void vsq_bank_pattern(VSQBank *b, int p, int bars, const VSQNote *notes, int n, const float *fx) {
     if (!b || p < 0 || p >= VSQ_PATTERNS) return;
-    b->bars[p] = bars >= 4 ? 4 : (bars >= 2 ? 2 : 1);
+    b->bars[p] = std::clamp(bars, 1, 8);
     const double len = 4.0 * b->bars[p];
     int k = 0;
     for (int i = 0; i < n && notes && k < VSQ_NOTES; ++i) {

@@ -36,7 +36,7 @@ extension VJStore {
     public func selectSeqPattern(_ p: Int) { editSeq { $0.sel = min(NoteSeq.patterns - 1, max(0, p)) } }
     public func setSeqBars(_ b: Int) {
         editSeq { q in
-            q.pats[q.sel].bars = b >= 4 ? 4 : (b >= 2 ? 2 : 1)
+            q.pats[q.sel].bars = min(8, max(1, b))
             let len = q.pats[q.sel].beats
             q.pats[q.sel].notes.removeAll { $0.s >= len }
         }

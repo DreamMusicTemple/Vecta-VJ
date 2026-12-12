@@ -133,7 +133,7 @@ int vs_transport_running(const VSSynth *s);
 #define VSQ_FX (VS_REV_WIDTH - VS_CHO_MIX + 1)   /* per-pattern effects: the chorus … reverb parameters */
 typedef struct { float start, len; uint8_t note, vel, pad0, pad1; } VSQNote;   /* start and length in beats from the pattern start */
 typedef struct {
-    int bars[VSQ_PATTERNS];                  /* 1, 2 or 4 */
+    int bars[VSQ_PATTERNS];                  /* 1 … 8 */
     int n[VSQ_PATTERNS];
     VSQNote notes[VSQ_PATTERNS][VSQ_NOTES];   /* sorted by start */
     int hasFx[VSQ_PATTERNS];

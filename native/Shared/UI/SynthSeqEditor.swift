@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The selected synth's sequencer (Synth panel → Sequence): 8 patterns of 1, 2 or 4 bars, chained like the drum
+/// The selected synth's sequencer (Synth panel → Sequence): 8 patterns of 1 to 8 bars, chained like the drum
 /// machine's, recorded from the keyboard or MIDI while the transport plays, and edited on a piano roll (tap to add or
 /// remove, drag a note to move it, drag its right edge to change its length). Each pattern can bring its own effects.
 struct SynthSeqEditor: View {
@@ -65,7 +65,8 @@ struct SynthSeqEditor: View {
                 .accessibilityAddTraits(q.sel == p ? .isSelected : [])
             }
             Divider().frame(height: m.s(24))
-            ForEach([1, 2, 4], id: \.self) { b in Chip(title: "\(b) bar\(b > 1 ? "s" : "")", on: q.pats[q.sel].bars == b) { store.setSeqBars(b) } }
+            Text("Bars").font(.system(size: m.s(11))).foregroundStyle(theme.muted)
+            ForEach(1...8, id: \.self) { b in Chip(title: "\(b)", on: q.pats[q.sel].bars == b) { store.setSeqBars(b) }.accessibilityLabel("\(b) bar\(b > 1 ? "s" : "")") }
             Divider().frame(height: m.s(24))
             Chip(title: "CHAIN", on: q.chainOn) { store.setSeqChainOn(!q.chainOn) }
             SmallButton(title: "+\(q.sel + 1)", a11y: "Add pattern \(q.sel + 1) to the chain") { store.addToSeqChain() }
