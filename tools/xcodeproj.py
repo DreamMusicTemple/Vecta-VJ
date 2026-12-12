@@ -202,6 +202,8 @@ COMMON_PROJECT = {
     'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'MARKETING_VERSION': '1.0.0', 'MTL_FAST_MATH': 'YES', 'SDKROOT': 'iphoneos',
     'SUPPORTS_MACCATALYST': 'NO', 'SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD': 'YES', 'SUPPORTED_PLATFORMS': '"iphoneos iphonesimulator"', 'SWIFT_VERSION': '5.0',
     'TARGETED_DEVICE_FAMILY': '2', 'VERSIONING_SYSTEM': '"apple-generic"',
+    # the Rust core is built for Apple-silicon simulators only (arm64); Intel simulator slices can't link it
+    '"EXCLUDED_ARCHS[sdk=iphonesimulator*]"': 'x86_64',
 }
 DEBUG_PROJECT = dict(COMMON_PROJECT, **{
     'DEBUG_INFORMATION_FORMAT': 'dwarf', 'ENABLE_TESTABILITY': 'YES', 'GCC_DYNAMIC_NO_PIC': 'NO', 'GCC_OPTIMIZATION_LEVEL': '0',
