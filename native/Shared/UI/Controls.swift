@@ -453,14 +453,22 @@ struct ModSourceButton: View, Equatable {
     @Environment(\.vjMetrics) var m
     static func == (a: Self, b: Self) -> Bool { a.owner == b.owner && a.name == b.name && a.mod == b.mod && a.label == b.label }
 
+    @State private var open = false
+
     var body: some View {
-        Menu { ModSourceMenu(store: store, owner: owner, name: name, current: mod) } label: {
+        // A popover list rather than a system menu: it scrolls, it isn't rebuilt while open, and iPadOS doesn't blur
+        // the whole screen behind it (a full-screen blur over the live output costs the GPU every frame).
+        Button { open = true } label: {
             Text(label).font(.system(size: m.s(10), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: m.s(40), height: m.s(40))
                 .foregroundStyle(mod != nil ? theme.accent2 : theme.muted)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(mod != nil ? theme.accent2 : theme.line))
         }
-        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .popover(isPresented: $open, arrowEdge: .leading) {
+            ModSourcePicker(store: store, owner: owner, name: name, current: mod, snapshot: ModSourcePicker.Snapshot(store)) { open = false }
+                .environment(\.vjTheme, theme)
+        }
         .accessibilityLabel("Audio-reactive source for \(name)")
         .accessibilityValue(mod == nil ? "none" : spoken)
         .accessibilityHint("Opens the list of sources, grouped: audio, synth, drums and modifiers.")
@@ -512,6 +520,105 @@ struct ModSourceMenu: View {
                 Button { store.modifierEditor = id } label: { Label("Edit this modifier…", systemImage: "slider.horizontal.3") }
             }
             Button { store.linkNewModifier(owner, name) } label: { Label("New modifier for \(name)…", systemImage: "waveform.badge.plus") }
+        }
+    }
+}
+
+/// The ~ source list in a popover: a plain scrolling list with Synth, Drums and Modifiers folding open. Its content is
+/// a snapshot taken when it opens (names, on/off), so nothing elsewhere in the app redraws it while you scroll.
+struct ModSourcePicker: View {
+    struct Snapshot {
+        let synthOn: Bool, drumsOn: Bool
+        let pads: [String]
+        struct Mod: Identifiable { let id: String; let name: String }
+        let modifiers: [Mod]
+        @MainActor init(_ s: VJStore) {
+            synthOn = s.comp.synth.on; drumsOn = s.comp.drums.on
+            pads = (0..<DrumParams.tracks).map { t in "Pad \(t + 1) · \(s.drumSampleName(t) ?? DrumParams.models[min(7, max(0, Int(s.comp.drums.value("t\(t + 1).model").rounded())))])" }
+            modifiers = s.comp.modifiers.map { Mod(id: $0.id, name: $0.name) }
+        }
+    }
+    let store: VJStore
+    let owner: ParamOwner
+    let name: String
+    let current: Modulation?
+    let snapshot: Snapshot
+    let done: () -> Void
+    @Environment(\.vjTheme) var theme
+    @State private var openGroups: Set<String> = []
+
+    private func row(_ title: String, _ src: ModSource, _ mod: String? = nil, indent: CGFloat = 0) -> some View {
+        let on = current?.src == src && (mod == nil || current?.mod == mod) && !(src == .none && current != nil)
+        return Button { store.setModulation(owner, name, src: src, mod: mod); done() } label: {
+            HStack {
+                Text(title).foregroundStyle(theme.text)
+                Spacer()
+                if on || (src == .none && current == nil) { Image(systemName: "checkmark").foregroundStyle(theme.accent) }
+            }
+            .padding(.leading, 14 + indent).padding(.trailing, 14).frame(minHeight: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    private func header(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(size: 11, weight: .bold)).kerning(1).foregroundStyle(theme.muted)
+            .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 2).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func group<C: View>(_ key: String, _ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        let isOpen = openGroups.contains(key)
+        return VStack(spacing: 0) {
+            Button { if isOpen { openGroups.remove(key) } else { openGroups.insert(key) } } label: {
+                HStack {
+                    Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.text)
+                    Spacer()
+                    Image(systemName: isOpen ? "chevron.down" : "chevron.right").foregroundStyle(theme.muted)
+                }
+                .padding(.horizontal, 14).frame(minHeight: 42).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? "open" : "closed")
+            if isOpen { content() }
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Text("Source for \(name)").font(.system(size: 13, weight: .bold)).foregroundStyle(theme.accent)
+                    .padding(.horizontal, 14).padding(.top, 12)
+                row("None", .none)
+                header("Audio")
+                ForEach([ModSource.low, .mid, .high, .level, .beat, .lfo, .lfo2, .lfo3, .lfo4, .centroid, .flux, .pitch], id: \.self) { s in
+                    row(ModSourceMenu.audioNames[s] ?? s.label, s)
+                }
+                header("Touch strips (MPC)")
+                ForEach([ModSource.strip1, .strip2, .strip3], id: \.self) { s in row(ModSourceMenu.audioNames[s] ?? s.label, s) }
+                Divider().padding(.vertical, 6)
+                group("synth", snapshot.synthOn ? "Synth" : "Synth (off)") {
+                    ForEach(ModSourceMenu.synthGroups, id: \.0) { g in
+                        Text(g.0).font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.muted).padding(.leading, 24).padding(.top, 6)
+                        ForEach(g.1, id: \.self) { k in row(VisualLink.synthSignals.first { $0.key == k }?.name ?? k, .synth, k, indent: 16) }
+                    }
+                }
+                group("drums", snapshot.drumsOn ? "Drums" : "Drums (off)") {
+                    ForEach(Array(snapshot.pads.enumerated()), id: \.offset) { t, n in row(n, .synth, "k\(t + 1)", indent: 16) }
+                    row("Kit level", .synth, "kl", indent: 16)
+                }
+                group("mods", "Modifiers") {
+                    ForEach(snapshot.modifiers) { md in row(md.name, .custom, md.id, indent: 16) }
+                    if let m = current, m.src == .custom, let id = m.mod {
+                        Button { store.modifierEditor = id; done() } label: { Label("Edit this modifier…", systemImage: "slider.horizontal.3").padding(.horizontal, 30).frame(minHeight: 40) }.buttonStyle(.plain)
+                    }
+                    Button { store.linkNewModifier(owner, name); done() } label: { Label("New modifier for \(name)…", systemImage: "waveform.badge.plus").padding(.horizontal, 30).frame(minHeight: 40) }.buttonStyle(.plain)
+                }
+            }
+            .padding(.bottom, 12)
+        }
+        .frame(width: 300)
+        .frame(minHeight: 300, idealHeight: 560, maxHeight: 700)
+        .background(theme.panel)
+        .onAppear {   // the current source's group starts open
+            if current?.src == .custom { openGroups.insert("mods") }
+            else if current?.src == .synth { openGroups.insert(current?.mod?.hasPrefix("k") == true ? "drums" : "synth") }
         }
     }
 }
